@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import pool from '../config/postgres.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { awardPerformancePoints } from '../services/performanceService.js';
+import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
 
 let initialized;
 
@@ -192,6 +193,30 @@ export const submitDailyReport = async (req, res) => {
       action: 'submit_daily_report',
       entityId: report.id,
       description: `Submitted Daily Work Report for ${report.reportDate}.`,
+    });
+
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.REPORT_SUBMITTED,
+      entityId: report.id,
+      actorUserId: ctx.userId,
+      rooms: ['org:management', 'role:team_lead', `user:${ctx.userId}`, `employee:${ctx.employeeCode}`],
+      scope: { employeeId: ctx.employeeCode, date: report.reportDate },
+      summary: { id: report.id, reportDate: report.reportDate },
+    });
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.ATTENDANCE_UPDATED,
+      entityId: ctx.employeeCode,
+      actorUserId: ctx.userId,
+      rooms: ['org:management', 'role:team_lead', `user:${ctx.userId}`, `employee:${ctx.employeeCode}`],
+      scope: { employeeId: ctx.employeeCode, date: report.reportDate },
+      summary: { reportStatus: 'Submitted' },
+    });
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.PERFORMANCE_UPDATED,
+      entityId: ctx.employeeCode,
+      actorUserId: ctx.userId,
+      rooms: ['org:authenticated'],
+      summary: { reason: 'daily_report' },
     });
 
     return res.status(201).json({

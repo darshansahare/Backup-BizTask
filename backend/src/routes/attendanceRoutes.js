@@ -4,6 +4,7 @@ import {
   checkOut,
   createLeaveRequest,
   exportAttendanceReport,
+  getAttendanceSelfie,
   getMyAttendance,
   listAuthorizedAttendance,
   updateLeaveRequestStatus,
@@ -16,6 +17,7 @@ router.use(verifyToken);
 
 router.get('/me', getMyAttendance);
 router.get('/export', exportAttendanceReport);
+router.get('/selfie/:selfieId', getAttendanceSelfie);
 router.post('/check-in', checkIn);
 router.post('/check-out', checkOut);
 router.get('/', listAuthorizedAttendance);

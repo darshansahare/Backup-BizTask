@@ -45,6 +45,8 @@ const LEGEND_ITEMS = [
  */
 export default function EmployeeAttendanceHistoryPage({
   user,
+  authToken = '',
+  serverToday = null,
   employees = [],
   attendanceRecords = {},
   embedded = false,
@@ -64,12 +66,22 @@ export default function EmployeeAttendanceHistoryPage({
     [employees, employeeId, employeeName, user],
   );
 
-  const [monthState, setMonthState] = useState({ year: 2026, monthIndex: 11 });
+  const [monthState, setMonthState] = useState(() => {
+    if (serverToday && /^\d{4}-\d{2}-\d{2}$/.test(serverToday)) {
+      const [y, m] = serverToday.split('-').map(Number);
+      return { year: y, monthIndex: m - 1 };
+    }
+    const now = new Date();
+    return { year: now.getFullYear(), monthIndex: now.getMonth() };
+  });
   const [selectedDetail, setSelectedDetail] = useState(null);
 
   const { year, monthIndex } = monthState;
+  const maxDate = serverToday ? new Date(`${serverToday}T00:00:00`) : new Date();
   const canPrev = year > 2025 || monthIndex > 0;
-  const canNext = year < 2026 || monthIndex < 11;
+  const canNext =
+    year < maxDate.getFullYear() ||
+    (year === maxDate.getFullYear() && monthIndex < maxDate.getMonth());
 
   const monthData = useMemo(
     () => getSyncedEmployeeMonthData(employeeObj, year, monthIndex, attendanceRecords),
@@ -319,6 +331,7 @@ export default function EmployeeAttendanceHistoryPage({
 
       <AttendanceDetailsDrawer
         detail={selectedDetail}
+        authToken={authToken}
         onClose={() => setSelectedDetail(null)}
       />
     </div>

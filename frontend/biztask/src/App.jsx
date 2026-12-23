@@ -90,7 +90,15 @@ import { fetchLeads } from './services/leadService';
 import { fetchMeetings } from './services/meetingService';
 import { fetchContentItems } from './services/contentService';
 import { fetchAuthorizedAttendance, fetchMyAttendance } from './services/attendanceService';
+import { fetchAllDailyReports } from './services/dailyReportService';
+import {
+  connectSocket,
+  disconnectSocket,
+  onSocketStatusChange,
+  subscribeDomainEvents,
+} from './services/socketService';
 import { fetchTasks } from './services/taskService';
+import { fetchTeams } from './services/teamService';
 import { deleteNotification as deleteNotificationApi, fetchMySettings, fetchNotifications, fetchUnreadNotificationCount, mapNotification, markNotificationsRead, saveMySettings, updateNotificationRead } from './services/settingsNotificationService';
 import MeetingsPage from './pages/MeetingsPage';
 import MyTasksPage from './pages/MyTasksPage';
@@ -170,6 +178,9 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   const [backendSession, setBackendSession] = useState(
     () => authenticatedSession || readBackendSession(),
   );
+  const hasBackendSession = Boolean(backendSession?.token);
+  const [syncGeneration, setSyncGeneration] = useState(0);
+  const [socketStatus, setSocketStatus] = useState('disconnected');
   const [isSessionRestoring, setIsSessionRestoring] = useState(() => Boolean((authenticatedSession || readBackendSession())?.token));
   const [sessionRestoreError, setSessionRestoreError] = useState('');
   const [pendingPasswordSession, setPendingPasswordSession] = useState(null);
@@ -204,11 +215,11 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     ...(apiSettings?.profile || {}),
     ...(activeRole === PORTAL_ROLES.CLIENT && backendSession?.token
       ? (() => {
-          const ownClient = sharedClients.find((client) =>
-            client.email && backendSession.user?.email && client.email.toLowerCase() === backendSession.user.email.toLowerCase(),
-          );
-          return { clientId: ownClient?.id || '', companyName: ownClient?.companyName || '' };
-        })()
+        const ownClient = sharedClients.find((client) =>
+          client.email && backendSession.user?.email && client.email.toLowerCase() === backendSession.user.email.toLowerCase(),
+        );
+        return { clientId: ownClient?.id || '', companyName: ownClient?.companyName || '' };
+      })()
       : {}),
   };
 
@@ -331,7 +342,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       window.history.replaceState({}, '', '/login');
     }
   }, [backendSession?.token, initialPortal]);
-  const [sharedTasks, setSharedTasks] = useState(INITIAL_TASKS);
+  const [sharedTasks, setSharedTasks] = useState(() => (hasBackendSession ? [] : INITIAL_TASKS));
   const [tasksLoading, setTasksLoading] = useState(false);
   const [tasksLoadError, setTasksLoadError] = useState('');
 
@@ -346,13 +357,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     fetchTasks(token)
       .then((rows) => {
         if (cancelled) return;
-        setSharedTasks((current) => {
-          if (activeRole !== PORTAL_ROLES.CLIENT) return rows;
-          const persisted = new Map(rows.map((task) => [task.id, task]));
-          const merged = current.map((task) => persisted.get(task.id) || task);
-          const known = new Set(merged.map((task) => task.id));
-          return [...rows.filter((task) => !known.has(task.id)), ...merged];
-        });
+        setSharedTasks(rows);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -365,15 +370,15 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     return () => {
       cancelled = true;
     };
-  }, [backendSession?.token, activeRole]);
-  const [sharedEmployees, setSharedEmployees] = useState(INITIAL_EMPLOYEES);
+  }, [backendSession?.token, activeRole, syncGeneration]);
+  const [sharedEmployees, setSharedEmployees] = useState(() => (hasBackendSession ? [] : INITIAL_EMPLOYEES));
   const [employeesLoading, setEmployeesLoading] = useState(false);
   const [employeesLoadError, setEmployeesLoadError] = useState('');
   useEffect(() => {
     const token = backendSession?.token;
     const canFetchEmployees =
       token &&
-      (activeRole === PORTAL_ROLES.SUPER_ADMIN || activeRole === PORTAL_ROLES.ADMIN);
+      [PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.TEAM_LEAD].includes(activeRole);
 
     if (!canFetchEmployees) {
       return;
@@ -402,11 +407,24 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     return () => {
       cancelled = true;
     };
-  }, [backendSession?.token, activeRole]);
+  }, [backendSession?.token, activeRole, syncGeneration]);
 
-  const [sharedTeams, setSharedTeams] = useState(INITIAL_TEAMS);
-  const [sharedOnboardingRequests, setSharedOnboardingRequests] = useState(
-    INITIAL_ONBOARDING_REQUESTS,
+  const [sharedTeams, setSharedTeams] = useState(() => (hasBackendSession ? [] : INITIAL_TEAMS));
+  useEffect(() => {
+    const token = backendSession?.token;
+    if (!token || ![PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.TEAM_LEAD, PORTAL_ROLES.EMPLOYEE].includes(activeRole)) return;
+    let cancelled = false;
+    fetchTeams(token)
+      .then((teams) => {
+        if (!cancelled) setSharedTeams(teams);
+      })
+      .catch(() => { });
+    return () => {
+      cancelled = true;
+    };
+  }, [backendSession?.token, activeRole, syncGeneration]);
+  const [sharedOnboardingRequests, setSharedOnboardingRequests] = useState(() =>
+    hasBackendSession ? [] : INITIAL_ONBOARDING_REQUESTS,
   );
   const [clientRecordsLoadError, setClientRecordsLoadError] = useState('');
   useEffect(() => {
@@ -415,12 +433,11 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     let cancelled = false;
     setClientRecordsLoadError('');
     fetchClientRecords(token).then(({ records }) => {
-      if (cancelled || (!records.length && activeRole !== PORTAL_ROLES.CLIENT)) return;
+      if (cancelled) return;
       const clientRecords = records.filter((record) => record.type === 'client');
-      const clientOverrides = new Map(clientRecords.filter((record) => !record.deleted).map((record) => [record.id, record.payload]));
-      const deletedIds = new Set(clientRecords.filter((record) => record.deleted).map((record) => record.id));
+      const activeClients = clientRecords.filter((record) => !record.deleted).map((record) => record.payload);
       if (activeRole === PORTAL_ROLES.CLIENT) {
-        const ownClient = [...clientOverrides.values()][0];
+        const ownClient = activeClients[0];
         if (!ownClient) {
           setSharedClients([]);
           setUsersByRole((prev) => ({ ...prev, [PORTAL_ROLES.CLIENT]: { ...prev[PORTAL_ROLES.CLIENT], clientId: '', companyName: '' } }));
@@ -430,22 +447,17 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         setUsersByRole((prev) => ({ ...prev, [PORTAL_ROLES.CLIENT]: { ...prev[PORTAL_ROLES.CLIENT], clientId: ownClient.id, companyName: ownClient.companyName || '' } }));
         return;
       }
-      setSharedClients((current) => {
-        const updated = current.filter((client) => !deletedIds.has(client.id)).map((client) => clientOverrides.get(client.id) || client);
-        const known = new Set(updated.map((client) => client.id));
-        return [...clientOverrides.values()].filter((client) => !known.has(client.id)).concat(updated);
-      });
-      const onboardingRecords = records.filter((record) => record.type === 'onboarding');
-      if (onboardingRecords.length) {
-        const overrides = new Map(onboardingRecords.map((record) => [record.id, record.payload]));
-        setSharedOnboardingRequests((current) => current.map((request) => overrides.get(request.id) || request));
-      }
+      setSharedClients(activeClients);
+      const onboardingRecords = records
+        .filter((record) => record.type === 'onboarding' && !record.deleted)
+        .map((record) => record.payload);
+      setSharedOnboardingRequests(onboardingRecords);
     }).catch((error) => {
       if (!cancelled) setClientRecordsLoadError(error.message || 'Failed to load clients from backend.');
     });
     return () => { cancelled = true; };
-  }, [backendSession?.token, activeRole]);
-  const [sharedLeads, setSharedLeads] = useState(INITIAL_LEADS);
+  }, [backendSession?.token, activeRole, syncGeneration]);
+  const [sharedLeads, setSharedLeads] = useState(() => (hasBackendSession ? [] : INITIAL_LEADS));
   const [leadsLoadError, setLeadsLoadError] = useState('');
   useEffect(() => {
     const token = backendSession?.token;
@@ -453,19 +465,13 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     let cancelled = false;
     setLeadsLoadError('');
     fetchLeads(token).then(({ leads: persistedLeads }) => {
-      if (cancelled || !persistedLeads.length) return;
-      setSharedLeads((current) => {
-        const persisted = new Map(persistedLeads.map((lead) => [lead.id, lead]));
-        const merged = current.map((lead) => persisted.get(lead.id) || lead);
-        const localIds = new Set(merged.map((lead) => lead.id));
-        return [...persistedLeads.filter((lead) => !localIds.has(lead.id)), ...merged];
-      });
+      if (!cancelled) setSharedLeads(persistedLeads);
     }).catch((error) => {
       if (!cancelled) setLeadsLoadError(error.message || 'Failed to load leads from Neon.');
     });
     return () => { cancelled = true; };
-  }, [backendSession?.token, activeRole]);
-  const [sharedMeetings, setSharedMeetings] = useState(INITIAL_MEETINGS);
+  }, [backendSession?.token, activeRole, syncGeneration]);
+  const [sharedMeetings, setSharedMeetings] = useState(() => (hasBackendSession ? [] : INITIAL_MEETINGS));
   const [meetingsLoadError, setMeetingsLoadError] = useState('');
   useEffect(() => {
     const token = backendSession?.token;
@@ -473,19 +479,13 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     let cancelled = false;
     setMeetingsLoadError('');
     fetchMeetings(token).then((persistedMeetings) => {
-      if (cancelled || (!persistedMeetings.length && activeRole !== PORTAL_ROLES.CLIENT)) return;
-      setSharedMeetings((current) => {
-        const persistedById = new Map(persistedMeetings.map((meeting) => [meeting.id, meeting]));
-        const merged = current.map((meeting) => persistedById.get(meeting.id) || meeting);
-        const currentIds = new Set(merged.map((meeting) => meeting.id));
-        return [...persistedMeetings.filter((meeting) => !currentIds.has(meeting.id)), ...merged];
-      });
+      if (!cancelled) setSharedMeetings(persistedMeetings);
     }).catch((error) => {
       if (!cancelled) setMeetingsLoadError(error.message || 'Failed to load meetings from Neon.');
     });
     return () => { cancelled = true; };
-  }, [backendSession?.token, activeRole]);
-  const [sharedContentItems, setSharedContentItems] = useState(INITIAL_CONTENT_ITEMS);
+  }, [backendSession?.token, activeRole, syncGeneration]);
+  const [sharedContentItems, setSharedContentItems] = useState(() => (hasBackendSession ? [] : INITIAL_CONTENT_ITEMS));
   const [contentLoadError, setContentLoadError] = useState('');
   useEffect(() => {
     const token = backendSession?.token;
@@ -495,23 +495,20 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     fetchContentItems(token).then(({ items: persistedItems, deletedIds = [] }) => {
       if (cancelled) return;
       const deleted = new Set(deletedIds);
-      const persistedById = new Map(persistedItems.map((item) => [item.id, item]));
-      setSharedContentItems((current) => {
-        const merged = current.filter((item) => !deleted.has(item.id)).map((item) => persistedById.get(item.id) || item);
-        const knownIds = new Set(merged.map((item) => item.id));
-        return [...persistedItems.filter((item) => !knownIds.has(item.id)), ...merged];
-      });
+      setSharedContentItems(persistedItems.filter((item) => !deleted.has(item.id)));
     }).catch((error) => {
       if (!cancelled) setContentLoadError(error.message || 'Failed to load content from Neon.');
     });
     return () => { cancelled = true; };
-  }, [backendSession?.token]);
+  }, [backendSession?.token, syncGeneration]);
   const [sharedAttendanceRecords, setSharedAttendanceRecords] = useState(() =>
-    buildInitialAttendanceRecords(INITIAL_EMPLOYEES),
+    hasBackendSession ? {} : buildInitialAttendanceRecords(INITIAL_EMPLOYEES),
   );
   const [serverToday, setServerToday] = useState(null);
   const [checkoutPromptNotice, setCheckoutPromptNotice] = useState('');
-  const [sharedLeaveRequests, setSharedLeaveRequests] = useState(INITIAL_LEAVE_WFH_REQUESTS);
+  const [sharedLeaveRequests, setSharedLeaveRequests] = useState(() =>
+    hasBackendSession ? [] : INITIAL_LEAVE_WFH_REQUESTS,
+  );
 
   useEffect(() => {
     const token = backendSession?.token;
@@ -532,48 +529,176 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         if (cancelled) return;
         if (res.serverDate) setServerToday(res.serverDate);
         if (Array.isArray(res.records)) {
-          setSharedAttendanceRecords((prev) => {
-            const next = { ...prev };
-            res.records.forEach((rec) => {
-              const key = `${rec.employeeId}_${rec.date}`;
-              next[key] = { ...(next[key] || {}), ...rec, key };
-            });
-            return next;
+          const map = {};
+          res.records.forEach((rec) => {
+            const key = `${rec.employeeId}_${rec.date}`;
+            map[key] = { ...rec, key };
           });
+          setSharedAttendanceRecords(map);
         }
         if (Array.isArray(res.leaveRequests)) {
           setSharedLeaveRequests(res.leaveRequests);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       cancelled = true;
     };
-  }, [backendSession?.token, activeRole]);
-  const [sharedInvoices, setSharedInvoices] = useState(INITIAL_INVOICES);
+  }, [backendSession?.token, activeRole, syncGeneration]);
+  const [sharedInvoices, setSharedInvoices] = useState(() => (hasBackendSession ? [] : INITIAL_INVOICES));
   useEffect(() => {
     const token = backendSession?.token;
     if (!token || ![PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.CLIENT].includes(activeRole)) return undefined;
     let cancelled = false;
     fetchInvoices(token).then((invoices) => {
-      if (!cancelled) setSharedInvoices((current) => {
-        if (activeRole !== PORTAL_ROLES.CLIENT) return invoices;
-        const persisted = new Map(invoices.map((invoice) => [invoice.id, invoice]));
-        const merged = current.map((invoice) => persisted.get(invoice.id) || invoice);
-        const known = new Set(merged.map((invoice) => invoice.id));
-        return [...invoices.filter((invoice) => !known.has(invoice.id)), ...merged];
-      });
+      if (!cancelled) setSharedInvoices(invoices);
     }).catch((error) => {
       console.error('Failed to load invoices from Neon:', error.message);
     });
     return () => { cancelled = true; };
-  }, [backendSession?.token, activeRole]);
-  const [sharedClientMetrics, setSharedClientMetrics] = useState(INITIAL_CLIENT_GROWTH_METRICS);
-  const [sharedActivityLogs, setSharedActivityLogs] = useState(INITIAL_ACTIVITY_LOGS);
+  }, [backendSession?.token, activeRole, syncGeneration]);
+  const [sharedClientMetrics, setSharedClientMetrics] = useState(() => (hasBackendSession ? [] : INITIAL_CLIENT_GROWTH_METRICS));
+  const [sharedActivityLogs, setSharedActivityLogs] = useState(() => (hasBackendSession ? [] : INITIAL_ACTIVITY_LOGS));
   const [sharedDailyReportReviews, setSharedDailyReportReviews] = useState({});
   const [sharedEmployeeDailyReports, setSharedEmployeeDailyReports] = useState({});
-  const [sharedWorkRequests, setSharedWorkRequests] = useState(INITIAL_CLIENT_WORK_REQUESTS);
+  useEffect(() => {
+    const token = backendSession?.token;
+    if (!token || ![PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.TEAM_LEAD].includes(activeRole)) return undefined;
+    let cancelled = false;
+    fetchAllDailyReports(token)
+      .then((reports) => {
+        if (cancelled) return;
+        const nextMap = {};
+        reports.forEach((rep) => {
+          nextMap[`${rep.employeeId}_${rep.reportDate}`] = {
+            ...rep,
+            submissionTime: rep.submittedAt ? rep.submittedAt.slice(11, 16) : '18:00',
+            reportStatus: rep.status || 'Submitted',
+          };
+        });
+        setSharedEmployeeDailyReports(nextMap);
+      })
+      .catch(() => { });
+    return () => {
+      cancelled = true;
+    };
+  }, [backendSession?.token, activeRole, syncGeneration]);
+  const [sharedWorkRequests, setSharedWorkRequests] = useState(() => (hasBackendSession ? [] : INITIAL_CLIENT_WORK_REQUESTS));
+
+  // Central Socket.IO real-time synchronization
+  useEffect(() => {
+    const token = backendSession?.token;
+    if (!token || backendSession?.mustChangePassword) {
+      disconnectSocket();
+      return undefined;
+    }
+
+    const unsubStatus = onSocketStatusChange(setSocketStatus);
+    connectSocket(token, {
+      onReconnect: () => setSyncGeneration((g) => g + 1),
+    });
+
+    const unsubEvents = subscribeDomainEvents((evt) => {
+      const type = evt?.eventType || '';
+      if (!type) return;
+
+      if (type === 'notification:created' && evt.summary?.notification) {
+        const mapped = mapNotification(evt.summary.notification);
+        setApiNotifications((prev) => {
+          const list = Array.isArray(prev) ? prev : [];
+          if (list.some((item) => item.id === mapped.id)) return list;
+          return [mapped, ...list];
+        });
+        setNotificationUnreadCount((c) => c + 1);
+        return;
+      }
+
+      if (type.startsWith('task:')) {
+        fetchTasks(token).then(setSharedTasks).catch(() => { });
+      } else if (type.startsWith('employee:')) {
+        if ([PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.TEAM_LEAD].includes(activeRole)) {
+          fetchEmployees(token).then(setSharedEmployees).catch(() => { });
+        }
+        fetchTeams(token).then(setSharedTeams).catch(() => { });
+      } else if (type.startsWith('team:')) {
+        fetchTeams(token).then(setSharedTeams).catch(() => { });
+        if ([PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.TEAM_LEAD].includes(activeRole)) {
+          fetchEmployees(token).then(setSharedEmployees).catch(() => { });
+        }
+      } else if (type.startsWith('attendance:') || type.startsWith('leave:') || type.startsWith('report:')) {
+        const loader =
+          activeRole === PORTAL_ROLES.EMPLOYEE
+            ? fetchMyAttendance(token)
+            : ['super_admin', 'admin', 'team_lead'].includes(activeRole)
+              ? fetchAuthorizedAttendance(token)
+              : null;
+        if (loader) {
+          loader
+            .then((res) => {
+              if (Array.isArray(res.records)) {
+                const map = {};
+                res.records.forEach((rec) => {
+                  const key = `${rec.employeeId}_${rec.date}`;
+                  map[key] = { ...rec, key };
+                });
+                setSharedAttendanceRecords(map);
+              }
+              if (Array.isArray(res.leaveRequests)) {
+                setSharedLeaveRequests(res.leaveRequests);
+              }
+            })
+            .catch(() => { });
+        }
+        if (type.startsWith('report:') && [PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.TEAM_LEAD].includes(activeRole)) {
+          fetchAllDailyReports(token)
+            .then((reports) => {
+              const nextMap = {};
+              reports.forEach((rep) => {
+                nextMap[`${rep.employeeId}_${rep.reportDate}`] = {
+                  ...rep,
+                  submissionTime: rep.submittedAt ? rep.submittedAt.slice(11, 16) : '18:00',
+                  reportStatus: rep.status || 'Submitted',
+                };
+              });
+              setSharedEmployeeDailyReports(nextMap);
+            })
+            .catch(() => { });
+        }
+      } else if (type.startsWith('meeting:')) {
+        fetchMeetings(token).then(setSharedMeetings).catch(() => { });
+      } else if (type.startsWith('calendar:')) {
+        fetchContentItems(token)
+          .then(({ items, deletedIds = [] }) => {
+            const del = new Set(deletedIds);
+            setSharedContentItems(items.filter((i) => !del.has(i.id)));
+          })
+          .catch(() => { });
+      } else if (type.startsWith('invoice:')) {
+        if ([PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.CLIENT].includes(activeRole)) {
+          fetchInvoices(token).then(setSharedInvoices).catch(() => { });
+        }
+      } else if (type.startsWith('client:')) {
+        if ([PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.CLIENT].includes(activeRole)) {
+          fetchClientRecords(token)
+            .then(({ records }) => {
+              const clients = records.filter((r) => r.type === 'client' && !r.deleted).map((r) => r.payload);
+              setSharedClients(activeRole === PORTAL_ROLES.CLIENT ? clients.slice(0, 1) : clients);
+            })
+            .catch(() => { });
+        }
+      } else if (type.startsWith('lead:')) {
+        if ([PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN].includes(activeRole)) {
+          fetchLeads(token).then(({ leads }) => setSharedLeads(leads)).catch(() => { });
+        }
+      }
+    });
+
+    return () => {
+      unsubEvents();
+      unsubStatus();
+    };
+  }, [backendSession?.token, backendSession?.mustChangePassword, activeRole]);
   useEffect(() => {
     const token = backendSession?.token;
     if (!token || activeRole !== PORTAL_ROLES.CLIENT) return undefined;
@@ -1017,9 +1142,9 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
-  const handleBackendLogin = async ({ email, password }) => {
+  const handleBackendLogin = async ({ email, password, role }) => {
     setSessionRestoreError('');
-    const session = await loginUser({ email, password });
+    const session = await loginUser({ email, password, role });
     const verifiedRole = session.user.role;
     const normalizedSession = {
       token: session.token,
@@ -1174,6 +1299,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   };
 
   const handleLogout = () => {
+    disconnectSocket();
     window.localStorage.removeItem('biztask_session');
     setBackendSession(null);
     setSessionRestoreError('');
@@ -1258,6 +1384,18 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       onOpenProfile={() => navigateTo(PROFILE_VIEW_ID)}
       onLogout={handleLogout}
     >
+      {backendSession?.token && (socketStatus === 'reconnecting' || socketStatus === 'disconnected' || socketStatus === 'error') && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-[12px] border border-[#E7C658] bg-[#F5D66F]/25 px-3.5 py-2 text-[11px] font-medium text-[#292929]"
+        >
+          <span>
+            {socketStatus === 'reconnecting'
+              ? 'Reconnecting live sync...'
+              : 'Live sync paused — changes will reconcile automatically once reconnected.'}
+          </span>
+        </div>
+      )}
       {routeGuardNotice && (
         <div
           role="alert"
@@ -2089,6 +2227,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       ) : !isProfileView && activeItem.id === 'teams' ? (
         <TeamManagementPage
           role={activeRole}
+          authToken={backendSession?.token || ''}
           teams={sharedTeams}
           employees={sharedEmployees}
           tasks={sharedTasks}
@@ -2130,21 +2269,21 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
                 return Number.isFinite(parsed) ? Math.max(max, parsed) : max;
               }, 303) + 1;
             const request = {
-                id: `ONB-${nextNum}`,
-                leadId: lead.id,
-                companyName: lead.companyName,
-                contactPerson: lead.contactPerson,
-                email: lead.email,
-                phone: lead.phone,
-                industry: lead.industry || 'Retail & E-Commerce',
-                requestedServices: lead.services,
-                website: lead.website || '',
-                submittedDate: '2026-12-18',
-                approvalStatus: 'Pending',
-                source: `Sales Pipeline · Converted Lead ${lead.id}`,
-                notes: lead.notes || 'Converted from Sales Pipeline; pending Admin approval.',
-                rejectionReason: '',
-              };
+              id: `ONB-${nextNum}`,
+              leadId: lead.id,
+              companyName: lead.companyName,
+              contactPerson: lead.contactPerson,
+              email: lead.email,
+              phone: lead.phone,
+              industry: lead.industry || 'Retail & E-Commerce',
+              requestedServices: lead.services,
+              website: lead.website || '',
+              submittedDate: '2026-12-18',
+              approvalStatus: 'Pending',
+              source: `Sales Pipeline · Converted Lead ${lead.id}`,
+              notes: lead.notes || 'Converted from Sales Pipeline; pending Admin approval.',
+              rejectionReason: '',
+            };
             if (backendSession?.token) await saveClientRecord(backendSession.token, 'onboarding', request);
             setSharedOnboardingRequests((prev) => [request, ...prev]);
             appendDemoActivity({

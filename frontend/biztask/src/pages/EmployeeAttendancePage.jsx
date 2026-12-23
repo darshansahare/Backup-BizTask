@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import EmployeeCheckInModal from '../components/attendance/EmployeeCheckInModal';
+import AttendanceDetailsDrawer from '../components/attendance/AttendanceDetailsDrawer';
 import KpiCard from '../components/dashboard/KpiCard';
 import StatusBadge from '../components/dashboard/StatusBadge';
 import {
@@ -90,6 +91,7 @@ export default function EmployeeAttendancePage({
   );
 
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
+  const [selectedTodayDetail, setSelectedTodayDetail] = useState(null);
   const [notice, setNotice] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -386,6 +388,18 @@ export default function EmployeeAttendancePage({
             >
               {isCheckedOut ? 'Checked Out' : 'Check Out'}
             </button>
+
+            {isCheckedIn && todayRecord.selfieId && (
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedTodayDetail({ employee: employeeObj, record: todayRecord })
+                }
+                className="h-[38px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              >
+                {todayRecord.photoStatus === 'expired' ? 'Selfie Expired' : 'View Check-In Selfie'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -436,9 +450,15 @@ export default function EmployeeAttendancePage({
       <EmployeeCheckInModal
         isOpen={isCheckInOpen}
         employee={employeeObj}
-        dateLabel={formatAttendanceDate(ATTENDANCE_REFERENCE_TODAY)}
+        dateLabel={formatAttendanceDate(effectiveToday)}
         onClose={() => setIsCheckInOpen(false)}
         onSubmitCheckIn={handleConfirmCheckIn}
+      />
+
+      <AttendanceDetailsDrawer
+        detail={selectedTodayDetail}
+        authToken={authToken}
+        onClose={() => setSelectedTodayDetail(null)}
       />
         </>
       )}
@@ -446,6 +466,8 @@ export default function EmployeeAttendancePage({
       {activeTab === 'history' && (
         <EmployeeAttendanceHistoryPage
           user={user}
+          authToken={authToken}
+          serverToday={effectiveToday}
           employees={employees}
           attendanceRecords={attendanceRecords}
           embedded

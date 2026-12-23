@@ -1,4 +1,9 @@
 import { useEffect, useState } from 'react';
+import { PORTAL_ROLES } from '../config/navigation';
+import {
+  ACCOUNT_ROLE_TO_PORTAL_KEY,
+  ALL_USER_PORTAL_ROLES,
+} from '../data/userAccessData';
 import '../styles/login.css';
 
 const POINTS = [
@@ -46,6 +51,7 @@ export default function LoginPage({
   initialPendingSession = null,
 }) {
   const [mode, setMode] = useState(initialPendingSession ? 'first-login' : 'login');
+  const [selectedRole, setSelectedRole] = useState(PORTAL_ROLES.SUPER_ADMIN);
   const [email, setEmail] = useState(initialPendingSession?.user?.email || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -98,6 +104,7 @@ export default function LoginPage({
         const session = await onBackendLogin({
           email: trimmedEmail,
           password,
+          role: selectedRole,
         });
         if (session?.mustChangePassword) {
           setPendingSession(session);
@@ -227,7 +234,45 @@ export default function LoginPage({
               <p className="eyebrow">BizTask Workspace</p>
               <h1>Login to BizTask</h1>
 
-              <p className="eyebrow">Your portal is selected from your registered account role.</p>
+              <div className="role-switcher" role="tablist" aria-label="Portal role">
+                {ALL_USER_PORTAL_ROLES.map((label) => {
+                  const roleKey = ACCOUNT_ROLE_TO_PORTAL_KEY[label];
+                  return (
+                    <button
+                      key={roleKey}
+                      type="button"
+                      role="tab"
+                      aria-selected={selectedRole === roleKey}
+                      className={`role-tab${selectedRole === roleKey ? ' active' : ''}`}
+                      onClick={() => {
+                        resetMessages();
+                        setSelectedRole(roleKey);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <select
+                className="role-select"
+                aria-label="Portal role"
+                value={selectedRole}
+                onChange={(e) => {
+                  resetMessages();
+                  setSelectedRole(e.target.value);
+                }}
+              >
+                {ALL_USER_PORTAL_ROLES.map((label) => {
+                  const roleKey = ACCOUNT_ROLE_TO_PORTAL_KEY[label];
+                  return (
+                    <option key={roleKey} value={roleKey}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
 
               <div className="fl">
                 <label htmlFor="login-email">Email address</label>

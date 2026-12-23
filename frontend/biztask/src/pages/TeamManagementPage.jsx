@@ -20,11 +20,13 @@ import {
   getTeamMembers,
   TEAM_STATUSES,
 } from '../data/teamManagementData';
+import { saveTeam as saveTeamApi } from '../services/teamService';
 
 const ACCENT_CYCLE = ['blue', 'lavender', 'yellow', 'beige'];
 
 export default function TeamManagementPage({
   role,
+  authToken = '',
   teams,
   employees,
   tasks,
@@ -159,6 +161,22 @@ export default function TeamManagementPage({
         formData.teamLeadId,
         formData.memberIds,
       );
+      if (authToken) {
+        saveTeamApi(
+          authToken,
+          {
+            name: formData.name,
+            department: formData.department,
+            teamLeadId: formData.teamLeadId,
+            description: formData.description,
+            status: formData.status,
+            memberIds: formData.memberIds,
+          },
+          editingTeam.id,
+        ).catch((err) =>
+          setFeedback({ type: 'error', message: err.message || 'Failed to save team to database.' }),
+        );
+      }
       setFeedback({
         type: 'success',
         message: `${formData.name} updated and member assignments synchronized.`,
@@ -179,7 +197,7 @@ export default function TeamManagementPage({
         teamLeadId: formData.teamLeadId,
         status: formData.status,
         accentTone: ACCENT_CYCLE[teams.length % ACCENT_CYCLE.length],
-        createdAt: '2026-12-18',
+        createdAt: new Date().toISOString().slice(0, 10),
       };
 
       onTeamsChange((prev) => [newTeam, ...prev]);
@@ -189,6 +207,19 @@ export default function TeamManagementPage({
         formData.teamLeadId,
         formData.memberIds,
       );
+      if (authToken) {
+        saveTeamApi(authToken, {
+          id: newTeamId,
+          name: formData.name,
+          department: formData.department,
+          teamLeadId: formData.teamLeadId,
+          description: formData.description,
+          status: formData.status,
+          memberIds: formData.memberIds,
+        }).catch((err) =>
+          setFeedback({ type: 'error', message: err.message || 'Failed to save team to database.' }),
+        );
+      }
       setFeedback({
         type: 'success',
         message: `Team "${formData.name}" created with ${formData.memberIds.length} member(s).`,

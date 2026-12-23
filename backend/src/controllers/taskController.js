@@ -3,6 +3,7 @@ import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import { notifyTaskRecipients } from '../services/notificationService.js';
 import { awardPerformancePoints, SCORE_WEIGHTS } from '../services/performanceService.js';
+import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
 import pool from '../config/postgres.js';
 
 let extraColumnsReady;
@@ -516,7 +517,22 @@ export const createTask = async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Task created successfully.',
-      task: mapTaskRow(insertResult.rows[0]),
+      task: createdTask,
+    });
+
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.TASK_CREATED,
+      entityId: createdTask.id,
+      actorUserId: req.user?.id,
+      rooms: [
+        'org:management',
+        ...(createdTask.teamId ? [`team:${createdTask.teamId}`] : []),
+        ...(dbTeamLeadId ? [`user:${dbTeamLeadId}`] : []),
+        ...(createdTask.clientId ? [`client:${createdTask.clientId}`] : []),
+        'role:employee',
+      ],
+      scope: { teamId: createdTask.teamId, department: createdTask.department, clientId: createdTask.clientId },
+      summary: { id: createdTask.id, title: createdTask.title, status: createdTask.status },
     });
   } catch (error) {
     console.error('Create task error:', error);
@@ -896,8 +912,42 @@ export const updateTask = async (req, res) => {
     res.status(200).json({
       success: true,
       message: 'Task updated successfully.',
-      task: mapTaskRow(updatedRes.rows[0]),
+      task: updatedTask,
     });
+
+    const taskEventType =
+      existing.status !== updatedRes.rows[0].status
+        ? updatedTask.status === 'Completed'
+          ? SOCKET_EVENTS.TASK_APPROVED
+          : updatedTask.status === 'Changes Requested'
+            ? SOCKET_EVENTS.TASK_REJECTED
+            : SOCKET_EVENTS.TASK_STATUS_CHANGED
+        : SOCKET_EVENTS.TASK_UPDATED;
+
+    emitDomainEvent({
+      eventType: taskEventType,
+      entityId: updatedTask.id,
+      actorUserId: req.user?.id,
+      rooms: [
+        'org:management',
+        'role:team_lead',
+        'role:employee',
+        ...(updatedTask.teamId ? [`team:${updatedTask.teamId}`] : []),
+        ...(updatedTask.clientId ? [`client:${updatedTask.clientId}`] : []),
+      ],
+      scope: { teamId: updatedTask.teamId, department: updatedTask.department, clientId: updatedTask.clientId },
+      summary: { id: updatedTask.id, title: updatedTask.title, status: updatedTask.status },
+    });
+
+    if (existing.status !== 'completed' && updatedTask.status === 'Completed') {
+      emitDomainEvent({
+        eventType: SOCKET_EVENTS.PERFORMANCE_UPDATED,
+        entityId: updatedTask.id,
+        actorUserId: req.user?.id,
+        rooms: ['org:authenticated'],
+        summary: { reason: 'task_completion' },
+      });
+    }
   } catch (error) {
     console.error('Update task error:', error);
     res.status(500).json({
@@ -989,6 +1039,14 @@ export const deleteTask = async (req, res) => {
     res.status(200).json({
       success: true,
       message: `${result.rows[0].taskId} deleted.`,
+    });
+
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.TASK_DELETED,
+      entityId: result.rows[0].taskId,
+      actorUserId: req.user?.id,
+      rooms: ['org:management', 'role:team_lead', 'role:employee'],
+      summary: { id: result.rows[0].taskId },
     });
   } catch (error) {
     console.error('Delete task error:', error);

@@ -51,6 +51,21 @@ export const checkOutAttendance = async (token) => {
   return data;
 };
 
+export const fetchAttendanceSelfie = async (token, selfieId) => {
+  const res = await fetch(
+    `${API_BASE_URL}/attendance/selfie/${encodeURIComponent(selfieId)}`,
+    { headers: headers(token) },
+  );
+  const data = await parseJsonSafe(res);
+  if (res.status === 410 || res.status === 404 || data.expired) {
+    return { expired: true, message: data.message || 'Check-in selfie has expired after 24 hours.' };
+  }
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || 'Unable to load attendance selfie.');
+  }
+  return { expired: false, dataUrl: data.dataUrl, expiresAt: data.expiresAt };
+};
+
 export const fetchAuthorizedAttendance = async (token, { date, employeeId } = {}) => {
   const params = new URLSearchParams();
   if (date) params.set('date', date);

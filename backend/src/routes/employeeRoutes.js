@@ -13,12 +13,15 @@ import {
 
 const router = express.Router();
 
-router.use(verifyToken, requireAdminOrSuperAdmin);
+router.use(verifyToken);
 
-router.get('/', listEmployees);
-router.post('/', createEmployee);
-router.patch('/:id', updateEmployee);
-router.patch('/:id/status', updateEmployeeStatus);
-router.patch('/:id/role', updateEmployeeRole);
+router.get('/', (req, res, next) => {
+  if (['super_admin', 'admin', 'team_lead'].includes(req.user?.role)) return next();
+  return res.status(403).json({ success: false, message: 'Not authorized to view employees.' });
+}, listEmployees);
+router.post('/', requireAdminOrSuperAdmin, createEmployee);
+router.patch('/:id', requireAdminOrSuperAdmin, updateEmployee);
+router.patch('/:id/status', requireAdminOrSuperAdmin, updateEmployeeStatus);
+router.patch('/:id/role', requireAdminOrSuperAdmin, updateEmployeeRole);
 
 export default router;

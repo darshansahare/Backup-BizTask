@@ -5,14 +5,30 @@ import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import client from '../config/postgres.js';
 
+const PORTAL_LABELS = {
+  super_admin: 'Super Admin',
+  admin: 'Admin',
+  team_lead: 'Team Lead',
+  employee: 'Employee',
+  client: 'Client',
+};
+
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, role: rawRole, portal: rawPortal } = req.body || {};
+    const requestedRole = String(rawRole ?? rawPortal ?? '').trim();
 
     if (!email || !password) {
       return res.status(400).json({
         success: false,
         message: 'Email and password are required.',
+      });
+    }
+
+    if (!requestedRole || !Object.hasOwn(PORTAL_LABELS, requestedRole)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select a valid portal.',
       });
     }
 
@@ -56,6 +72,20 @@ export const login = async (req, res) => {
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.',
+      });
+    }
+
+    if (!user.role || !Object.hasOwn(PORTAL_LABELS, user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account does not have a supported portal role assigned.',
+      });
+    }
+
+    if (user.role !== requestedRole) {
+      return res.status(403).json({
+        success: false,
+        message: `These credentials do not belong to the selected ${PORTAL_LABELS[requestedRole]} portal. Please select the correct portal.`,
       });
     }
 

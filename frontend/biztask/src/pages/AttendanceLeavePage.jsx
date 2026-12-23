@@ -637,6 +637,7 @@ export default function AttendanceLeavePage({
       {/* Attendance Details Drawer */}
       <AttendanceDetailsDrawer
         detail={selectedDetail}
+        authToken={authToken}
         onClose={() => setSelectedDetail(null)}
       />
 

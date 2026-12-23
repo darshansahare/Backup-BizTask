@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import pool from '../config/postgres.js';
+import { emitDomainEvent, SOCKET_EVENTS } from './socketService.js';
 
 const CATEGORY_PREFERENCE = {
   task: 'pref-tasks', project: 'pref-deadlines', client: 'pref-clients',
@@ -94,7 +95,16 @@ export const createNotificationRecord = async (recipientUserId, event) => {
     RETURNING *
   `, [recipientUserId, type, title, body, module, event.entityId || null, route,
     JSON.stringify(event.targetOptions || {}), JSON.stringify(event.metadata || {}), dedupeKey]);
-  return result.rows[0] ? mapNotification(result.rows[0]) : null;
+  const created = result.rows[0] ? mapNotification(result.rows[0]) : null;
+  if (created) {
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.NOTIFICATION_CREATED,
+      entityId: created.id,
+      rooms: [`user:${recipientUserId}`],
+      summary: { notification: created },
+    });
+  }
+  return created;
 };
 
 export const notifyUserIds = (userIds, event) => {

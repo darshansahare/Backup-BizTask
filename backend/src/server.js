@@ -9,9 +9,10 @@ import clientRoutes from './routes/clientRoutes.js';
 import clientWorkRequestRoutes from './routes/clientWorkRequestRoutes.js';
 import leadRoutes from './routes/leadRoutes.js';
 import meetingRoutes from './routes/meetingRoutes.js';
-import { connectRedis } from './config/redis.js';
+import redisClient, { connectRedis } from './config/redis.js';
 import { closeCassandra, connectCassandra, isCassandraConfigured } from './config/cassandra.js';
 import { startMeetingReminderWorker } from './services/meetingRedisService.js';
+import { attachRedisAdapterToSocket, initializeSocketServer } from './services/socketService.js';
 import contentRoutes from './routes/contentRoutes.js';
 import reviewReportRoutes from './routes/reviewReportRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
@@ -63,8 +64,13 @@ const server = app.listen(PORT, () => {
   console.log(`BizTask server running on port ${PORT}`);
 });
 
+initializeSocketServer(server);
+
 connectRedis()
-  .then(() => startMeetingReminderWorker())
+  .then(async () => {
+    await attachRedisAdapterToSocket(redisClient);
+    return startMeetingReminderWorker();
+  })
   .catch((error) => console.error('Redis unavailable; meetings will use Neon without cache/reminders:', error.message));
 
 if (isCassandraConfigured()) {

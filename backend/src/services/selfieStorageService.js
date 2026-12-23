@@ -131,6 +131,79 @@ export async function cleanupExpiredSelfieFiles() {
   }
 }
 
+export async function getTemporarySelfie(selfieId) {
+  const cleanId = String(selfieId || '').trim();
+  if (!cleanId || !/^selfie-[a-f0-9-]+$/i.test(cleanId)) {
+    return { expired: true };
+  }
+
+  let fileName = null;
+  let mimeType = null;
+  let expiresAt = null;
+
+  if (isCassandraConfigured()) {
+    try {
+      const client = await ensureCassandraSelfieTable();
+      if (client) {
+        const res = await client.execute(
+          `SELECT file_name, mime_type, expires_at FROM attendance_selfies WHERE selfie_id = ? LIMIT 1`,
+          [cleanId],
+          { prepare: true },
+        );
+        if (!res.rowLength) {
+          // Expired in Cassandra via 24h TTL
+          await ensureSelfieDir();
+          for (const ext of ['png', 'jpg', 'webp']) {
+            await fs.unlink(path.join(SELFIE_DIR, `${cleanId}.${ext}`)).catch(() => {});
+          }
+          return { expired: true };
+        }
+        const row = res.first();
+        fileName = row.file_name;
+        mimeType = row.mime_type;
+        expiresAt = row.expires_at ? new Date(row.expires_at) : null;
+        if (expiresAt && expiresAt.getTime() <= Date.now()) {
+          return { expired: true };
+        }
+      }
+    } catch (error) {
+      console.error('Cassandra selfie lookup failed:', error.message);
+    }
+  }
+
+  await ensureSelfieDir();
+  const candidates = fileName
+    ? [{ file: fileName, mime: mimeType || 'image/png' }]
+    : [
+        { file: `${cleanId}.png`, mime: 'image/png' },
+        { file: `${cleanId}.jpg`, mime: 'image/jpeg' },
+        { file: `${cleanId}.webp`, mime: 'image/webp' },
+      ];
+
+  const cutoffMs = Date.now() - SELFIE_TTL_SECONDS * 1000;
+  for (const candidate of candidates) {
+    const filePath = path.join(SELFIE_DIR, candidate.file);
+    try {
+      const stats = await fs.stat(filePath);
+      if (stats.mtimeMs < cutoffMs) {
+        await fs.unlink(filePath).catch(() => {});
+        return { expired: true };
+      }
+      const buffer = await fs.readFile(filePath);
+      return {
+        expired: false,
+        mimeType: candidate.mime,
+        buffer,
+        expiresAt: expiresAt ? expiresAt.toISOString() : new Date(stats.mtimeMs + SELFIE_TTL_SECONDS * 1000).toISOString(),
+      };
+    } catch {
+      // Try next extension
+    }
+  }
+
+  return { expired: true };
+}
+
 export function startSelfieCleanupWorker() {
   cleanupExpiredSelfieFiles().catch(() => {});
   if (cleanupTimer) return cleanupTimer;

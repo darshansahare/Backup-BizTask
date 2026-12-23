@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import { notifyAdmins } from '../services/notificationService.js';
+import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
 import pool from '../config/postgres.js';
 let initialized;
 const init = () => (initialized ||= pool.query(`
@@ -67,6 +68,15 @@ export const saveClientRecord = async (req, res) => {
       module: 'Clients', entityId: id, targetRoute: 'clients', targetOptions: { initialTab: 'onboarding' },
       dedupeKey: `onboarding:${id}:created`,
     }, req.user?.id);
+    emitDomainEvent({
+      eventType: previous.rowCount && !previous.rows[0].deleted ? SOCKET_EVENTS.CLIENT_UPDATED : SOCKET_EVENTS.CLIENT_CREATED,
+      entityId: id,
+      actorUserId: req.user?.id,
+      rooms: ['org:management', 'role:team_lead', `client:${id}`],
+      scope: { type },
+      summary: { id, type },
+    });
+
     return res.json({ success: true, record: { id, type: result.rows[0].record_type, payload: result.rows[0].payload } });
   } catch (error) {
     console.error('Save client record error:', error);

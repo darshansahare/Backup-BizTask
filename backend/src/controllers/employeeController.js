@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
+import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
 import pool from '../config/postgres.js';
 
 const PROTECTED_ROLES = new Set(['Super Admin', 'Admin']);
@@ -71,9 +72,20 @@ const generateNextEmployeeCode = async (client) => {
 
 export const listEmployees = async (req, res) => {
   try {
-    const result = await pool.query(
-      `SELECT * FROM employees ORDER BY employee_code ASC, created_at ASC`,
-    );
+    const result =
+      req.user?.role === 'team_lead'
+        ? await pool.query(
+            `SELECT e.* FROM employees e
+             JOIN employees lead ON lead.user_id = $1
+             WHERE e.user_id = $1
+                OR e.reporting_manager_id = lead.employee_code
+                OR (lead.team_id IS NOT NULL AND lead.team_id <> '' AND e.team_id = lead.team_id)
+             ORDER BY e.employee_code ASC, e.created_at ASC`,
+            [req.user.id],
+          )
+        : await pool.query(
+            `SELECT * FROM employees ORDER BY employee_code ASC, created_at ASC`,
+          );
 
     return res.status(200).json({
       success: true,
@@ -300,6 +312,15 @@ export const createEmployee = async (req, res) => {
       newValue: { userId, employeeCode, fullName: trimmedName, role: requestedRole, status: 'Active', teamId: teamId || null },
     });
 
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.EMPLOYEE_CREATED,
+      entityId: employeeCode,
+      actorUserId: req.user?.id,
+      rooms: ['org:management', ...(teamId ? [`team:${teamId}`] : [])],
+      scope: { teamId: teamId || null, department: trimmedDepartment },
+      summary: { employeeCode, fullName: trimmedName, role: requestedRole },
+    });
+
     return res.status(201).json({
       success: true,
       message: 'Employee added successfully.',
@@ -481,6 +502,21 @@ export const updateEmployee = async (req, res) => {
       newValue: { fullName: trimmedName, role: requestedRole, teamId: teamId || null, status: existing.status },
     });
 
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.EMPLOYEE_UPDATED,
+      entityId: employeeCode,
+      actorUserId: req.user?.id,
+      rooms: [
+        'org:management',
+        `employee:${employeeCode}`,
+        ...(existing.user_id ? [`user:${existing.user_id}`] : []),
+        ...(teamId ? [`team:${teamId}`] : []),
+        ...(existing.team_id ? [`team:${existing.team_id}`] : []),
+      ],
+      scope: { teamId: teamId || null, department: trimmedDepartment },
+      summary: { employeeCode, fullName: trimmedName, role: requestedRole },
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Employee updated successfully.',
@@ -568,6 +604,20 @@ export const updateEmployeeStatus = async (req, res) => {
       module: 'Users', action: 'user_status_changed', entityId: employeeCode,
       description: `Changed account status to ${nextStatus}.`,
       oldValue: { status: existing.status }, newValue: { status: nextStatus },
+    });
+
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.EMPLOYEE_UPDATED,
+      entityId: employeeCode,
+      actorUserId: req.user?.id,
+      rooms: [
+        'org:management',
+        `employee:${employeeCode}`,
+        ...(existing.user_id ? [`user:${existing.user_id}`] : []),
+        ...(existing.team_id ? [`team:${existing.team_id}`] : []),
+      ],
+      scope: { teamId: existing.team_id || null },
+      summary: { employeeCode, status: nextStatus },
     });
 
     return res.status(200).json({
@@ -665,6 +715,20 @@ export const updateEmployeeRole = async (req, res) => {
       module: 'Users', action: 'user_role_changed', entityId: employeeCode,
       description: `Changed operational role to ${nextRole}.`,
       oldValue: { role: existing.role }, newValue: { role: nextRole },
+    });
+
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.EMPLOYEE_UPDATED,
+      entityId: employeeCode,
+      actorUserId: req.user?.id,
+      rooms: [
+        'org:management',
+        `employee:${employeeCode}`,
+        ...(existing.user_id ? [`user:${existing.user_id}`] : []),
+        ...(existing.team_id ? [`team:${existing.team_id}`] : []),
+      ],
+      scope: { teamId: existing.team_id || null },
+      summary: { employeeCode, role: nextRole },
     });
 
     return res.status(200).json({
