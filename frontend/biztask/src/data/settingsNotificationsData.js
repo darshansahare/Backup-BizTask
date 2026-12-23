@@ -31,7 +31,6 @@ export const SETTINGS_SECTIONS = [
     adminOnly: true,
   },
   { id: 'notifications', label: 'Notifications', description: 'Channel rules & history' },
-  { id: 'preferences', label: 'Preferences', description: 'Regional date & time defaults' },
 ];
 
 export const INITIAL_ORGANIZATION_SETTINGS = {
@@ -42,24 +41,6 @@ export const INITIAL_ORGANIZATION_SETTINGS = {
   address: 'Lower Parel, Mumbai, Maharashtra, India',
 };
 
-export const INITIAL_GENERAL_PREFERENCES = {
-  dateFormat: 'DD/MM/YYYY',
-  timeFormat: '12h',
-  timeZone: 'Asia/Kolkata (IST · UTC+05:30)',
-  defaultDashboardPeriod: '30d',
-};
-
-export const DATE_FORMAT_OPTIONS = ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD'];
-export const TIME_FORMAT_OPTIONS = [
-  { id: '12h', label: '12-hour (03:00 PM)' },
-  { id: '24h', label: '24-hour (15:00)' },
-];
-export const TIMEZONE_OPTIONS = [
-  { id: 'Asia/Kolkata', label: 'Asia/Kolkata (IST · UTC+05:30)' },
-  { id: 'UTC', label: 'UTC (Coordinated Universal Time)' },
-  { id: 'Europe/London', label: 'Europe/London (GMT)' },
-  { id: 'America/New_York', label: 'America/New_York (EST)' },
-];
 
 /**
  * Notification preference categories respecting mandatory backend reminder & security policies.

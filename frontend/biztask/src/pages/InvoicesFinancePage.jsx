@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import KpiCard from '../components/dashboard/KpiCard';
 import {
   IconAttendance,
@@ -49,6 +49,7 @@ export default function InvoicesFinancePage({
   currentUser,
   onInvoicesChange,
   apiToken = '',
+  openInvoiceIdSignal = null,
 }) {
   // Search, Filters, Sort & Pagination
   const [searchQuery, setSearchQuery] = useState('');
@@ -62,6 +63,9 @@ export default function InvoicesFinancePage({
   // Drawers & Modals
   const [formState, setFormState] = useState({ isOpen: false, editingInvoice: null });
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
+  useEffect(() => {
+    if (openInvoiceIdSignal) setSelectedInvoiceId(openInvoiceIdSignal);
+  }, [openInvoiceIdSignal]);
   const [previewInvoice, setPreviewInvoice] = useState(null);
   const [paymentTarget, setPaymentTarget] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null); // { type: 'issue' | 'cancel', target, isNewForm?: boolean }

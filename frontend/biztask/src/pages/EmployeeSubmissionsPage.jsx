@@ -56,13 +56,14 @@ export default function EmployeeSubmissionsPage({
   onTasksChange,
   onLogActivity,
   onNotifyTeamLead,
+  initialReviewTaskId = null,
 }) {
   const employeeName = user?.name || 'Karan Nair';
   const [activeTab, setActiveTab] = useState('pending-submissions');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTaskToSubmitId, setSelectedTaskToSubmitId] = useState('');
   const [submissionModalTask, setSubmissionModalTask] = useState(null);
-  const [selectedReviewTaskId, setSelectedReviewTaskId] = useState(null);
+  const [selectedReviewTaskId, setSelectedReviewTaskId] = useState(initialReviewTaskId);
   const [feedbackBanner, setFeedbackBanner] = useState(null);
 
   const personalTasks = useMemo(

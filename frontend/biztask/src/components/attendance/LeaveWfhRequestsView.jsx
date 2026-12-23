@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { formatAttendanceDate, REQUEST_STATUSES } from '../../data/attendanceData';
 import StatusBadge from '../dashboard/StatusBadge';
 import EmployeeAvatar from '../employees/EmployeeAvatar';
@@ -10,9 +10,20 @@ import EmployeeAvatar from '../employees/EmployeeAvatar';
 export default function LeaveWfhRequestsView({
   requests,
   employees,
+  focusRequestId = null,
   onRequestAction,
 }) {
   const [statusFilter, setStatusFilter] = useState('all');
+  useEffect(() => {
+    if (!focusRequestId) return;
+    const request = requests.find((item) => String(item.id) === String(focusRequestId));
+    if (!request) return;
+    setStatusFilter('all');
+    const timer = window.setTimeout(() => {
+      document.getElementById(`leave-request-${focusRequestId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [focusRequestId, requests]);
 
   const employeeMap = useMemo(
     () => new Map(employees.map((e) => [e.id, e])),
@@ -88,7 +99,8 @@ export default function LeaveWfhRequestsView({
             return (
               <article
                 key={req.id}
-                className="flex flex-col justify-between rounded-[14px] border border-[#E4E1E0] bg-white p-4 space-y-3"
+                id={`leave-request-${req.id}`}
+                className={`flex flex-col justify-between rounded-[14px] border bg-white p-4 space-y-3 ${String(req.id) === String(focusRequestId) ? 'border-[#292929] ring-2 ring-[#F5D66F]' : 'border-[#E4E1E0]'}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">

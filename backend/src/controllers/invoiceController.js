@@ -350,7 +350,7 @@ export const recordInvoicePayment = async (req, res) => {
     const nextStatus = newPaid >= Number(row.total_amount) ? 'Paid' : (formatPgDate(row.due_date) < getOrgToday() ? 'Overdue' : 'Partially Paid');
     await client.query('UPDATE invoice_records SET status=$1,updated_by=$2,updated_at=NOW(),timeline=timeline || $3::jsonb WHERE id=$4', [nextStatus,req.user.id,JSON.stringify([{ timestamp: new Date().toISOString(), text: `Recorded payment of ${roundMoney(amount)} ${row.currency} (${nextStatus}).` }]),req.params.id]);
     await client.query('COMMIT');
-    notifyUsersByEmail([row.billing_email], { type: 'payment_recorded', title: 'Payment recorded', body: `A payment of ${roundMoney(amount)} ${row.currency} was recorded for invoice ${row.invoice_number}.`, module: 'Payments', entityId: paymentResult.rows[0].id, targetRoute: 'invoices-finance', dedupeKey: `payment:${paymentResult.rows[0].id}` }, req.user?.id);
+    notifyUsersByEmail([row.billing_email], { type: 'payment_recorded', title: 'Payment recorded', body: `A payment of ${roundMoney(amount)} ${row.currency} was recorded for invoice ${row.invoice_number}.`, module: 'Payments', entityId: paymentResult.rows[0].id, targetRoute: 'invoices-finance', targetOptions: { invoiceId: req.params.id }, dedupeKey: `payment:${paymentResult.rows[0].id}` }, req.user?.id);
     recordActivity(req, {
       module: 'Payments', action: 'payment_recorded', entityId: paymentResult.rows[0].id,
       description: `Recorded payment for invoice ${row.invoice_number}.`,

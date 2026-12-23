@@ -112,7 +112,7 @@ const SUPER_ADMIN_AND_ADMIN_ITEMS = [
     label: 'Settings',
     icon: 'settings',
     path: '/settings',
-    description: 'Manage contact details, authorization preferences, reminders, and alerts.',
+    description: 'Manage contact details, authorization, reminders, and alerts.',
   },
 ];
 

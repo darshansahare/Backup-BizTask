@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AttendanceDetailsDrawer from '../components/attendance/AttendanceDetailsDrawer';
 import AttendanceExportModal from '../components/attendance/AttendanceExportModal';
 import DailyAttendanceView from '../components/attendance/DailyAttendanceView';
@@ -43,6 +43,9 @@ function formatTimestampNow() {
  */
 export default function AttendanceLeavePage({
   role = 'super_admin',
+  initialTab = 'daily',
+  initialRecordId = null,
+  initialLeaveRequestId = null,
   employees,
   teams,
   attendanceRecords,
@@ -82,7 +85,7 @@ export default function AttendanceLeavePage({
     );
   }, [isTeamLead, tlScope, leaveRequests]);
 
-  const [activeTab, setActiveTab] = useState('daily'); // 'daily' | 'monthly' | 'requests'
+  const [activeTab, setActiveTab] = useState(initialTab); // 'daily' | 'monthly' | 'requests'
   const [selectedDate, setSelectedDate] = useState(ATTENDANCE_REFERENCE_TODAY);
 
   // Shared Search & Filters
@@ -94,6 +97,15 @@ export default function AttendanceLeavePage({
 
   // Drawers & Modals
   const [selectedDetail, setSelectedDetail] = useState(null); // { employee, record }
+  useEffect(() => {
+    if (!initialRecordId) return;
+    const record = attendanceRecords.find((item) =>
+      [item.id, item.attendanceCode].some((id) => id != null && String(id) === String(initialRecordId)),
+    );
+    if (!record) return;
+    const employee = employees.find((item) => item.id === record.employeeId);
+    if (employee) setSelectedDetail({ employee, record });
+  }, [initialRecordId, attendanceRecords, employees]);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [pendingRequestAction, setPendingRequestAction] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -632,6 +644,7 @@ export default function AttendanceLeavePage({
         <LeaveWfhRequestsView
           requests={filteredRequests}
           employees={visibleEmployees}
+          focusRequestId={initialLeaveRequestId}
           onRequestAction={handleInitiateRequestAction}
         />
       )}

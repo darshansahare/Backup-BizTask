@@ -15,7 +15,6 @@ import {
   createMockActivityEntry,
 } from './data/activityLogsData';
 import {
-  INITIAL_GENERAL_PREFERENCES,
   INITIAL_NOTIFICATION_PREFERENCES,
   INITIAL_ORGANIZATION_SETTINGS,
 } from './data/settingsNotificationsData';
@@ -204,13 +203,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     [PORTAL_ROLES.EMPLOYEE]: INITIAL_NOTIFICATION_PREFERENCES,
     [PORTAL_ROLES.CLIENT]: INITIAL_NOTIFICATION_PREFERENCES,
   });
-  const [generalPrefsByRole, setGeneralPrefsByRole] = useState({
-    [PORTAL_ROLES.SUPER_ADMIN]: INITIAL_GENERAL_PREFERENCES,
-    [PORTAL_ROLES.ADMIN]: INITIAL_GENERAL_PREFERENCES,
-    [PORTAL_ROLES.TEAM_LEAD]: INITIAL_GENERAL_PREFERENCES,
-    [PORTAL_ROLES.EMPLOYEE]: INITIAL_GENERAL_PREFERENCES,
-    [PORTAL_ROLES.CLIENT]: INITIAL_GENERAL_PREFERENCES,
-  });
   const [settingsInitialSection, setSettingsInitialSection] = useState('profile');
   const [notificationsByRole, setNotificationsByRole] = useState({
     [PORTAL_ROLES.SUPER_ADMIN]: [],
@@ -222,7 +214,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   const notifications = apiNotifications || notificationsByRole[activeRole] || [];
   const notificationPrefs =
     apiSettings?.notificationPreferences || notificationPrefsByRole[activeRole] || INITIAL_NOTIFICATION_PREFERENCES;
-  const generalPrefs = apiSettings?.generalPreferences || generalPrefsByRole[activeRole] || INITIAL_GENERAL_PREFERENCES;
 
   useEffect(() => {
     const token = backendSession?.token;
@@ -250,10 +241,14 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   const [openTaskIdSignal, setOpenTaskIdSignal] = useState(null);
   const [openReviewTaskIdSignal, setOpenReviewTaskIdSignal] = useState(null);
   const [openMeetingIdSignal, setOpenMeetingIdSignal] = useState(null);
+  const [openInvoiceIdSignal, setOpenInvoiceIdSignal] = useState(null);
+  const [attendanceRecordIdSignal, setAttendanceRecordIdSignal] = useState(null);
+  const [leaveRequestIdSignal, setLeaveRequestIdSignal] = useState(null);
   const [clientInitialTab, setClientInitialTab] = useState('all');
   const [employeeAttendanceTab, setEmployeeAttendanceTab] = useState(
     () => initialPortal.attendanceInitialTab || 'today',
   );
+  const [attendanceModuleTab, setAttendanceModuleTab] = useState('daily');
 
   useEffect(() => {
     const token = backendSession?.token;
@@ -1035,19 +1030,33 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     setRouteGuardNotice(false);
     setOpenTaskCreateSignal(Boolean(resolvedTargetId === 'tasks' && options.openCreate));
     setOpenTaskIdSignal(
-      resolvedTargetId === 'tasks' && options.openTaskId ? options.openTaskId : null,
+      ['tasks', 'my-tasks'].includes(resolvedTargetId) && options.openTaskId ? options.openTaskId : null,
     );
     setOpenReviewTaskIdSignal(
-      resolvedTargetId === 'reviews-reports' && options.openReviewTaskId
+      ['reviews-reports', 'task-submissions'].includes(resolvedTargetId) && options.openReviewTaskId
         ? options.openReviewTaskId
         : null,
     );
     setOpenMeetingIdSignal(
       resolvedTargetId === 'meetings' && options.openMeetingId ? options.openMeetingId : null,
     );
+    setOpenInvoiceIdSignal(
+      resolvedTargetId === 'invoices-finance' && options.openInvoiceId ? options.openInvoiceId : null,
+    );
+    setAttendanceRecordIdSignal(
+      resolvedTargetId === 'attendance' ? options.attendanceRecordId || null : null,
+    );
+    setLeaveRequestIdSignal(
+      resolvedTargetId === 'attendance' ? options.leaveRequestId || null : null,
+    );
     setClientInitialTab(
       resolvedTargetId === 'clients' && options.initialTab ? options.initialTab : 'all',
     );
+    if (resolvedTargetId === 'attendance') {
+      setAttendanceModuleTab(['daily', 'monthly', 'requests'].includes(options.attendanceTab)
+        ? options.attendanceTab
+        : 'daily');
+    }
     if (resolvedTargetId === 'settings') {
       setSettingsInitialSection(options.section || 'profile');
     } else if (resolvedTargetId === PROFILE_VIEW_ID) {
@@ -1208,31 +1217,59 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         setApiNotifications((items) => (items || []).map((n) => n.id === item.id ? { ...n, unread: false } : n));
         setNotificationUnreadCount((count) => Math.max(0, count - 1));
       } catch (error) { setSettingsApiError(error.message); }
+    } else if (!backendSession?.token) {
+      setNotificationsByRole((prev) => ({
+        ...prev,
+        [activeRole]: (prev[activeRole] || []).map((n) =>
+          n.id === item.id ? { ...n, unread: false } : n,
+        ),
+      }));
     }
-    if (backendSession?.token) return;
-    setNotificationsByRole((prev) => ({
-      ...prev,
-      [activeRole]: (prev[activeRole] || []).map((n) =>
-        n.id === item.id ? { ...n, unread: false } : n,
-      ),
-    }));
-    const routeId = item.moduleRouteId || item.targetModuleId;
+
+    const type = String(item.type || item.category || item.module || '').toLowerCase();
+    const module = String(item.module || '').toLowerCase();
+    const options = { ...(item.targetOptions || {}) };
+    let routeId = item.moduleRouteId || item.targetRoute || item.targetModuleId;
+    if (activeRole === 'employee' && routeId === 'tasks') routeId = 'my-tasks';
+    if (activeRole === 'employee' && routeId === 'reviews-reports') routeId = 'task-submissions';
+    if (activeRole === 'client' && routeId === 'invoices-finance') routeId = 'invoices';
+    if (routeId && !navItems.some((n) => n.id === routeId)) routeId = undefined;
+    if (/security|password|account/.test(`${type} ${module}`)) {
+      routeId = 'settings';
+      options.section = 'security';
+    } else if (/leave|wfh/.test(type)) {
+      routeId = 'attendance';
+      options.attendanceTab = 'requests';
+      if (activeRole === 'employee') options.attendanceTab = 'leave-wfh';
+    } else if (/attendance/.test(type) && !routeId) {
+      routeId = 'attendance';
+      options.attendanceTab = activeRole === 'employee' ? 'history' : 'daily';
+    } else if (/invoice|payment|finance/.test(`${type} ${module}`) && !routeId) {
+      routeId = activeRole === 'client' ? 'invoices' : 'invoices-finance';
+    } else if (/meeting/.test(type) && !routeId) {
+      routeId = 'meetings';
+    } else if (/task/.test(type) && !routeId) {
+      routeId = activeRole === 'employee' ? 'my-tasks' : 'tasks';
+    }
+
     if (
       routeId &&
       navItems.some((n) => n.id === routeId) &&
       canNavigateRelatedModule(activeRole, routeId)
     ) {
-      const options = { ...(item.targetOptions || {}) };
-      if (routeId === 'tasks' && String(item.relatedRecordId || '').startsWith('TSK-')) {
-        options.openTaskId = item.relatedRecordId;
-      } else if (
-        routeId === 'reviews-reports' &&
-        String(item.relatedRecordId || '').startsWith('TSK-')
-      ) {
-        options.openReviewTaskId = item.relatedRecordId;
-      } else if (routeId === 'meetings' && String(item.relatedRecordId || '').startsWith('MTG-')) {
-        options.openMeetingId = item.relatedRecordId;
-      } else if (routeId === 'clients' && String(item.relatedRecordId || '').startsWith('ONB-')) {
+      const recordId = item.relatedRecordId || item.entityId;
+      if ((routeId === 'tasks' || routeId === 'my-tasks') && recordId) {
+        options.openTaskId = recordId;
+      } else if (['reviews-reports', 'task-submissions'].includes(routeId) && recordId) {
+        options.openReviewTaskId = recordId;
+      } else if (routeId === 'meetings' && recordId) {
+        options.openMeetingId = recordId;
+      } else if (routeId === 'invoices-finance' && recordId) {
+        options.openInvoiceId = options.invoiceId || item.metadata?.invoiceId || recordId;
+      } else if (routeId === 'attendance' && recordId) {
+        if (/leave|wfh/.test(type)) options.leaveRequestId = recordId;
+        else options.attendanceRecordId = recordId;
+      } else if (routeId === 'clients' && recordId && /onboard/.test(type)) {
         options.initialTab = 'onboarding';
       }
       navigateTo(routeId, options);
@@ -1508,7 +1545,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             organization={organizationSettings}
             notifications={notifications}
             notificationPreferences={notificationPrefs}
-            generalPreferences={generalPrefs}
             apiLoading={settingsApiLoading}
             apiError={settingsApiError}
             unreadNotificationCount={backendSession?.token ? notificationUnreadCount : undefined}
@@ -1542,13 +1578,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             }}
             onMarkAllRead={handleMarkAllRead}
             onSelectNotification={handleSelectNotification}
-            onSaveGeneralPreferences={(nextPrefs) => {
-              if (backendSession?.token) return saveSettings({ generalPreferences: nextPrefs });
-              setGeneralPrefsByRole((prev) => ({
-                ...prev,
-                [activeRole]: nextPrefs,
-              }));
-            }}
             onLogout={handleLogout}
           />
         ) : (
@@ -1586,12 +1615,14 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             user={currentUser}
             authToken={backendSession?.token || ''}
             tasks={sharedTasks}
+            initialTaskId={openTaskIdSignal}
             onTasksChange={setSharedTasks}
             onLogActivity={appendDemoActivity}
           />
         ) : !isProfileView && activeItem.id === 'task-submissions' ? (
           <EmployeeSubmissionsPage
             user={currentUser}
+            initialReviewTaskId={openReviewTaskIdSignal}
             authToken={backendSession?.token || ''}
             employees={sharedEmployees}
             tasks={sharedTasks}
@@ -1706,7 +1737,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             organization={organizationSettings}
             notifications={notifications}
             notificationPreferences={notificationPrefs}
-            generalPreferences={generalPrefs}
             apiLoading={settingsApiLoading}
             apiError={settingsApiError}
             unreadNotificationCount={backendSession?.token ? notificationUnreadCount : undefined}
@@ -1756,21 +1786,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             }}
             onMarkAllRead={handleMarkAllRead}
             onSelectNotification={handleSelectNotification}
-            onSaveGeneralPreferences={(nextPrefs) => {
-              if (backendSession?.token) return saveSettings({ generalPreferences: nextPrefs });
-              setGeneralPrefsByRole((prev) => ({
-                ...prev,
-                [activeRole]: nextPrefs,
-              }));
-              appendDemoActivity({
-                module: 'Settings & Authorization',
-                moduleRouteId: 'settings',
-                activityType: 'Account & Role',
-                actionDescription: 'Updated general date, time, and timezone display preferences.',
-                relatedEntityId: 'PREF-UI-01',
-                outcome: 'Success',
-              });
-            }}
             onLogout={handleLogout}
           />
         ) : (
@@ -1808,6 +1823,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           <MyTasksPage
             user={currentUser}
             tasks={sharedTasks}
+            initialTaskId={openTaskIdSignal}
             onTasksChange={setSharedTasks}
             onLogActivity={appendDemoActivity}
           />
@@ -1855,6 +1871,9 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         ) : !isProfileView && activeItem.id === 'attendance' ? (
           <AttendanceLeavePage
             role={activeRole}
+            initialTab={attendanceModuleTab}
+            initialRecordId={attendanceRecordIdSignal}
+            initialLeaveRequestId={leaveRequestIdSignal}
             employees={sharedEmployees}
             teams={sharedTeams}
             attendanceRecords={sharedAttendanceRecords}
@@ -1951,7 +1970,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             organization={organizationSettings}
             notifications={notifications}
             notificationPreferences={notificationPrefs}
-            generalPreferences={generalPrefs}
             apiLoading={settingsApiLoading}
             apiError={settingsApiError}
             unreadNotificationCount={backendSession?.token ? notificationUnreadCount : undefined}
@@ -2001,21 +2019,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             }}
             onMarkAllRead={handleMarkAllRead}
             onSelectNotification={handleSelectNotification}
-            onSaveGeneralPreferences={(nextPrefs) => {
-              if (backendSession?.token) return saveSettings({ generalPreferences: nextPrefs });
-              setGeneralPrefsByRole((prev) => ({
-                ...prev,
-                [activeRole]: nextPrefs,
-              }));
-              appendDemoActivity({
-                module: 'Settings & Authorization',
-                moduleRouteId: 'settings',
-                activityType: 'Account & Role',
-                actionDescription: 'Updated general date, time, and timezone display preferences.',
-                relatedEntityId: 'PREF-UI-01',
-                outcome: 'Success',
-              });
-            }}
             onLogout={handleLogout}
           />
         ) : !isProfileView && activeItem.id === 'meetings' ? (
@@ -2064,7 +2067,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             organization={organizationSettings}
             notifications={notifications}
             notificationPreferences={notificationPrefs}
-            generalPreferences={generalPrefs}
             apiLoading={settingsApiLoading}
             apiError={settingsApiError}
             unreadNotificationCount={backendSession?.token ? notificationUnreadCount : undefined}
@@ -2114,21 +2116,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             }}
             onMarkAllRead={handleMarkAllRead}
             onSelectNotification={handleSelectNotification}
-            onSaveGeneralPreferences={(nextPrefs) => {
-              if (backendSession?.token) return saveSettings({ generalPreferences: nextPrefs });
-              setGeneralPrefsByRole((prev) => ({
-                ...prev,
-                [activeRole]: nextPrefs,
-              }));
-              appendDemoActivity({
-                module: 'Settings & Authorization',
-                moduleRouteId: 'settings',
-                activityType: 'Account & Role',
-                actionDescription: 'Updated general date, time, and timezone display preferences.',
-                relatedEntityId: 'PREF-UI-01',
-                outcome: 'Success',
-              });
-            }}
             onLogout={handleLogout}
           />
         ) : (
@@ -2294,6 +2281,9 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         />
       ) : !isProfileView && activeItem.id === 'attendance' ? (
         <AttendanceLeavePage
+          initialTab={attendanceModuleTab}
+          initialRecordId={attendanceRecordIdSignal}
+          initialLeaveRequestId={leaveRequestIdSignal}
           employees={sharedEmployees}
           teams={sharedTeams}
           attendanceRecords={sharedAttendanceRecords}
@@ -2322,6 +2312,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           currentUser={currentUser}
           onInvoicesChange={setSharedInvoices}
           apiToken={backendSession?.token || ''}
+          openInvoiceIdSignal={openInvoiceIdSignal}
         />
       ) : !isProfileView && activeItem.id === 'growth-analytics' ? (
         <GrowthAnalyticsPage
@@ -2351,7 +2342,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           organization={organizationSettings}
           notifications={notifications}
           notificationPreferences={notificationPrefs}
-          generalPreferences={generalPrefs}
           apiLoading={settingsApiLoading}
           apiError={settingsApiError}
           unreadNotificationCount={backendSession?.token ? notificationUnreadCount : undefined}
@@ -2424,21 +2414,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           }}
           onMarkAllRead={handleMarkAllRead}
           onSelectNotification={handleSelectNotification}
-          onSaveGeneralPreferences={(nextPrefs) => {
-            if (backendSession?.token) return saveSettings({ generalPreferences: nextPrefs });
-            setGeneralPrefsByRole((prev) => ({
-              ...prev,
-              [activeRole]: nextPrefs,
-            }));
-            appendDemoActivity({
-              module: 'Settings & Authorization',
-              moduleRouteId: 'settings',
-              activityType: 'Account & Role',
-              actionDescription: 'Updated general date, time, and timezone display preferences.',
-              relatedEntityId: 'PREF-UI-01',
-              outcome: 'Success',
-            });
-          }}
           onLogout={handleLogout}
         />
       ) : (

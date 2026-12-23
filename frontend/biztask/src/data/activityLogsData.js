@@ -137,10 +137,10 @@ export function canNavigateRelatedModule(role, moduleRouteId) {
   if (!moduleRouteId) return false;
   if (role === 'super_admin' || role === 'admin') return true;
   if (role === 'team_lead') {
-    return moduleRouteId !== 'invoices-finance' && moduleRouteId !== 'settings';
+    return moduleRouteId !== 'invoices-finance';
   }
   if (role === 'employee') {
-    return ['dashboard', 'tasks', 'meetings', 'content-calendar', 'attendance'].includes(
+    return ['dashboard', 'my-tasks', 'task-submissions', 'meetings', 'content-calendar', 'attendance', 'settings'].includes(
       moduleRouteId,
     );
   }

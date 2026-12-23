@@ -2,7 +2,6 @@ import { useState } from 'react';
 import NotificationsSettingsPanel from '../components/settings/NotificationsSettingsPanel';
 import OrganizationSettingsPanel from '../components/settings/OrganizationSettingsPanel';
 import PermissionsOverviewPanel from '../components/settings/PermissionsOverviewPanel';
-import PreferencesSettingsPanel from '../components/settings/PreferencesSettingsPanel';
 import ProfileSettingsPanel from '../components/settings/ProfileSettingsPanel';
 import SecuritySettingsPanel from '../components/settings/SecuritySettingsPanel';
 import UserAccessManagementPanel from '../components/settings/UserAccessManagementPanel';
@@ -19,7 +18,6 @@ export default function SettingsPage({
   organization,
   notifications,
   notificationPreferences,
-  generalPreferences,
   userAccounts = [],
   employees = [],
   teams = [],
@@ -30,7 +28,6 @@ export default function SettingsPage({
   onToggleNotificationPreference,
   onMarkAllRead,
   onSelectNotification,
-  onSaveGeneralPreferences,
   onCreateUserAccount,
   onUserAccountAction,
   onLogout,
@@ -44,13 +41,9 @@ export default function SettingsPage({
     if (sec.adminOnly) return isPrivilegedAdmin;
     return true;
   });
-  const safeInitialSection =
-    !isPrivilegedAdmin &&
-    (initialSection === 'user-access' ||
-      initialSection === 'organization' ||
-      initialSection === 'permissions')
-      ? 'profile'
-      : initialSection;
+  const safeInitialSection = visibleSections.some((sec) => sec.id === initialSection)
+    ? initialSection
+    : 'profile';
 
   const [activeSection, setActiveSection] = useState(safeInitialSection);
 
@@ -67,7 +60,7 @@ export default function SettingsPage({
         <p className="mt-1 text-[12px] text-[#666662]">
           {isPrivilegedAdmin
             ? 'Manage your profile, organization details, security policy, role access, and notification rules.'
-            : 'Manage your personal profile, password security, notification rules, and regional preferences.'}
+            : 'Manage your personal profile, password security, and notification rules.'}
         </p>
       </section>
       {apiError && <p role="alert" className="rounded-[12px] border border-[#E9C1C1] bg-[#FBE4E4]/65 px-3.5 py-2.5 text-[12px] text-[#8E2A2A]">{apiError}</p>}
@@ -183,13 +176,6 @@ export default function SettingsPage({
             />
           )}
 
-          {activeSection === 'preferences' && (
-            <PreferencesSettingsPanel
-              preferences={generalPreferences}
-              onSavePreferences={onSaveGeneralPreferences}
-              apiLoading={apiLoading}
-            />
-          )}
         </div>
       </div>
     </div>
