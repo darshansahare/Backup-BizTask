@@ -3,7 +3,9 @@
  * Separated from UI components so real API responses can replace it cleanly.
  */
 
-export const DASHBOARD_REFERENCE_DATE = '2026-12-18';
+import { getTodayDateStr } from '../utils/dateTime';
+
+export const DASHBOARD_REFERENCE_DATE = getTodayDateStr();
 
 export const DATE_RANGE_OPTIONS = [
   { id: '7d', label: 'Last 7 Days' },

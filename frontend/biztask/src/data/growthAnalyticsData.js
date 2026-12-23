@@ -10,8 +10,9 @@
 
 import { CLIENT_PROJECTS_MOCK } from './clientManagementData';
 import { computeFinanceKpis, FINANCE_REFERENCE_TODAY } from './invoicesFinanceData';
+import { getMonthRange, getTodayDateStr } from '../utils/dateTime';
 
-export const GROWTH_REFERENCE_TODAY = FINANCE_REFERENCE_TODAY; // '2026-12-18'
+export const GROWTH_REFERENCE_TODAY = FINANCE_REFERENCE_TODAY;
 
 export const GROWTH_DATE_RANGES = [
   { id: 'month', label: 'This Month (Dec 2026)' },
@@ -112,41 +113,64 @@ export function formatMetricValue(val, unit = '') {
 }
 
 function getPeriodBounds(rangeId, customStart, customEnd) {
+  const today = getTodayDateStr();
+  const [y, m] = today.split('-').map(Number);
+
   if (rangeId === 'month') {
+    const current = getMonthRange(today);
+    const prevDate = new Date(Date.UTC(y, m - 2, 1));
+    const py = prevDate.getUTCFullYear();
+    const pm = prevDate.getUTCMonth() + 1;
+    const prevDays = new Date(Date.UTC(py, pm, 0)).getUTCDate();
+    const pmm = String(pm).padStart(2, '0');
+    const fmt = (yy, mm) =>
+      new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(Date.UTC(yy, mm - 1, 1)),
+      );
     return {
-      currentStart: '2026-12-01',
-      currentEnd: '2026-12-31',
-      prevStart: '2026-11-01',
-      prevEnd: '2026-11-30',
-      periodLabel: 'Dec 2026 vs Nov 2026',
+      currentStart: current.startDate,
+      currentEnd: current.endDate,
+      prevStart: `${py}-${pmm}-01`,
+      prevEnd: `${py}-${pmm}-${String(prevDays).padStart(2, '0')}`,
+      periodLabel: `${fmt(y, m)} vs ${fmt(py, pm)}`,
     };
   }
   if (rangeId === 'quarter') {
+    const q = Math.floor((m - 1) / 3) + 1;
+    const qStartMonth = (q - 1) * 3 + 1;
+    const qEndMonth = qStartMonth + 2;
+    const qEndDays = new Date(Date.UTC(y, qEndMonth, 0)).getUTCDate();
+    const prevQ = q === 1 ? 4 : q - 1;
+    const prevY = q === 1 ? y - 1 : y;
+    const prevQStartMonth = (prevQ - 1) * 3 + 1;
+    const prevQEndMonth = prevQStartMonth + 2;
+    const prevQEndDays = new Date(Date.UTC(prevY, prevQEndMonth, 0)).getUTCDate();
     return {
-      currentStart: '2026-10-01',
-      currentEnd: '2026-12-31',
-      prevStart: '2026-07-01',
-      prevEnd: '2026-09-30',
-      periodLabel: 'Q4 2026 vs Q3 2026',
+      currentStart: `${y}-${String(qStartMonth).padStart(2, '0')}-01`,
+      currentEnd: `${y}-${String(qEndMonth).padStart(2, '0')}-${String(qEndDays).padStart(2, '0')}`,
+      prevStart: `${prevY}-${String(prevQStartMonth).padStart(2, '0')}-01`,
+      prevEnd: `${prevY}-${String(prevQEndMonth).padStart(2, '0')}-${String(prevQEndDays).padStart(2, '0')}`,
+      periodLabel: `Q${q} ${y} vs Q${prevQ} ${prevY}`,
     };
   }
   if (rangeId === 'year') {
     return {
-      currentStart: '2026-01-01',
-      currentEnd: '2026-12-31',
-      prevStart: '2025-01-01',
-      prevEnd: '2025-12-31',
-      periodLabel: 'FY 2026 (no prior-year logs)',
+      currentStart: `${y}-01-01`,
+      currentEnd: `${y}-12-31`,
+      prevStart: `${y - 1}-01-01`,
+      prevEnd: `${y - 1}-12-31`,
+      periodLabel: `FY ${y} vs FY ${y - 1}`,
     };
   }
 
   // Custom date range
+  const monthStart = getMonthRange(today).startDate;
   return {
-    currentStart: customStart || '2026-12-01',
-    currentEnd: customEnd || GROWTH_REFERENCE_TODAY,
+    currentStart: customStart || monthStart,
+    currentEnd: customEnd || today,
     prevStart: null,
     prevEnd: null,
-    periodLabel: `${customStart || '2026-12-01'} to ${customEnd || GROWTH_REFERENCE_TODAY}`,
+    periodLabel: `${customStart || monthStart} to ${customEnd || today}`,
   };
 }
 

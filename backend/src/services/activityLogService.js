@@ -49,7 +49,9 @@ const jsonValue = (value) => {
   const serialized = JSON.stringify(safeValue(value));
   return serialized.length <= 16000 ? serialized : JSON.stringify({ truncated: true });
 };
-const formatDate = (date) => date.toISOString().slice(0, 10);
+import { getOrgDateFromTimestamp, isValidDateString } from '../utils/orgDateTime.js';
+
+const formatDate = (date) => getOrgDateFromTimestamp(date);
 const parseTimeUuid = (value) => {
   try { return types.TimeUuid.fromString(value); } catch { return null; }
 };
@@ -145,7 +147,7 @@ export const recordActivity = (req, event) => {
   }
 };
 
-const validDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+const validDate = (value) => isValidDateString(value);
 const encodeCursor = (payload) => Buffer.from(JSON.stringify(payload)).toString('base64url');
 const decodeCursor = (cursor) => {
   try { return JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')); } catch { return null; }

@@ -10,7 +10,9 @@
  * - Do not fabricate business registration numbers, GSTINs, or bank account numbers.
  */
 
-export const FINANCE_REFERENCE_TODAY = '2026-12-18';
+export const FINANCE_REFERENCE_TODAY = getTodayDateStr();
+
+import { getTodayDateStr } from '../utils/dateTime';
 
 export const INVOICE_STATUSES = [
   'Draft',

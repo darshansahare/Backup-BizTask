@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getTodayDateStr } from '../../utils/dateTime';
 import {
   buildInitials,
   CREATABLE_EMPLOYEE_ROLES,
@@ -33,7 +34,7 @@ function buildInitialForm(editingEmployee, employees) {
         : 'Employee',
       teamId: editingEmployee.teamId || '',
       reportingManagerId: editingEmployee.reportingManagerId || '',
-      joiningDate: editingEmployee.joiningDate || '2026-12-18',
+      joiningDate: editingEmployee.joiningDate || getTodayDateStr(),
       avatarUrl: editingEmployee.avatarUrl || null,
     };
   }
@@ -52,7 +53,7 @@ function buildInitialForm(editingEmployee, employees) {
     role: 'Employee',
     teamId: deptTeams[0]?.id || '',
     reportingManagerId: deptLeads[0]?.id || '',
-    joiningDate: '2026-12-18',
+    joiningDate: getTodayDateStr(),
     avatarUrl: null,
   };
 }

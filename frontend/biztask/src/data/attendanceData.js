@@ -10,16 +10,19 @@
  *   report generation must be enforced and executed by the backend API.
  */
 
+import { getTodayDateStr } from '../utils/dateTime';
 import { getEmployeeMonthAttendance } from './employeeManagementData';
 
-export const ATTENDANCE_REFERENCE_TODAY = '2026-12-18';
+export const ATTENDANCE_REFERENCE_TODAY = getTodayDateStr();
 
 export const ATTENDANCE_STATUS_OPTIONS = [
   'Present',
+  'Late',
   'Absent',
   'Leave',
   'WFH',
   'Half-Day',
+  'Holiday',
   'Not Checked In',
   'Weekly Off',
 ];
@@ -29,10 +32,12 @@ export const REQUEST_STATUSES = ['Pending', 'Approved', 'Rejected'];
 
 export const ATTENDANCE_MATRIX_CODES = {
   Present: { code: 'P', cellClass: 'bg-[#D7E8DC] text-[#1F4A2E]' },
+  Late: { code: 'LT', cellClass: 'bg-[#FDE68A] text-[#78350F]' },
   Absent: { code: 'A', cellClass: 'bg-[#FBE4E4] text-[#8E2A2A]' },
   Leave: { code: 'L', cellClass: 'bg-[#F5D66F]/85 text-[#292929]' },
   WFH: { code: 'W', cellClass: 'bg-[#CBD9E6] text-[#1F3448]' },
   'Half-Day': { code: 'HD', cellClass: 'bg-[#FCE1C8] text-[#9A4A12]' },
+  Holiday: { code: 'H', cellClass: 'bg-[#E5D9E9] text-[#4C1D95]' },
   'Weekly Off': { code: 'WO', cellClass: 'bg-[#E4E1E0]/85 text-[#666662]' },
   'Not Checked In': { code: 'NC', cellClass: 'bg-[#F8F8F6] text-[#52524E] border border-[#E4E1E0]' },
   Unrecorded: { code: '—', cellClass: 'bg-[#F8F8F6] text-[#8A8A85]' },
@@ -40,20 +45,24 @@ export const ATTENDANCE_MATRIX_CODES = {
 
 const POPOVER_KEY_TO_LABEL = {
   present: 'Present',
+  late: 'Late',
   absent: 'Absent',
   leave: 'Leave',
   wfh: 'WFH',
   halfDay: 'Half-Day',
+  holiday: 'Holiday',
   weekly_off: 'Weekly Off',
   upcoming: 'Unrecorded',
 };
 
 const LABEL_TO_POPOVER_KEY = {
   Present: 'present',
+  Late: 'late',
   Absent: 'absent',
   Leave: 'leave',
   WFH: 'wfh',
   'Half-Day': 'halfDay',
+  Holiday: 'holiday',
   'Weekly Off': 'weekly_off',
   'Not Checked In': 'upcoming',
   Unrecorded: 'upcoming',

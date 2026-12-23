@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { addDaysToDateStr, getTodayDateStr } from '../../utils/dateTime';
 import {
   AVAILABLE_SERVICES,
   getEligibleSalesReps,
@@ -39,7 +40,7 @@ function buildInitialForm(editingLead, reps) {
     services: [AVAILABLE_SERVICES[0]],
     estimatedValue: '',
     assignedRepId: reps[0]?.id || '',
-    followUpDate: '2026-12-20',
+    followUpDate: addDaysToDateStr(getTodayDateStr(), 2),
     priority: 'Medium',
     stage: 'New', // Default new leads to New stage
     notes: '',

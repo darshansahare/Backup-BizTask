@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
+import { getTodayDateStr } from '../../utils/dateTime';
 import {
   formatDuration,
   formatFullDate,
   formatTime12h,
   MEETING_TYPE_META,
-  MEETINGS_REFERENCE_TODAY,
 } from '../../data/meetingsData';
 import StatusBadge from '../dashboard/StatusBadge';
 import { IconChevronLeft, IconChevronRight, IconPlus } from '../icons/NavIcons';
@@ -39,10 +39,11 @@ export default function MeetingCalendarView({
   onSelectMeeting,
   onScheduleForDate,
 }) {
-  const [refYear, refMonth] = MEETINGS_REFERENCE_TODAY.split('-').map(Number);
+  const todayStr = getTodayDateStr();
+  const [refYear, refMonth] = todayStr.split('-').map(Number);
   const [viewYear, setViewYear] = useState(refYear);
   const [viewMonthIndex, setViewMonthIndex] = useState(refMonth - 1);
-  const [selectedDate, setSelectedDate] = useState(MEETINGS_REFERENCE_TODAY);
+  const [selectedDate, setSelectedDate] = useState(todayStr);
 
   const meetingsByDate = useMemo(() => {
     const map = new Map();
@@ -105,7 +106,7 @@ export default function MeetingCalendarView({
   const goToday = () => {
     setViewYear(refYear);
     setViewMonthIndex(refMonth - 1);
-    setSelectedDate(MEETINGS_REFERENCE_TODAY);
+    setSelectedDate(getTodayDateStr());
   };
 
   return (
@@ -185,7 +186,7 @@ export default function MeetingCalendarView({
               );
             }
 
-            const isToday = cell.dateKey === MEETINGS_REFERENCE_TODAY;
+            const isToday = cell.dateKey === getTodayDateStr();
             const isSelected = cell.dateKey === selectedDate;
             const count = cell.dayMeetings.length;
 

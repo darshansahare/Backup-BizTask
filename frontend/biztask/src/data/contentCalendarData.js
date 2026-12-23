@@ -15,6 +15,8 @@
 
 import { formatCalendarDate, formatFullDate, formatTime12h } from './meetingsData';
 
+import { getTodayDateStr, isPastDate, isPastDateTime, isValidDateStr } from '../utils/dateTime';
+
 export const CONTENT_PLATFORMS = [
   'Instagram',
   'Facebook',
@@ -35,7 +37,7 @@ export const CONTENT_STATUSES = [
   'Published',
 ];
 
-export const CONTENT_REFERENCE_TODAY = '2026-12-18';
+export const CONTENT_REFERENCE_TODAY = getTodayDateStr();
 
 export const PLATFORM_META = {
   Instagram: {
@@ -170,13 +172,15 @@ export function validateContentForm(form, linkedTask = null) {
     errors.status = 'Select a valid content status.';
   }
 
-  if (
-    (form.status === 'Scheduled' || form.status === 'Published') &&
-    form.publishDate &&
+  if (!form.publishDate) {
+    errors.publishDate = 'Publishing date is required.';
+  } else if (!isValidDateStr(form.publishDate)) {
+    errors.publishDate = 'The selected date is invalid.';
+  } else if (
     form.status === 'Scheduled' &&
-    form.publishDate < '2026-12-01'
+    (isPastDate(form.publishDate) || (form.publishTime && isPastDateTime(form.publishDate, form.publishTime)))
   ) {
-    errors.publishDate = 'Select a valid current or upcoming publishing date for Scheduled items.';
+    errors.publishDate = 'The selected publishing date/time has already passed.';
   }
 
   const approvalCheck = validateContentApprovalWorkflow(form.status, linkedTask);

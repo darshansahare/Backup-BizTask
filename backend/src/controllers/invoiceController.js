@@ -5,6 +5,7 @@ import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import { notifyUsersByEmail } from '../services/notificationService.js';
 import pool from '../config/postgres.js';
+import { formatPgDate, getOrgToday, isValidDateString } from '../utils/orgDateTime.js';
 let initialized;
 const initializeInvoiceTables = () => (initialized ||= pool.query(`
   CREATE TABLE IF NOT EXISTS client_management_records (
@@ -75,11 +76,7 @@ const initializeInvoiceTables = () => (initialized ||= pool.query(`
 `));
 
 const WRITE_ROLES = new Set(['super_admin', 'admin']);
-const validDate = (value) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-};
+const validDate = (value) => isValidDateString(String(value || ''));
 const roundMoney = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 const requireWriter = (req, res) => {
   if (WRITE_ROLES.has(req.user?.role)) return true;
@@ -350,7 +347,7 @@ export const recordInvoicePayment = async (req, res) => {
     if (roundMoney(amount) > roundMoney(Number(row.total_amount) - amountPaid)) { await client.query('ROLLBACK'); return res.status(400).json({ success: false, message: 'Payment exceeds the outstanding invoice balance.' }); }
     const paymentResult = await client.query('INSERT INTO invoice_payments (invoice_id,amount,payment_date,method,reference,notes,recorded_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id', [req.params.id,roundMoney(amount),paymentDate,method,String(req.body.reference || ''),String(req.body.notes || ''),req.user.id]);
     const newPaid = roundMoney(amountPaid + amount);
-    const nextStatus = newPaid >= Number(row.total_amount) ? 'Paid' : (row.due_date < new Date().toISOString().slice(0,10) ? 'Overdue' : 'Partially Paid');
+    const nextStatus = newPaid >= Number(row.total_amount) ? 'Paid' : (formatPgDate(row.due_date) < getOrgToday() ? 'Overdue' : 'Partially Paid');
     await client.query('UPDATE invoice_records SET status=$1,updated_by=$2,updated_at=NOW(),timeline=timeline || $3::jsonb WHERE id=$4', [nextStatus,req.user.id,JSON.stringify([{ timestamp: new Date().toISOString(), text: `Recorded payment of ${roundMoney(amount)} ${row.currency} (${nextStatus}).` }]),req.params.id]);
     await client.query('COMMIT');
     notifyUsersByEmail([row.billing_email], { type: 'payment_recorded', title: 'Payment recorded', body: `A payment of ${roundMoney(amount)} ${row.currency} was recorded for invoice ${row.invoice_number}.`, module: 'Payments', entityId: paymentResult.rows[0].id, targetRoute: 'invoices-finance', dedupeKey: `payment:${paymentResult.rows[0].id}` }, req.user?.id);
@@ -388,9 +385,11 @@ const recomputePaymentStatus = async (client, invoiceId, actorId) => {
   let status = row.status;
   if (!['Draft','Cancelled'].includes(status)) {
     const paid = Number(row.amount_paid);
+    const todayStr = getOrgToday();
+    const dueStr = formatPgDate(row.due_date);
     if (paid >= Number(row.total_amount)) status = 'Paid';
-    else if (paid > 0) status = String(row.due_date).slice(0,10) < new Date().toISOString().slice(0,10) ? 'Overdue' : 'Partially Paid';
-    else status = String(row.due_date).slice(0,10) < new Date().toISOString().slice(0,10) ? 'Overdue' : 'Unpaid';
+    else if (paid > 0) status = dueStr < todayStr ? 'Overdue' : 'Partially Paid';
+    else status = dueStr < todayStr ? 'Overdue' : 'Unpaid';
   }
   await client.query('UPDATE invoice_records SET status=$1,updated_by=$2,updated_at=NOW() WHERE id=$3', [status,actorId,invoiceId]);
 };

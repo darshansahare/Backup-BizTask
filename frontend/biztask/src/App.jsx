@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getTodayDateStr } from './utils/dateTime';
 import DashboardLayout from './components/layout/DashboardLayout';
 import ModulePlaceholder from './components/placeholders/ModulePlaceholder';
 import {
@@ -667,7 +668,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         }
       } else if (type.startsWith('meeting:')) {
         fetchMeetings(token).then(setSharedMeetings).catch(() => { });
-      } else if (type.startsWith('calendar:')) {
+      } else if (type.startsWith('calendar:') || type.startsWith('content:')) {
         fetchContentItems(token)
           .then(({ items, deletedIds = [] }) => {
             const del = new Set(deletedIds);
@@ -786,7 +787,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         role: formData.role,
         reportingManagerId: teamLead?.id || 'EMP-1001',
         reportingManagerName: teamLead?.fullName || 'Aarav Mehta',
-        joiningDate: '2026-12-18',
+        joiningDate: getTodayDateStr(),
         status: 'Active',
         responsibilities: [
           `Provisioned for ${portalMeta.portalLabel} portal access (first-login password change pending).`,
@@ -839,7 +840,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         'Mock invitation queued (backend generates & emails temporary password)',
       lastInviteSentAt: 'Just now (Dec 18, 2026)',
       lastPasswordResetAt: null,
-      createdAt: '2026-12-18',
+      createdAt: getTodayDateStr(),
     };
 
     setSharedUserAccounts((prev) => [newAccount, ...prev]);
@@ -990,7 +991,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         title: ev.title,
         detail: ev.detail,
         time: 'Just now',
-        date: '2026-12-18',
+        date: getTodayDateStr(),
         unread: true,
         moduleRouteId: ev.moduleRouteId || 'reviews-reports',
         relatedRecordId: ev.relatedRecordId,
@@ -1463,7 +1464,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
                 const entry = {
                   id: `wr-notif-${Date.now()}`,
                   time: 'Just now',
-                  date: '2026-12-18',
+                  date: getTodayDateStr(),
                   unread: true,
                   ...ev,
                 };
@@ -1488,7 +1489,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
                 const entry = {
                   id: `cli-rev-${Date.now()}`,
                   time: 'Just now',
-                  date: '2026-12-18',
+                  date: getTodayDateStr(),
                   unread: true,
                   ...ev,
                 };
@@ -1641,7 +1642,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
                   {
                     id: `tl-sub-${Date.now()}`,
                     time: 'Just now',
-                    date: '2026-12-18',
+                    date: getTodayDateStr(),
                     unread: true,
                     ...ev,
                   },
@@ -1671,7 +1672,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
                   {
                     id: `tl-lw-${Date.now()}`,
                     time: 'Just now',
-                    date: '2026-12-18',
+                    date: getTodayDateStr(),
                     unread: true,
                     ...ev,
                   },
@@ -2279,7 +2280,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
               industry: lead.industry || 'Retail & E-Commerce',
               requestedServices: lead.services,
               website: lead.website || '',
-              submittedDate: '2026-12-18',
+              submittedDate: getTodayDateStr(),
               approvalStatus: 'Pending',
               source: `Sales Pipeline · Converted Lead ${lead.id}`,
               notes: lead.notes || 'Converted from Sales Pipeline; pending Admin approval.',

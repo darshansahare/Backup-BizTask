@@ -3,6 +3,15 @@ import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import { notifyMeetingRecipients } from '../services/notificationService.js';
 import pool from '../config/postgres.js';
+import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
+import {
+  formatPgDate,
+  getOrgToday,
+  isPastDateInOrg,
+  isPastDateTimeInOrg,
+  isValidDateString,
+  isValidTimeString,
+} from '../utils/orgDateTime.js';
 import {
   acquireMeetingLock,
   getMeetingCache,
@@ -61,7 +70,7 @@ const mapMeeting = (row) => ({
   id: row.id, title: row.title, description: row.description, agenda: row.agenda,
   organizerId: row.organizer_id, organizerName: row.organizer_name,
   participantIds: row.participant_ids || [], externalParticipants: row.external_participants || [],
-  date: row.meeting_date instanceof Date ? row.meeting_date.toISOString().slice(0, 10) : String(row.meeting_date).slice(0, 10),
+  date: formatPgDate(row.meeting_date),
   startTime: String(row.start_time).slice(0, 5), endTime: String(row.end_time).slice(0, 5),
   type: row.meeting_type, mode: row.mode, meetingLink: row.meeting_link, location: row.location,
   status: row.status, notes: row.notes, teamId: row.team_id || '', teamName: row.team_name,
@@ -73,9 +82,9 @@ const mapMeeting = (row) => ({
 const validMeeting = (meeting) => Boolean(
   meeting && String(meeting.title || '').trim() && String(meeting.agenda || '').trim() &&
   String(meeting.organizerId || '').trim() && String(meeting.organizerName || '').trim() &&
-  /^\d{4}-\d{2}-\d{2}$/.test(meeting.date || '') &&
-  /^([01]\d|2[0-3]):[0-5]\d$/.test(meeting.startTime || '') &&
-  /^([01]\d|2[0-3]):[0-5]\d$/.test(meeting.endTime || '') && meeting.endTime > meeting.startTime &&
+  isValidDateString(meeting.date || '') &&
+  isValidTimeString(meeting.startTime || '') &&
+  isValidTimeString(meeting.endTime || '') && meeting.endTime > meeting.startTime &&
   ['Internal', 'Employee', 'Client'].includes(meeting.type) && ['Online', 'In-person'].includes(meeting.mode) &&
   Array.isArray(meeting.participantIds) && meeting.participantIds.length > 0 &&
   new Set(meeting.participantIds).size === meeting.participantIds.length &&
@@ -84,6 +93,35 @@ const validMeeting = (meeting) => Boolean(
   (meeting.mode !== 'In-person' || String(meeting.location || '').trim()) &&
   (meeting.type !== 'Client' || meeting.clientId),
 );
+
+const validateMeetingDateRules = (meeting, existing = null) => {
+  if (!isValidDateString(meeting.date || '')) {
+    return 'The selected meeting date is invalid.';
+  }
+  if (!isValidTimeString(meeting.startTime || '') || !isValidTimeString(meeting.endTime || '')) {
+    return 'Start time and end time must be valid HH:MM values.';
+  }
+  if (meeting.endTime <= meeting.startTime) {
+    return 'End time must be later than start time.';
+  }
+  const scheduleChanged =
+    !existing ||
+    existing.date !== meeting.date ||
+    existing.startTime !== meeting.startTime ||
+    existing.endTime !== meeting.endTime;
+
+  if (scheduleChanged && meeting.status !== 'Completed' && meeting.status !== 'Cancelled') {
+    if (isPastDateInOrg(meeting.date)) {
+      return existing
+        ? 'Meetings cannot be rescheduled to a past date.'
+        : 'Past dates cannot be selected for new meetings.';
+    }
+    if (isPastDateTimeInOrg(meeting.date, meeting.startTime)) {
+      return 'The meeting start time must be later than the current time.';
+    }
+  }
+  return null;
+};
 
 const insertValues = (m) => [
   m.id, m.title.trim(), m.description || m.agenda, m.agenda, m.organizerId, m.organizerName,
@@ -159,91 +197,6 @@ const clientMeetingId = async (userId) => {
   return result.rows[0]?.id || null;
 };
 
-const isEligibleParticipant = async (participantIds) => {
-  if (!Array.isArray(participantIds) || participantIds.length === 0) return false;
-  const clientIds = participantIds.filter((id) => String(id).startsWith('client:')).map((id) => String(id).slice(7));
-  const accountIds = participantIds.filter((id) => !String(id).startsWith('client:')).map(String);
-  const result = accountIds.length
-    ? await pool.query(
-        `SELECT COALESCE(e.employee_code, u.id::text) AS participant_id
-         FROM users u
-         LEFT JOIN LATERAL (
-           SELECT employee_code FROM employees e0
-           WHERE e0.user_id = u.id OR LOWER(e0.email) = LOWER(u.email)
-           ORDER BY (e0.user_id = u.id) DESC LIMIT 1
-         ) e ON TRUE
-         WHERE u."accountStatus" = 'Active' AND u.role IN ('employee','team_lead','super_admin')
-           AND (u.id::text = ANY($1::text[]) OR e.employee_code = ANY($1::text[]))`,
-        [accountIds],
-      )
-    : { rows: [] };
-  const valid = new Set(result.rows.map((row) => row.participant_id));
-  if (clientIds.length) {
-    const clients = await pool.query(
-      `SELECT 'client:' || record.id AS participant_id
-       FROM client_management_records record
-       JOIN users u ON LOWER(u.email) = LOWER(record.payload->>'email')
-       WHERE record.record_type = 'client' AND record.deleted = FALSE
-         AND u.role = 'client' AND u."accountStatus" = 'Active'
-         AND LOWER(COALESCE(record.payload->>'status','')) IN ('approved','active')
-         AND record.id = ANY($1::text[])`,
-      [clientIds],
-    );
-    clients.rows.forEach((row) => valid.add(row.participant_id));
-  }
-  return participantIds.every((id) => valid.has(String(id)));
-};
-
-export const getMeetingParticipants = async (req, res) => {
-  if (req.user?.role !== 'team_lead') {
-    return res.status(403).json({ success: false, message: 'Only Team Leads can browse the organization meeting participant directory.' });
-  }
-  try {
-    await initializeMeetingTables();
-    const accounts = await pool.query(
-      `SELECT COALESCE(e.employee_code, u.id::text) AS id,
-              COALESCE(e.full_name, u."fullName") AS full_name,
-              e.designation, e.department,
-              CASE u.role WHEN 'team_lead' THEN 'Team Lead' WHEN 'super_admin' THEN 'Super Admin' ELSE 'Employee' END AS role
-       FROM users u
-       LEFT JOIN LATERAL (
-         SELECT employee_code, full_name, designation, department FROM employees e0
-         WHERE e0.user_id = u.id OR LOWER(e0.email) = LOWER(u.email)
-         ORDER BY (e0.user_id = u.id) DESC LIMIT 1
-       ) e ON TRUE
-       WHERE u."accountStatus" = 'Active' AND u.role IN ('employee','team_lead','super_admin')
-       ORDER BY CASE u.role WHEN 'super_admin' THEN 0 WHEN 'team_lead' THEN 1 ELSE 2 END, full_name`,
-    );
-    const clientRows = await pool.query(
-      `SELECT 'client:' || record.id AS id,
-              COALESCE(NULLIF(record.payload->>'contactName',''), NULLIF(record.payload->>'companyName',''), record.id) AS full_name,
-              record.payload->>'companyName' AS company_name
-       FROM client_management_records record
-       JOIN users u ON LOWER(u.email) = LOWER(record.payload->>'email')
-       WHERE record.record_type = 'client' AND record.deleted = FALSE
-         AND u.role = 'client' AND u."accountStatus" = 'Active'
-         AND LOWER(COALESCE(record.payload->>'status','')) IN ('approved','active')
-       ORDER BY full_name`,
-    );
-    const participants = [
-      ...accounts.rows.map((row) => ({
-        id: row.id, fullName: row.full_name, role: row.role,
-        designation: row.designation || row.role, department: row.department || '',
-        initials: String(row.full_name || '').trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
-      })),
-      ...clientRows.rows.map((row) => ({
-        id: row.id, fullName: row.full_name, role: 'Client',
-        designation: row.company_name || 'Client', department: '',
-        initials: String(row.full_name || '').trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
-      })),
-    ];
-    return res.json({ success: true, participants });
-  } catch (error) {
-    console.error('Get meeting participants error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to load meeting participants.' });
-  }
-};
-
 const findMeetingForUser = async (id, user) => {
   if (user?.role === 'team_lead') return pool.query(`SELECT * FROM meetings WHERE id=$1 AND ${teamLeadMeetingScope(user)}`, [id]);
   if (user?.role === 'client') {
@@ -300,13 +253,15 @@ export const getMeetingDashboardMetrics = async (req, res) => {
     const cached = scoped || isClient ? null : await getMeetingCache('dashboard');
     if (cached) return res.json({ success: true, metrics: cached });
     const clientId = isClient ? await clientMeetingId(req.user.id) : null;
+    const orgToday = getOrgToday();
+    const params = isClient ? [orgToday, clientId || ''] : [orgToday];
     const result = await pool.query(`
       SELECT COUNT(*)::int AS total,
-        COUNT(*) FILTER (WHERE status IN ('Scheduled','Rescheduled') AND meeting_date >= CURRENT_DATE)::int AS upcoming,
+        COUNT(*) FILTER (WHERE status IN ('Scheduled','Rescheduled') AND meeting_date >= $1::date)::int AS upcoming,
         COUNT(*) FILTER (WHERE status='Completed')::int AS completed,
         COUNT(*) FILTER (WHERE status='Cancelled')::int AS cancelled
-      FROM meetings${scoped ? ` WHERE ${teamLeadMeetingScope(req.user)}` : isClient ? " WHERE client_id=$1 AND meeting_type='Client'" : ''}
-    `, isClient ? [clientId || ''] : []);
+      FROM meetings${scoped ? ` WHERE ${teamLeadMeetingScope(req.user)}` : isClient ? " WHERE client_id=$2 AND meeting_type='Client'" : ''}
+    `, params);
     const metrics = result.rows[0];
     if (!scoped && !isClient) await setMeetingCache('dashboard', metrics);
     return res.json({ success: true, metrics });
@@ -318,7 +273,10 @@ export const getMeetingDashboardMetrics = async (req, res) => {
 
 export const createMeeting = async (req, res) => {
   if (req.user?.role === 'client') return res.status(403).json({ success: false, message: 'Clients can view their scheduled meetings but cannot create organization meetings.' });
-  const meeting = { ...req.body, id: '', status: 'Scheduled' };
+  const meeting = { ...req.body, status: 'Scheduled' };
+  if (!meeting.id) meeting.id = `MTG-${crypto.randomUUID()}`;
+  const dateError = validateMeetingDateRules(meeting, null);
+  if (dateError) return res.status(400).json({ success: false, message: dateError });
   if (!validMeeting(meeting)) return res.status(400).json({ success: false, message: 'Meeting details are invalid.' });
   try {
     await initializeMeetingTables();
@@ -354,6 +312,14 @@ export const createMeeting = async (req, res) => {
       module: 'Meetings', entityId: saved.id, targetRoute: 'meetings', excludeUserId: req.user?.id,
       dedupeKey: `meeting:${saved.id}:created`,
     });
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.MEETING_CREATED,
+      entityId: saved.id,
+      actorUserId: req.user?.id,
+      rooms: ['role:super_admin', 'role:admin', saved.teamId ? `team:${saved.teamId}` : null].filter(Boolean),
+      scope: { teamId: saved.teamId, clientId: saved.clientId },
+      summary: { title: saved.title, date: saved.date, startTime: saved.startTime },
+    });
     return res.status(201).json({ success: true, meeting: saved });
   } catch (error) {
     console.error('Create meeting error:', error);
@@ -376,25 +342,59 @@ export const updateMeeting = async (req, res) => {
       const allowedTeam = await pool.query(`SELECT 1 FROM employees WHERE user_id=$1 AND team_id=$2
         UNION ALL SELECT 1 FROM teams WHERE "teamLeadId"=$1 AND id::text=$2 LIMIT 1`, [req.user.id, String(meeting.teamId || '')]);
       if (!allowedTeam.rowCount) return res.status(403).json({ success: false, message: 'Meeting must remain within your assigned team.' });
-    } else if (req.user?.role === 'team_lead') {
-      const organizer = previousResult.rows[0]?.organizer_id;
-      const ownsMeeting = organizer === req.user.id || (await pool.query(
-        'SELECT 1 FROM employees WHERE user_id=$1 AND employee_code=$2 LIMIT 1',
-        [req.user.id, organizer],
-      )).rowCount > 0;
-      if (!ownsMeeting) return res.status(403).json({ success: false, message: 'You can only edit your own meeting without a team assignment.' });
     }
+    const existing = previousResult.rowCount ? mapMeeting(previousResult.rows[0]) : null;
+    const dateError = validateMeetingDateRules(meeting, existing);
+    if (dateError) return res.status(400).json({ success: false, message: dateError });
+
+    const isRescheduled =
+      existing &&
+      (existing.date !== meeting.date ||
+        existing.startTime !== meeting.startTime ||
+        existing.endTime !== meeting.endTime);
+
+    if (isRescheduled) {
+      if (meeting.status !== 'Cancelled' && meeting.status !== 'Completed') {
+        meeting.status = 'Rescheduled';
+      }
+      const existingHistory = Array.isArray(meeting.activityHistory) && meeting.activityHistory.length
+        ? meeting.activityHistory
+        : (existing.activityHistory || []);
+      meeting.activityHistory = [
+        {
+          id: `mact-${Date.now()}`,
+          action: `Rescheduled from ${existing.date} (${existing.startTime}–${existing.endTime}) to ${meeting.date} (${meeting.startTime}–${meeting.endTime})`,
+          actor: req.user?.name || req.user?.email || 'Organizer',
+          timestamp: new Date().toISOString(),
+          reason: String(req.body?.rescheduleReason || '').trim() || undefined,
+        },
+        ...existingHistory,
+      ];
+    }
+
     const saved = await writeMeeting(meeting, meeting.id);
     recordActivity(req, {
-      module: 'Meetings', action: previousResult.rowCount ? 'meeting_updated' : 'meeting_created', entityId: saved.id,
-      description: `${previousResult.rowCount ? 'Updated' : 'Created'} meeting ${saved.title}.`,
-      oldValue: previousResult.rowCount ? { title: previousResult.rows[0].title, date: previousResult.rows[0].meeting_date, status: previousResult.rows[0].status } : null,
-      newValue: { title: saved.title, date: saved.date, status: saved.status, type: saved.type, teamId: saved.teamId, clientId: saved.clientId, projectId: saved.projectId },
+      module: 'Meetings', action: isRescheduled ? 'meeting_rescheduled' : (previousResult.rowCount ? 'meeting_updated' : 'meeting_created'), entityId: saved.id,
+      description: `${isRescheduled ? 'Rescheduled' : (previousResult.rowCount ? 'Updated' : 'Created')} meeting ${saved.title}.`,
+      oldValue: existing ? { title: existing.title, date: existing.date, startTime: existing.startTime, status: existing.status } : null,
+      newValue: { title: saved.title, date: saved.date, startTime: saved.startTime, status: saved.status, type: saved.type, teamId: saved.teamId, clientId: saved.clientId, projectId: saved.projectId },
     });
     notifyMeetingRecipients(saved, {
-      type: 'meeting_updated', title: 'Meeting updated', body: `${saved.title} details were updated for ${saved.date}.`,
+      type: isRescheduled ? 'meeting_rescheduled' : 'meeting_updated',
+      title: isRescheduled ? 'Meeting rescheduled' : 'Meeting updated',
+      body: isRescheduled
+        ? `${saved.title} was rescheduled to ${saved.date} at ${saved.startTime}.`
+        : `${saved.title} details were updated for ${saved.date}.`,
       module: 'Meetings', entityId: saved.id, targetRoute: 'meetings', excludeUserId: req.user?.id,
-      dedupeKey: `meeting:${saved.id}:updated:${saved.updatedAt || Date.now()}`,
+      dedupeKey: `meeting:${saved.id}:${isRescheduled ? 'rescheduled' : 'updated'}:${saved.updatedAt || Date.now()}`,
+    });
+    emitDomainEvent({
+      eventType: isRescheduled ? SOCKET_EVENTS.MEETING_RESCHEDULED : SOCKET_EVENTS.MEETING_UPDATED,
+      entityId: saved.id,
+      actorUserId: req.user?.id,
+      rooms: ['role:super_admin', 'role:admin', saved.teamId ? `team:${saved.teamId}` : null].filter(Boolean),
+      scope: { teamId: saved.teamId, clientId: saved.clientId },
+      summary: { title: saved.title, date: saved.date, startTime: saved.startTime, status: saved.status },
     });
     return res.json({ success: true, meeting: saved });
   } catch (error) {

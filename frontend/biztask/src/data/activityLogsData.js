@@ -9,7 +9,9 @@
  *   raw GPS coordinates, attendance photos, or private file contents in activity logs.
  */
 
-export const ACTIVITY_REFERENCE_TODAY = '2026-12-18';
+import { getTodayDateStr } from '../utils/dateTime';
+
+export const ACTIVITY_REFERENCE_TODAY = getTodayDateStr();
 
 export const ACTIVITY_MODULES = [
   'Authentication',

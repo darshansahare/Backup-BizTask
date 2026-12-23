@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getTodayDateStr } from '../../utils/dateTime';
 import { CLIENT_PROJECTS_MOCK } from '../../data/clientManagementData';
 import {
   CONTENT_PLATFORMS,
@@ -433,6 +434,7 @@ function ContentFormDrawerContent({
               <input
                 id="cnt-date"
                 type="date"
+                min={form.status === 'Published' ? undefined : getTodayDateStr()}
                 value={form.publishDate}
                 onChange={(e) => updateField('publishDate', e.target.value)}
                 className="h-[40px] w-full rounded-[12px] border border-[#E4E1E0] bg-white px-3 text-[13px] text-[#292929] focus:border-[#292929] focus:outline-none"

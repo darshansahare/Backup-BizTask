@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getTodayDateStr } from '../../utils/dateTime';
 import { CLIENT_PROJECTS_MOCK } from '../../data/clientManagementData';
 import {
   findOverlappingMeetings,
@@ -227,7 +228,10 @@ function MeetingFormDrawerContent({
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    const validationErrors = validateMeetingForm(form);
+    const validationErrors = validateMeetingForm(form, {
+      drawerMode,
+      originalMeeting: meeting,
+    });
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
@@ -376,6 +380,7 @@ function MeetingFormDrawerContent({
               <input
                 id="mtg-date"
                 type="date"
+                min={getTodayDateStr()}
                 value={form.date}
                 onChange={(e) => updateField('date', e.target.value)}
                 className="h-[40px] w-full rounded-[12px] border border-[#E4E1E0] bg-white px-3 text-[13px] text-[#292929] focus:border-[#292929] focus:outline-none"

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
+import { getTodayDateStr } from '../../utils/dateTime';
 import {
-  CONTENT_REFERENCE_TODAY,
   formatFullDate,
   formatTime12h,
   PLATFORM_META,
@@ -137,7 +137,7 @@ export default function ContentCalendarGrid({
                   );
                 }
 
-                const isToday = cell.dateKey === CONTENT_REFERENCE_TODAY;
+                const isToday = cell.dateKey === getTodayDateStr();
                 const isSelected = cell.dateKey === selectedDate;
                 const count = cell.dayItems.length;
 
@@ -235,7 +235,7 @@ export default function ContentCalendarGrid({
           /* Week View */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2">
             {weekDays.map((d) => {
-              const isToday = d.dateKey === CONTENT_REFERENCE_TODAY;
+              const isToday = d.dateKey === getTodayDateStr();
               const isSelected = d.dateKey === selectedDate;
               return (
                 <div

@@ -25,6 +25,8 @@ import attendanceRoutes from './routes/attendanceRoutes.js';
 import dailyReportRoutes from './routes/dailyReportRoutes.js';
 import performanceRoutes from './routes/performanceRoutes.js';
 import { startSelfieCleanupWorker } from './services/selfieStorageService.js';
+import { startAttendanceAbsenceWorker } from './services/attendanceAbsenceWorker.js';
+import { getOrgClock } from './utils/orgDateTime.js';
 
 const app = express();
 
@@ -34,6 +36,13 @@ app.use(express.json({ limit: '5mb' }));
 app.get('/', (req, res) => {
   res.json({
     message: 'BizTask Backend is running!',
+  });
+});
+
+app.get('/api/clock', (req, res) => {
+  res.json({
+    success: true,
+    ...getOrgClock(),
   });
 });
 
@@ -57,6 +66,7 @@ app.use('/api/daily-reports', dailyReportRoutes);
 app.use('/api/performance', performanceRoutes);
 
 startSelfieCleanupWorker();
+startAttendanceAbsenceWorker();
 
 const PORT = process.env.PORT || 5000;
 
