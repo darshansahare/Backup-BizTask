@@ -3,7 +3,13 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import pool from '../config/postgres.js';
 
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEV_SEED !== 'true') {
+  console.error('Refusing to seed development test accounts in production without ALLOW_DEV_SEED=true.');
+  process.exit(1);
+}
+
 const ACCOUNT_SPECS = [
+  { key: 'superAdmin', email: 'biztask.dev.superadmin@example.test', name: 'BizTask Development Test Super Admin', role: 'super_admin' },
   { key: 'admin', email: 'biztask.dev.admin@example.test', name: 'BizTask Development Test Admin', role: 'admin' },
   { key: 'teamLead', email: 'biztask.dev.teamlead@example.test', name: 'BizTask Development Test Team Lead', role: 'team_lead', employeeCode: 'DEV-TEST-TEAM-LEAD', designation: 'Development Team Lead', department: 'Development Testing' },
   { key: 'employee', email: 'biztask.dev.employee@example.test', name: 'BizTask Development Test Employee', role: 'employee', employeeCode: 'DEV-TEST-EMPLOYEE', designation: 'Development Employee', department: 'Development Testing' },

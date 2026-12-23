@@ -65,6 +65,14 @@ async function runApiTests() {
   assert.equal(clockRes.data.date, getOrgToday());
   console.log('PASS: /api/clock returns authoritative Asia/Kolkata date:', clockRes.data.date);
 
+  const healthRes = await api('/health');
+  assert.equal(healthRes.status, 200);
+  assert.equal(healthRes.data.status, 'ok');
+  const readyRes = await api('/ready');
+  assert.equal(readyRes.status, 200);
+  assert.equal(readyRes.data.postgres, 'connected');
+  console.log('PASS: /health and /ready endpoints');
+
   const saUserRes = await pool.query(
     `SELECT id, email, "fullName", role FROM users WHERE role = 'super_admin' AND "accountStatus" = 'Active' AND COALESCE("mustChangePassword", FALSE) = FALSE LIMIT 1`,
   );
@@ -77,14 +85,15 @@ async function runApiTests() {
   );
 
   const empUserRes = await pool.query(
-    `SELECT u.id, u.email, u."fullName", u.role
+    `SELECT u.id, u.email, u."fullName", u.role, e.employee_code
      FROM users u
      JOIN employees e ON e.user_id = u.id
-     WHERE u.role = 'employee' AND u."accountStatus" = 'Active' AND COALESCE(u."mustChangePassword", FALSE) = FALSE
+     WHERE u.role = 'employee' AND u."accountStatus" = 'Active' AND COALESCE(u."mustChangePassword", FALSE) = FALSE AND COALESCE(e.status, 'Active') = 'Active'
      LIMIT 1`,
   );
   assert.equal(empUserRes.rowCount > 0, true, 'At least one active employee user must exist');
   const empUser = empUserRes.rows[0];
+  const testEmpCode = empUser.employee_code;
   const empToken = jwt.sign(
     { id: empUser.id, email: empUser.email, role: empUser.role, name: empUser.fullName },
     process.env.JWT_SECRET,
@@ -98,9 +107,9 @@ async function runApiTests() {
     body: {
       title: 'Past Date Test',
       agenda: 'Should fail',
-      organizerId: 'EMP-1001',
-      organizerName: 'Super Admin',
-      participantIds: ['EMP-1001'],
+      organizerId: testEmpCode,
+      organizerName: empUser.fullName,
+      participantIds: [testEmpCode],
       date: '2020-01-01',
       startTime: '10:00',
       endTime: '11:00',
@@ -111,6 +120,7 @@ async function runApiTests() {
   });
   assert.equal(pastMtg.status, 400);
 
+  await pool.query(`DELETE FROM meetings WHERE id LIKE 'MTG-VERIFY-%' OR title = 'Future Sync Verification'`).catch(() => {});
   const mtgId = `MTG-VERIFY-${crypto.randomUUID().slice(0, 8)}`;
   try {
     const createMtg = await api('/api/meetings', {
@@ -120,9 +130,9 @@ async function runApiTests() {
         id: mtgId,
         title: 'Future Sync Verification',
         agenda: 'Verify scheduling & rescheduling',
-        organizerId: 'EMP-1001',
-        organizerName: 'Super Admin',
-        participantIds: ['EMP-1001'],
+        organizerId: testEmpCode,
+        organizerName: empUser.fullName,
+        participantIds: [testEmpCode],
         date: '2028-06-15',
         startTime: '10:00',
         endTime: '11:00',
@@ -133,7 +143,9 @@ async function runApiTests() {
     });
     assert.equal(createMtg.status, 201, `Create meeting failed: ${JSON.stringify(createMtg.data)}`);
 
-    const reschedMtg = await api(`/api/meetings/${mtgId}`, {
+    const savedMtgId = createMtg.data.meeting.id;
+
+    const reschedMtg = await api(`/api/meetings/${savedMtgId}`, {
       method: 'PUT',
       token: saToken,
       body: {
@@ -145,11 +157,11 @@ async function runApiTests() {
       },
     });
     assert.equal(reschedMtg.status, 200);
-    assert.equal(reschedMtg.data.meeting.status, 'Rescheduled');
+    assert.equal(reschedMtg.data.meeting.status, 'Rescheduled', `Unexpected meeting: ${JSON.stringify(reschedMtg.data.meeting)}`);
     assert.equal(reschedMtg.data.meeting.date, '2028-06-16');
     console.log('PASS: Meeting validation, creation, and rescheduling');
   } finally {
-    await api(`/api/meetings/${mtgId}`, { method: 'DELETE', token: saToken }).catch(() => {});
+    await pool.query(`DELETE FROM meetings WHERE id LIKE 'MTG-VERIFY-%' OR title = 'Future Sync Verification'`).catch(() => {});
   }
 
   // 2. Content Calendar: reject past scheduled date, reject invalid date, create & delete future
@@ -202,6 +214,7 @@ async function runApiTests() {
   });
   assert.equal(pastLeave.status, 400);
 
+  await pool.query(`DELETE FROM leave_wfh_requests WHERE employee_code = $1 AND start_date = '2028-07-03'::date`, [testEmpCode]).catch(() => {});
   const futureLeave = await api('/api/attendance/leave-requests', {
     method: 'POST',
     token: empToken,
@@ -264,6 +277,44 @@ async function runApiTests() {
   } finally {
     await pool.query('DELETE FROM attendance_corrections WHERE employee_code = $1 AND attendance_date = $2::date', [empCode, corrDate]).catch(() => {});
     await pool.query('DELETE FROM attendance_records WHERE employee_code = $1 AND attendance_date = $2::date', [empCode, corrDate]).catch(() => {});
+  }
+  // 6. Projects API & Transactional Outbox Replay
+  const badProj = await api('/api/projects', {
+    method: 'POST',
+    token: saToken,
+    body: {
+      projectName: 'Invalid Range Project',
+      startDate: '2028-05-10',
+      dueDate: '2028-05-01',
+    },
+  });
+  assert.equal(badProj.status, 400);
+
+  const createProj = await api('/api/projects', {
+    method: 'POST',
+    token: saToken,
+    body: {
+      projectName: 'Verification Project',
+      clientId: 'cli-1',
+      clientName: 'Northstar Retail',
+      startDate: '2028-05-01',
+      dueDate: '2028-06-01',
+      budget: 50000,
+    },
+  });
+  assert.equal(createProj.status, 201, `Create project failed: ${JSON.stringify(createProj.data)}`);
+  const projId = createProj.data.project.id;
+  try {
+    const listProj = await api('/api/projects', { token: saToken });
+    assert.equal(listProj.status, 200);
+    assert.equal(listProj.data.projects.some((p) => p.id === projId), true);
+
+    const eventsRes = await api('/api/events/since?cursor=0', { token: saToken });
+    assert.equal(eventsRes.status, 200);
+    assert.equal(Array.isArray(eventsRes.data.events), true);
+    console.log('PASS: Projects CRUD, date validation, and outbox event replay');
+  } finally {
+    await pool.query('DELETE FROM projects WHERE id = $1', [projId]).catch(() => {});
   }
 }
 

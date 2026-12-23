@@ -1,13 +1,29 @@
 # Dependencies
 node_modules/
 
-# Production build
+# Production build & caches
 dist/
 dist-ssr/
-
-# Vite cache & local files
 .vite/
+.cache/
+coverage/
 *.local
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+secure-connect-*.zip
+*.pem
+*.key
+
+# Uploaded/temporary files & selfies
+uploads/
+tmp/
+temp/
+*.tmp
+*.bak
+temp.html
 
 # Logs
 logs/
@@ -16,11 +32,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-
-# Environment variables
-.env
-.env.*
-!.env.example
+lerna-debug.log*
 
 # Editor & OS files
 .vscode/*
@@ -29,6 +41,4 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
-
-temp.html
-
+*.sw?

@@ -144,6 +144,15 @@ reminder=EXCLUDED.reminder, action_items=EXCLUDED.action_items, cancellation_rea
 activity_history=EXCLUDED.activity_history, updated_at=NOW() ${RETURNING}`;
 const INSERT_SQL = UPSERT_SQL.slice(0, UPSERT_SQL.indexOf('\nON CONFLICT')) + ` ${RETURNING}`;
 
+const isEligibleParticipant = async (participantIds = []) => {
+  if (!Array.isArray(participantIds) || participantIds.length === 0) return false;
+  const result = await pool.query(
+    `SELECT employee_code FROM employees WHERE employee_code = ANY($1::text[]) AND COALESCE(status, 'Active') = 'Active'`,
+    [participantIds.map(String)],
+  );
+  return result.rowCount === new Set(participantIds.map(String)).size;
+};
+
 const checkConflicts = async (db, meeting, ignoredId) => {
   if (meeting.status === 'Cancelled' || meeting.status === 'Completed') return;
   await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [meeting.date]);
@@ -490,5 +499,31 @@ export const updateMeetingParticipants = async (req, res) => {
   } catch (error) {
     console.error('Update meeting participants error:', error);
     return res.status(error.status || 500).json({ success: false, message: error.message || 'Failed to update participants.' });
+  }
+};
+
+export const getMeetingParticipants = async (req, res) => {
+  try {
+    await initializeMeetingTables();
+    const isLead = req.user?.role === 'team_lead';
+    const result = isLead
+      ? await pool.query(
+          `SELECT employee_code AS id, full_name AS "fullName", initials, email, department, team_id AS "teamId", team_name AS "teamName", role
+           FROM employees
+           WHERE COALESCE(status, 'Active') = 'Active'
+             AND team_id IN (SELECT team_id FROM employees WHERE user_id = $1 AND team_id IS NOT NULL)
+           ORDER BY full_name ASC`,
+          [req.user.id],
+        )
+      : await pool.query(
+          `SELECT employee_code AS id, full_name AS "fullName", initials, email, department, team_id AS "teamId", team_name AS "teamName", role
+           FROM employees
+           WHERE COALESCE(status, 'Active') = 'Active'
+           ORDER BY full_name ASC`,
+        );
+    return res.json({ success: true, participants: result.rows });
+  } catch (error) {
+    console.error('Get meeting participants error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to load meeting participants.' });
   }
 };

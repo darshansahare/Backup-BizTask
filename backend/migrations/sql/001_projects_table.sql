@@ -1,0 +1,29 @@
+CREATE TABLE IF NOT EXISTS projects (
+  id UUID PRIMARY KEY,
+  "projectName" TEXT NOT NULL,
+  description TEXT,
+  "clientId" UUID,
+  status TEXT NOT NULL DEFAULT 'Active',
+  "startDate" TIMESTAMPTZ,
+  "dueDate" TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE projects
+  ADD COLUMN IF NOT EXISTS "clientCode" TEXT,
+  ADD COLUMN IF NOT EXISTS "clientName" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS "teamId" TEXT,
+  ADD COLUMN IF NOT EXISTS "teamName" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS "managerEmployeeCode" TEXT,
+  ADD COLUMN IF NOT EXISTS "managerName" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS "budget" NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS "progress" INT NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS "milestones" JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS "deliverables" JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS "archived" BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS "createdBy" UUID REFERENCES users(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS projects_client_code_idx ON projects ("clientCode");
+CREATE INDEX IF NOT EXISTS projects_team_id_idx ON projects ("teamId");
+CREATE INDEX IF NOT EXISTS projects_status_idx ON projects (status);
