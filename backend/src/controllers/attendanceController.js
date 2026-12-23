@@ -4,6 +4,19 @@ import { recordActivity } from '../services/activityLogService.js';
 import { awardPerformancePoints } from '../services/performanceService.js';
 import { getTemporarySelfie, saveTemporarySelfie } from '../services/selfieStorageService.js';
 import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
+import {
+  ensureAttendancePolicyTables,
+  runAbsenceReconciliation,
+} from '../services/attendanceAbsenceWorker.js';
+import {
+  enumerateDateRange,
+  formatPgDate,
+  getOrgNowTime,
+  getOrgToday,
+  isPastDateInOrg,
+  isValidDateString,
+  ORG_TIMEZONE,
+} from '../utils/orgDateTime.js';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 
@@ -61,39 +74,27 @@ export const initializeAttendanceTables = () =>
     CREATE INDEX IF NOT EXISTS leave_wfh_requests_emp_idx ON leave_wfh_requests (employee_code, created_at DESC);
   `));
 
-const getServerDateStr = (date = new Date()) => {
-  // Format in Asia/Kolkata or server local date YYYY-MM-DD consistently
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: process.env.ATTENDANCE_TIMEZONE || 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
-  const y = parts.find((p) => p.type === 'year')?.value;
-  const m = parts.find((p) => p.type === 'month')?.value;
-  const d = parts.find((p) => p.type === 'day')?.value;
-  return `${y}-${m}-${d}`;
-};
+const getServerDateStr = (date = new Date()) =>
+  date instanceof Date
+    ? new Intl.DateTimeFormat('en-CA', {
+        timeZone: ORG_TIMEZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(date)
+    : getOrgToday();
 
-const getServerHHMM = (date = new Date()) => {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: process.env.ATTENDANCE_TIMEZONE || 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(date);
-  const h = parts.find((p) => p.type === 'hour')?.value || '09';
-  const min = parts.find((p) => p.type === 'minute')?.value || '00';
-  return `${h}:${min}`;
-};
+const getServerHHMM = (date = new Date()) =>
+  date instanceof Date
+    ? new Intl.DateTimeFormat('en-GB', {
+        timeZone: ORG_TIMEZONE,
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(date)
+    : getOrgNowTime();
 
-const toDateOnly = (val) => {
-  if (!(val instanceof Date)) return String(val || '').slice(0, 10);
-  const y = val.getFullYear();
-  const m = String(val.getMonth() + 1).padStart(2, '0');
-  const d = String(val.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-};
+const toDateOnly = (val) => formatPgDate(val);
 
 const haversineMeters = (lat1, lon1, lat2, lon2) => {
   const R = 6371000;
@@ -703,17 +704,34 @@ export const createLeaveRequest = async (req, res) => {
     const ctx = await resolveEmployeeContext(req.user.id);
     if (!ctx) return res.status(404).json({ success: false, message: 'User not found.' });
 
-    const type = req.body?.type === 'WFH' ? 'WFH' : 'Leave';
+    const type = ['Leave', 'WFH', 'Half-Day'].includes(req.body?.type) ? req.body.type : 'Leave';
     const startDate = String(req.body?.startDate || '').trim();
     const endDate = String(req.body?.endDate || startDate).trim();
     const reason = String(req.body?.reason || '').trim();
 
-    const validDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
-    if (!validDate(startDate) || !validDate(endDate) || endDate < startDate || !reason || reason.length > 2000 ||
+    if (!isValidDateString(startDate) || !isValidDateString(endDate)) {
+      return res.status(400).json({
+        success: false,
+        message: 'The selected leave date is invalid.',
+      });
+    }
+    if (isPastDateInOrg(startDate)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Start date cannot be in the past for a new request.',
+      });
+    }
+    if (endDate < startDate) {
+      return res.status(400).json({
+        success: false,
+        message: 'End date cannot be earlier than start date.',
+      });
+    }
+    if (!reason || reason.length > 2000 ||
         Math.ceil((Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86400000) > 365) {
       return res.status(400).json({
         success: false,
-        message: 'Valid start date, end date, and reason are required.',
+        message: 'A valid reason (max 2000 characters) and date range (<= 365 days) are required.',
       });
     }
 
@@ -828,13 +846,7 @@ export const updateLeaveRequestStatus = async (req, res) => {
        RETURNING *`,
       [status, reviewNote, req.user.fullName || req.user.username || 'Reviewer', lookup]);
       if (status === 'Approved') {
-        const dates = [];
-        const cursor = new Date(`${toDateOnly(existing.start_date)}T00:00:00Z`);
-        const end = new Date(`${toDateOnly(existing.end_date)}T00:00:00Z`);
-        while (cursor <= end && dates.length < 366) {
-          dates.push(cursor.toISOString().slice(0, 10));
-          cursor.setUTCDate(cursor.getUTCDate() + 1);
-        }
+        const dates = enumerateDateRange(toDateOnly(existing.start_date), toDateOnly(existing.end_date));
         for (const date of dates) {
           await client.query(
             `INSERT INTO attendance_records (id, employee_code, user_id, attendance_date, work_mode, status, notes)
@@ -887,8 +899,7 @@ export const exportAttendanceReport = async (req, res) => {
   try {
     await initializeAttendanceTables();
     const { startDate, endDate, department, teamId, employeeId, format } = req.query;
-    const validDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
-    if (!validDate(startDate) || !validDate(endDate) || endDate < startDate || !['xlsx', 'pdf'].includes(format)) {
+    if (!isValidDateString(String(startDate || '')) || !isValidDateString(String(endDate || '')) || endDate < startDate || !['xlsx', 'pdf'].includes(format)) {
       return res.status(400).json({ success: false, message: 'A valid date range and xlsx or pdf format are required.' });
     }
     const params = [startDate, endDate];
@@ -933,5 +944,246 @@ export const exportAttendanceReport = async (req, res) => {
   } catch (error) {
     console.error('Export attendance error:', error);
     if (!res.headersSent) return res.status(500).json({ success: false, message: 'Failed to export attendance report.' });
+  }
+};
+
+const ALLOWED_CORRECTION_STATUSES = new Set([
+  'Present',
+  'Late',
+  'Absent',
+  'Leave',
+  'Half-Day',
+  'WFH',
+  'Holiday',
+  'Weekly Off',
+]);
+
+export const correctAttendanceRecord = async (req, res) => {
+  if (!['super_admin', 'admin'].includes(req.user?.role)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Only Super Admin or Admin can perform historical attendance corrections.',
+    });
+  }
+
+  try {
+    await initializeAttendanceTables();
+    await ensureAttendancePolicyTables();
+
+    const employeeCode = String(req.body?.employeeId || req.body?.employeeCode || '').trim();
+    const date = String(req.body?.date || '').trim();
+    const correctedStatus = String(req.body?.correctedStatus || '').trim();
+    const reason = String(req.body?.reason || '').trim();
+
+    if (!employeeCode) {
+      return res.status(400).json({ success: false, message: 'Employee ID is required.' });
+    }
+    if (!isValidDateString(date)) {
+      return res.status(400).json({ success: false, message: 'The selected date is invalid.' });
+    }
+    if (date > getOrgToday()) {
+      return res.status(400).json({ success: false, message: 'Future dates cannot be corrected.' });
+    }
+    if (!ALLOWED_CORRECTION_STATUSES.has(correctedStatus)) {
+      return res.status(400).json({ success: false, message: 'Invalid corrected attendance status.' });
+    }
+    if (reason.length < 5 || reason.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: 'A clear correction reason (at least 5 characters) is required.',
+      });
+    }
+
+    const empRes = await pool.query(
+      'SELECT employee_code, user_id, team_id, role FROM employees WHERE employee_code = $1 LIMIT 1',
+      [employeeCode],
+    );
+    if (!empRes.rowCount) {
+      return res.status(404).json({ success: false, message: 'Employee not found.' });
+    }
+    if (req.user.role === 'admin' && empRes.rows[0].role === 'Super Admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Admin cannot modify Super Admin attendance records.',
+      });
+    }
+
+    const existingRes = await pool.query(
+      'SELECT * FROM attendance_records WHERE employee_code = $1 AND attendance_date = $2::date LIMIT 1',
+      [employeeCode, date],
+    );
+    const previousStatus = existingRes.rowCount ? existingRes.rows[0].status : 'Not Checked In';
+    const workMode = correctedStatus === 'WFH' ? 'WFH' : correctedStatus === 'Leave' ? 'Leave' : 'Office';
+
+    const db = await pool.connect();
+    let savedRow;
+    try {
+      await db.query('BEGIN');
+      const upsertRes = await db.query(
+        `INSERT INTO attendance_records (id, employee_code, user_id, attendance_date, work_mode, status, notes)
+         VALUES ($1, $2, $3, $4::date, $5, $6, $7)
+         ON CONFLICT (employee_code, attendance_date) DO UPDATE SET
+           work_mode = EXCLUDED.work_mode,
+           status = EXCLUDED.status,
+           notes = COALESCE(NULLIF(attendance_records.notes, ''), '') || $8,
+           updated_at = NOW()
+         RETURNING *`,
+        [
+          crypto.randomUUID(),
+          employeeCode,
+          empRes.rows[0].user_id,
+          date,
+          workMode,
+          correctedStatus,
+          `Corrected to ${correctedStatus}: ${reason}`,
+          `\n[Corrected ${previousStatus} -> ${correctedStatus}]: ${reason}`,
+        ],
+      );
+      savedRow = upsertRes.rows[0];
+
+      await db.query(
+        `INSERT INTO attendance_corrections (
+          id, employee_code, attendance_date, previous_status, corrected_status, reason, corrected_by, corrected_by_name
+        ) VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8)`,
+        [
+          crypto.randomUUID(),
+          employeeCode,
+          date,
+          previousStatus,
+          correctedStatus,
+          reason,
+          req.user.id,
+          req.user.name || req.user.email || 'Admin',
+        ],
+      );
+      await db.query('COMMIT');
+    } catch (err) {
+      await db.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      db.release();
+    }
+
+    recordActivity(req, {
+      module: 'Attendance & Leave',
+      action: 'attendance_corrected',
+      entityId: savedRow.id,
+      description: `Corrected attendance for ${employeeCode} on ${date} from ${previousStatus} to ${correctedStatus}.`,
+      oldValue: { status: previousStatus, date },
+      newValue: { status: correctedStatus, date, reason },
+    });
+
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.ATTENDANCE_CORRECTED,
+      entityId: savedRow.id,
+      actorUserId: req.user.id,
+      rooms: [
+        'org:management',
+        'role:team_lead',
+        `employee:${employeeCode}`,
+        ...(empRes.rows[0].team_id ? [`team:${empRes.rows[0].team_id}`] : []),
+      ],
+      scope: { employeeId: employeeCode, date },
+      summary: { employeeId: employeeCode, date, previousStatus, correctedStatus },
+    });
+
+    return res.json({
+      success: true,
+      message: 'Attendance record corrected.',
+      record: {
+        id: savedRow.id,
+        employeeId: savedRow.employee_code,
+        date: toDateOnly(savedRow.attendance_date),
+        status: savedRow.status,
+        previousStatus,
+        reason,
+      },
+    });
+  } catch (error) {
+    console.error('Correct attendance error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to correct attendance record.' });
+  }
+};
+
+export const listHolidays = async (req, res) => {
+  try {
+    await ensureAttendancePolicyTables();
+    const result = await pool.query('SELECT * FROM organization_holidays ORDER BY holiday_date ASC');
+    return res.json({
+      success: true,
+      holidays: result.rows.map((r) => ({
+        id: r.id,
+        date: toDateOnly(r.holiday_date),
+        name: r.name,
+        description: r.description,
+      })),
+    });
+  } catch (error) {
+    console.error('List holidays error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to load holidays.' });
+  }
+};
+
+export const createHoliday = async (req, res) => {
+  if (!['super_admin', 'admin'].includes(req.user?.role)) {
+    return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can configure holidays.' });
+  }
+  try {
+    await ensureAttendancePolicyTables();
+    const date = String(req.body?.date || '').trim();
+    const name = String(req.body?.name || '').trim();
+    const description = String(req.body?.description || '').trim();
+    if (!isValidDateString(date) || !name) {
+      return res.status(400).json({ success: false, message: 'Valid holiday date and name are required.' });
+    }
+    const id = `HOL-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const result = await pool.query(
+      `INSERT INTO organization_holidays (id, holiday_date, name, description, created_by)
+       VALUES ($1, $2::date, $3, $4, $5)
+       ON CONFLICT (holiday_date) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description
+       RETURNING *`,
+      [id, date, name, description, req.user.id],
+    );
+    return res.status(201).json({
+      success: true,
+      holiday: {
+        id: result.rows[0].id,
+        date: toDateOnly(result.rows[0].holiday_date),
+        name: result.rows[0].name,
+        description: result.rows[0].description,
+      },
+    });
+  } catch (error) {
+    console.error('Create holiday error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to save holiday.' });
+  }
+};
+
+export const deleteHoliday = async (req, res) => {
+  if (!['super_admin', 'admin'].includes(req.user?.role)) {
+    return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can remove holidays.' });
+  }
+  try {
+    await ensureAttendancePolicyTables();
+    const result = await pool.query('DELETE FROM organization_holidays WHERE id = $1 RETURNING id', [req.params.id]);
+    if (!result.rowCount) return res.status(404).json({ success: false, message: 'Holiday not found.' });
+    return res.json({ success: true, message: 'Holiday removed.' });
+  } catch (error) {
+    console.error('Delete holiday error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to remove holiday.' });
+  }
+};
+
+export const reconcileAbsences = async (req, res) => {
+  if (!['super_admin', 'admin'].includes(req.user?.role)) {
+    return res.status(403).json({ success: false, message: 'Not authorized to run absence reconciliation.' });
+  }
+  try {
+    const targetDates = Array.isArray(req.body?.dates) ? req.body.dates : null;
+    const summary = await runAbsenceReconciliation({ lookbackDays: 7, targetDates });
+    return res.json({ success: true, ...summary });
+  } catch (error) {
+    console.error('Reconcile absences error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to reconcile absences.' });
   }
 };

@@ -2,6 +2,14 @@ import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import pool from '../config/postgres.js';
 import { notifyEmployeeCode } from '../services/notificationService.js';
+import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
+import {
+  formatPgDate,
+  isPastDateInOrg,
+  isPastDateTimeInOrg,
+  isValidDateString,
+  isValidTimeString,
+} from '../utils/orgDateTime.js';
 let initialized;
 const initializeContentTable = () => (initialized ||= pool.query(`
   CREATE TABLE IF NOT EXISTS client_management_records (
@@ -41,6 +49,7 @@ const initializeContentTable = () => (initialized ||= pool.query(`
   );
   CREATE INDEX IF NOT EXISTS content_calendar_schedule_idx ON content_calendar_items (publish_date, status) WHERE is_deleted = FALSE;
   CREATE INDEX IF NOT EXISTS content_calendar_employee_idx ON content_calendar_items (assigned_employee_code) WHERE is_deleted = FALSE;
+  ALTER TABLE content_calendar_items ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
 `));
 
 const ALLOWED_STATUSES = new Set(['Draft', 'In Progress', 'In Review', 'Approved', 'Rejected', 'Scheduled', 'Published']);
@@ -55,9 +64,10 @@ const mapRow = (row) => ({ ...row.content_data, id: row.id, title: row.title,
   platforms: row.platforms || (row.platform ? [row.platform] : []), contentType: row.content_type,
   teamId: row.team_id || '', teamName: row.team_name,
   assignedEmployeeId: row.content_data?.assignedEmployeeId || row.assigned_employee_code || '',
-  linkedTaskId: row.linked_task_id, publishDate: row.publish_date instanceof Date ? row.publish_date.toISOString().slice(0, 10) : String(row.publish_date || '').slice(0, 10),
+  linkedTaskId: row.linked_task_id, publishDate: formatPgDate(row.publish_date),
   publishTime: row.publish_time ? String(row.publish_time).slice(0, 5) : '', caption: row.caption,
   hashtags: row.hashtags || [], attachments: row.attachments || [], status: row.status,
+  publishedAt: row.published_at || row.content_data?.publishedAt || null,
   internalNotes: row.internal_notes, activityHistory: row.activity_history || [],
   createdAt: row.created_at, updatedAt: row.updated_at,
 });
@@ -65,9 +75,36 @@ const mapClientRow = (row) => ({ ...mapRow(row), internalNotes: '', assignedEmpl
 const isValidContent = (item) => Boolean(item && typeof item === 'object' &&
   String(item.id || '').trim() && String(item.title || '').trim() &&
   String(item.clientId || '').trim() && String(item.platform || '').trim() &&
-  String(item.contentType || '').trim() && /^\d{4}-\d{2}-\d{2}$/.test(item.publishDate || '') &&
-  /^([01]\d|2[0-3]):[0-5]\d$/.test(item.publishTime || '') &&
+  String(item.contentType || '').trim() && isValidDateString(item.publishDate || '') &&
+  isValidTimeString(item.publishTime || '') &&
   String(item.caption || '').trim() && ALLOWED_STATUSES.has(item.status));
+
+const validateContentScheduleRules = (item, existing = null) => {
+  if (!isValidDateString(item.publishDate || '')) {
+    return 'The selected date is invalid.';
+  }
+  if (!isValidTimeString(item.publishTime || '')) {
+    return 'Publishing time must be a valid HH:MM value.';
+  }
+  const scheduleChanged =
+    !existing ||
+    existing.publishDate !== item.publishDate ||
+    existing.publishTime !== item.publishTime;
+
+  if (existing && existing.status === 'Published' && scheduleChanged) {
+    return 'Published content cannot be rescheduled to a different publishing date or time.';
+  }
+
+  if (scheduleChanged && item.status !== 'Published') {
+    if (isPastDateInOrg(item.publishDate)) {
+      return 'The selected publishing date has already passed.';
+    }
+    if (isPastDateTimeInOrg(item.publishDate, item.publishTime)) {
+      return 'The publishing time must be later than the current time.';
+    }
+  }
+  return null;
+};
 
 const saveValues = (item) => [item.id, item.title, item.clientId, item.clientName || '', item.projectId || null,
   item.projectName || '', item.platform, Array.isArray(item.platforms) && item.platforms.length ? item.platforms : [item.platform],
@@ -138,19 +175,33 @@ export const getContentById = async (req, res) => {
 
 export const createContent = async (req, res) => {
   if (!requireWriter(req, res)) return;
-  const item = req.body;
+  const item = { ...req.body };
+  const dateError = validateContentScheduleRules(item, null);
+  if (dateError) return res.status(400).json({ success: false, message: dateError });
   if (!isValidContent(item)) return res.status(400).json({ success: false, message: 'Content title, client, platform, type, valid publishing date/time, caption, and status are required.' });
   try {
     await initializeContentTable();
     if (!await canManageContent(req.user, item)) return res.status(403).json({ success: false, message: 'Content must be assigned to your team.' });
     const result = await pool.query(CREATE_SQL, [...saveValues(item), req.user?.id || null]);
+    if (item.status === 'Published') {
+      await pool.query('UPDATE content_calendar_items SET published_at=COALESCE(published_at, NOW()) WHERE id=$1', [item.id]);
+    }
+    const saved = mapRow((await pool.query('SELECT * FROM content_calendar_items WHERE id=$1', [item.id])).rows[0] || result.rows[0]);
     recordActivity(req, {
       module: 'Content Calendar', action: 'content_created', entityId: item.id,
       description: `Created content item ${item.title}.`,
       newValue: { title: item.title, status: item.status, clientId: item.clientId, projectId: item.projectId, publishDate: item.publishDate },
     });
     notifyEmployeeCode(item.assignedEmployeeId, { type: 'content_created', title: 'Content assigned', body: `${item.title} was added to the content calendar.`, module: 'Content Calendar', entityId: item.id, targetRoute: 'content-calendar', excludeUserId: req.user?.id, dedupeKey: `content:${item.id}:created` });
-    return res.status(201).json({ success: true, item: mapRow(result.rows[0]) });
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.CONTENT_CREATED || 'content:created',
+      entityId: saved.id,
+      actorUserId: req.user?.id,
+      rooms: ['role:super_admin', 'role:admin', saved.teamId ? `team:${saved.teamId}` : null].filter(Boolean),
+      scope: { teamId: saved.teamId, clientId: saved.clientId },
+      summary: { title: saved.title, publishDate: saved.publishDate, status: saved.status },
+    });
+    return res.status(201).json({ success: true, item: saved });
   } catch (error) {
     if (error.code === '23505') return res.status(409).json({ success: false, message: 'A content record with this id already exists.' });
     console.error('Create content error:', error);
@@ -167,16 +218,37 @@ export const updateContent = async (req, res) => {
     const scoped = req.user?.role === 'team_lead';
     const previous = await pool.query(`SELECT item.* FROM content_calendar_items item WHERE item.id=$1 AND item.is_deleted=FALSE${scoped ? ` AND ${teamLeadContentScope('$2')}` : ''}`, scoped ? [req.params.id, req.user.id] : [req.params.id]);
     if (scoped && !previous.rowCount) return res.status(404).json({ success: false, message: 'Content record not found.' });
+    const existing = previous.rowCount ? mapRow(previous.rows[0]) : null;
+    const dateError = validateContentScheduleRules(item, existing);
+    if (dateError) return res.status(400).json({ success: false, message: dateError });
     if (!await canManageContent(req.user, item)) return res.status(403).json({ success: false, message: 'Content must remain assigned to your team.' });
     const result = await pool.query(INSERT_SQL, [...saveValues(item), req.user?.id || null]);
+    if (item.status === 'Published') {
+      await pool.query('UPDATE content_calendar_items SET published_at=COALESCE(published_at, NOW()) WHERE id=$1', [item.id]);
+    }
+    const saved = mapRow((await pool.query('SELECT * FROM content_calendar_items WHERE id=$1', [item.id])).rows[0] || result.rows[0]);
+    const isRescheduled = existing && (existing.publishDate !== saved.publishDate || existing.publishTime !== saved.publishTime);
+    const justPublished = existing?.status !== 'Published' && saved.status === 'Published';
     recordActivity(req, {
-      module: 'Content Calendar', action: previous.rowCount ? 'content_updated' : 'content_created', entityId: item.id,
-      description: `${previous.rowCount ? 'Updated' : 'Created'} content item ${item.title}.`,
-      oldValue: previous.rowCount ? { title: previous.rows[0].title, status: previous.rows[0].status, publishDate: previous.rows[0].publish_date } : null,
+      module: 'Content Calendar', action: isRescheduled ? 'content_rescheduled' : (previous.rowCount ? 'content_updated' : 'content_created'), entityId: item.id,
+      description: `${isRescheduled ? 'Rescheduled' : (previous.rowCount ? 'Updated' : 'Created')} content item ${item.title}.`,
+      oldValue: existing ? { title: existing.title, status: existing.status, publishDate: existing.publishDate } : null,
       newValue: { title: item.title, status: item.status, clientId: item.clientId, projectId: item.projectId, publishDate: item.publishDate },
     });
     notifyEmployeeCode(item.assignedEmployeeId, { type: 'content_updated', title: 'Content updated', body: `${item.title} was updated in the content calendar.`, module: 'Content Calendar', entityId: item.id, targetRoute: 'content-calendar', excludeUserId: req.user?.id, dedupeKey: `content:${item.id}:updated:${result.rows[0].updated_at}` });
-    return res.json({ success: true, item: mapRow(result.rows[0]) });
+    emitDomainEvent({
+      eventType: justPublished
+        ? (SOCKET_EVENTS.CONTENT_PUBLISHED || 'content:published')
+        : isRescheduled
+          ? (SOCKET_EVENTS.CONTENT_RESCHEDULED || 'content:rescheduled')
+          : 'content:updated',
+      entityId: saved.id,
+      actorUserId: req.user?.id,
+      rooms: ['role:super_admin', 'role:admin', saved.teamId ? `team:${saved.teamId}` : null].filter(Boolean),
+      scope: { teamId: saved.teamId, clientId: saved.clientId },
+      summary: { title: saved.title, publishDate: saved.publishDate, status: saved.status },
+    });
+    return res.json({ success: true, item: saved });
   } catch (error) {
     console.error('Update content error:', error);
     return res.status(500).json({ success: false, message: 'Failed to update content record.' });

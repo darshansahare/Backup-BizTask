@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { addDaysToDateStr, getTodayDateStr } from '../../utils/dateTime';
 import {
-  ATTENDANCE_REFERENCE_TODAY,
   formatAttendanceDate,
   resolveAttendanceRecord,
 } from '../../data/attendanceData';
@@ -152,14 +152,16 @@ function EmployeeProfileDrawerContent({
     [employee, tasks, selectedPerfPeriod],
   );
 
+  const todayDateStr = getTodayDateStr();
+
   const todayAttendance = useMemo(
     () =>
       resolveAttendanceRecord(
         employee,
-        ATTENDANCE_REFERENCE_TODAY,
+        todayDateStr,
         attendanceRecords,
       ),
-    [employee, attendanceRecords],
+    [employee, todayDateStr, attendanceRecords],
   );
 
   const employeeTasksList = useMemo(
@@ -169,7 +171,11 @@ function EmployeeProfileDrawerContent({
 
   const employeeDailyReports = useMemo(() => {
     if (!isTeamLeadMode) return [];
-    const dates = [ATTENDANCE_REFERENCE_TODAY, '2026-12-17', '2026-12-16'];
+    const dates = [
+      todayDateStr,
+      addDaysToDateStr(todayDateStr, -1),
+      addDaysToDateStr(todayDateStr, -2),
+    ];
     return dates.flatMap((d) =>
       buildDailyWorkReports({
         employees: [employee],
@@ -584,7 +590,7 @@ function EmployeeProfileDrawerContent({
                       Today&rsquo;s Attendance Status
                     </span>
                     <span className="text-[12px] font-medium text-[#292929]">
-                      {formatAttendanceDate(ATTENDANCE_REFERENCE_TODAY)}
+                      {formatAttendanceDate(todayDateStr)}
                     </span>
                   </div>
                   <StatusBadge label={todayAttendance.status} />

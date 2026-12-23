@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ATTENDANCE_REFERENCE_TODAY } from '../../data/attendanceData';
+import { addDaysToDateStr, getMonthRange, getTodayDateStr } from '../../utils/dateTime';
 import { EMPLOYEE_DEPARTMENTS } from '../../data/employeeManagementData';
 import { IconClose, IconUpload } from '../icons/NavIcons';
 
@@ -41,10 +41,11 @@ function ReviewsExportModalContent({
   onClose,
   onExport,
 }) {
+  const today = getTodayDateStr();
   const [reportCategory, setReportCategory] = useState(initialCategory);
   const [period, setPeriod] = useState('weekly');
-  const [startDate, setStartDate] = useState('2026-12-12');
-  const [endDate, setEndDate] = useState(ATTENDANCE_REFERENCE_TODAY);
+  const [startDate, setStartDate] = useState(() => addDaysToDateStr(today, -6));
+  const [endDate, setEndDate] = useState(today);
   const [department, setDepartment] = useState('all');
   const [teamId, setTeamId] = useState('all');
   const [employeeId, setEmployeeId] = useState('all');
@@ -75,12 +76,13 @@ function ReviewsExportModalContent({
 
   const handlePeriodChange = (nextPeriod) => {
     setPeriod(nextPeriod);
+    const currentToday = getTodayDateStr();
     if (nextPeriod === 'weekly') {
-      setStartDate('2026-12-12');
-      setEndDate(ATTENDANCE_REFERENCE_TODAY);
+      setStartDate(addDaysToDateStr(currentToday, -6));
+      setEndDate(currentToday);
     } else {
-      setStartDate('2026-12-01');
-      setEndDate(ATTENDANCE_REFERENCE_TODAY);
+      setStartDate(getMonthRange(currentToday).startDate);
+      setEndDate(currentToday);
     }
   };
 

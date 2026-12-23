@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getCurrentYearMonth } from '../../utils/dateTime';
 import {
   ATTENDANCE_MATRIX_CODES,
   getSyncedEmployeeMonthData,
@@ -9,10 +10,12 @@ import { IconChevronLeft, IconChevronRight, IconContentCalendar } from '../icons
 
 const LEGEND_ORDER = [
   { key: 'Present', short: 'P' },
+  { key: 'Late', short: 'LT' },
   { key: 'Absent', short: 'A' },
   { key: 'Leave', short: 'L' },
   { key: 'WFH', short: 'W' },
   { key: 'Half-Day', short: 'HD' },
+  { key: 'Holiday', short: 'H' },
   { key: 'Weekly Off', short: 'WO' },
   { key: 'Not Checked In', short: 'NC' },
 ];
@@ -28,7 +31,7 @@ export default function MonthlyAttendanceMatrix({
   attendanceRecords,
   onSelectDateCell,
 }) {
-  const [monthState, setMonthState] = useState({ year: 2026, monthIndex: 11 });
+  const [monthState, setMonthState] = useState(() => getCurrentYearMonth());
   const [activeCalEmpId, setActiveCalEmpId] = useState(null);
   const [activeAnchorEl, setActiveAnchorEl] = useState(null);
 
@@ -59,12 +62,12 @@ export default function MonthlyAttendanceMatrix({
   }, [activeCalEmpId, activeAnchorEl]);
 
   const { year, monthIndex } = monthState;
-  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
 
   const dayColumns = useMemo(() => {
     const cols = [];
     for (let d = 1; d <= daysInMonth; d += 1) {
-      const dow = new Date(year, monthIndex, d).getDay();
+      const dow = new Date(Date.UTC(year, monthIndex, d)).getUTCDay();
       cols.push({
         day: d,
         weekday: WEEKDAY_SINGLE[dow],
@@ -84,10 +87,14 @@ export default function MonthlyAttendanceMatrix({
     [employees, year, monthIndex, attendanceRecords],
   );
 
-  const canPrev = year > 2026 || monthIndex > 0;
-  const canNext = year < 2026 || monthIndex < 11;
+  const canPrev = year > 2020 || monthIndex > 0;
+  const canNext = year < 2100 || monthIndex < 11;
 
-  const monthHeading = matrixRows[0]?.monthData?.monthLabel || 'December 2026';
+  const monthHeading =
+    matrixRows[0]?.monthData?.monthLabel ||
+    new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(year, monthIndex, 1)),
+    );
 
   return (
     <section

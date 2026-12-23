@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import pool from '../config/postgres.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { notifyAdmins } from '../services/notificationService.js';
+import { getOrgToday, isValidDateString } from '../utils/orgDateTime.js';
 
 let initialized;
 const init = () => (initialized ||= pool.query(`
@@ -25,11 +26,7 @@ const resolveClient = async (userId) => {
     WHERE users.id=$1 AND record.record_type='client' AND record.deleted=FALSE LIMIT 1`, [userId]);
   return result.rows[0] || null;
 };
-const validDate = (value) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-};
+const validDate = (value) => isValidDateString(value);
 
 export const listClientWorkRequests = async (req, res) => {
   try {
@@ -76,7 +73,7 @@ export const createClientWorkRequest = async (req, res) => {
       id, clientId: client.id, clientName: client.company_name, projectId: body.projectId || null,
       projectName: String(body.projectName || ''), title, description, requestedDeadline, priority,
       attachments: Array.isArray(body.attachments) ? body.attachments.slice(0, 20) : [],
-      submittedAt: new Date().toISOString(), submittedDate: new Date().toISOString().slice(0, 10),
+      submittedAt: new Date().toISOString(), submittedDate: getOrgToday(),
       status: 'Pending Approval', reviewerNote: '', linkedTaskId: null,
     };
     await pool.query('INSERT INTO client_work_requests(id,client_id,payload) VALUES($1,$2,$3::jsonb)', [id, client.id, JSON.stringify(payload)]);

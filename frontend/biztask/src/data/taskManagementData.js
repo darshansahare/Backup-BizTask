@@ -43,6 +43,8 @@ export const CLIENTS = [
   { id: 'cli-4', name: 'Apex FinServe' },
 ];
 
+import { getTodayDateStr } from '../utils/dateTime';
+
 export const PROJECTS = [
   { id: 'prj-1', name: 'Q4 Brand Campaign Rollout', clientId: 'cli-1', clientName: 'Northstar Retail' },
   { id: 'prj-5', name: 'Holiday Lookbook Launch', clientId: 'cli-1', clientName: 'Northstar Retail' },
@@ -52,7 +54,7 @@ export const PROJECTS = [
   { id: 'prj-4', name: 'Annual Finance & Invoice Audit', clientId: null, clientName: null },
 ];
 
-export const MOCK_REFERENCE_TODAY = '2026-12-18';
+export const MOCK_REFERENCE_TODAY = getTodayDateStr();
 
 /**
  * Frontend-only workflow transition guardrails matching Section 4 of the System Requirements.

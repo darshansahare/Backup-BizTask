@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import pool from '../config/postgres.js';
+import { getOrgToday } from '../utils/orgDateTime.js';
 const BUSINESS_ROLES = new Set(['super_admin', 'admin', 'team_lead']);
 const TASK_STATUS_LABELS = {
   pending: 'Pending', in_progress: 'In Progress', submitted: 'Submitted',
@@ -137,7 +138,7 @@ export const getGrowthAnalytics = async (req, res) => {
         revenue.collected += invoice.amountPaid;
         const balance = Math.max(0,invoice.totalAmount-invoice.amountPaid);
         revenue.outstanding += balance;
-        if (balance > 0 && invoice.dueDate < new Date().toISOString().slice(0,10)) revenue.overdue += balance;
+        if (balance > 0 && invoice.dueDate < getOrgToday()) revenue.overdue += balance;
       }
     }
 

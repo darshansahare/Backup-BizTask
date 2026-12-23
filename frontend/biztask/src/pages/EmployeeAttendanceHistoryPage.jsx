@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { getCurrentYearMonth, getTodayDateStr } from '../utils/dateTime';
 import AttendanceDetailsDrawer from '../components/attendance/AttendanceDetailsDrawer';
 import KpiCard from '../components/dashboard/KpiCard';
 import StatusBadge from '../components/dashboard/StatusBadge';
@@ -21,20 +22,24 @@ const WEEKDAY_HEADERS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 const CALENDAR_CELL_CLASSES = {
   present: 'bg-[#D7E8DC] text-[#1F4A2E] border-[#BDD7C5]',
+  late: 'bg-[#FDE68A] text-[#78350F] border-[#F59E0B]/40',
   absent: 'bg-[#FBE4E4] text-[#8E2A2A] border-[#E9C1C1]',
   leave: 'bg-[#F5D66F]/85 text-[#292929] border-[#E7C658]',
   wfh: 'bg-[#CBD9E6] text-[#1F3448] border-[#B8C9DA]',
   halfDay: 'bg-[#FCE1C8] text-[#9A4A12] border-[#ECC5A1]',
+  holiday: 'bg-[#E5D9E9] text-[#4C1D95] border-[#D5C5DB]',
   weekly_off: 'bg-[#E4E1E0]/85 text-[#666662] border-[#E4E1E0]',
   upcoming: 'bg-[#F8F8F6] text-[#8A8A85] border-[#E4E1E0]/70',
 };
 
 const LEGEND_ITEMS = [
   { label: 'Present', dotClass: 'bg-[#5FA878]' },
+  { label: 'Late', dotClass: 'bg-[#D97706]' },
   { label: 'Absent', dotClass: 'bg-[#D95353]' },
   { label: 'Leave', dotClass: 'bg-[#E5B82A]' },
   { label: 'WFH', dotClass: 'bg-[#6F9CC9]' },
   { label: 'Half-Day', dotClass: 'bg-[#E08A3C]' },
+  { label: 'Holiday', dotClass: 'bg-[#9E82B3]' },
   { label: 'Weekly Off', dotClass: 'bg-[#9E9E99]' },
 ];
 
@@ -71,17 +76,16 @@ export default function EmployeeAttendanceHistoryPage({
       const [y, m] = serverToday.split('-').map(Number);
       return { year: y, monthIndex: m - 1 };
     }
-    const now = new Date();
-    return { year: now.getFullYear(), monthIndex: now.getMonth() };
+    return getCurrentYearMonth();
   });
   const [selectedDetail, setSelectedDetail] = useState(null);
 
   const { year, monthIndex } = monthState;
-  const maxDate = serverToday ? new Date(`${serverToday}T00:00:00`) : new Date();
-  const canPrev = year > 2025 || monthIndex > 0;
-  const canNext =
-    year < maxDate.getFullYear() ||
-    (year === maxDate.getFullYear() && monthIndex < maxDate.getMonth());
+  const effectiveToday =
+    serverToday && /^\d{4}-\d{2}-\d{2}$/.test(serverToday) ? serverToday : getTodayDateStr();
+  const [maxYear, maxMonth] = effectiveToday.split('-').map(Number);
+  const canPrev = year > 2020 || monthIndex > 0;
+  const canNext = year < maxYear || (year === maxYear && monthIndex < maxMonth - 1);
 
   const monthData = useMemo(
     () => getSyncedEmployeeMonthData(employeeObj, year, monthIndex, attendanceRecords),
@@ -103,7 +107,7 @@ export default function EmployeeAttendanceHistoryPage({
         )
       : 0;
 
-  const firstDayOfWeek = new Date(year, monthIndex, 1).getDay();
+  const firstDayOfWeek = new Date(Date.UTC(year, monthIndex, 1)).getUTCDay();
   const leadingBlanks = Array.from({ length: firstDayOfWeek }, (_, i) => `b-${i}`);
 
   const dateRows = useMemo(() => {

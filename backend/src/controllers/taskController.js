@@ -5,6 +5,7 @@ import { notifyTaskRecipients } from '../services/notificationService.js';
 import { awardPerformancePoints, SCORE_WEIGHTS } from '../services/performanceService.js';
 import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
 import pool from '../config/postgres.js';
+import { formatPgDate, getOrgToday, isValidDateString } from '../utils/orgDateTime.js';
 
 let extraColumnsReady;
 const ensureTaskExtraColumns = () =>
@@ -67,26 +68,11 @@ const STATUS_TO_UI = {
   completed: 'Completed',
 };
 
-const toIsoDateOnly = (value) => {
-  if (!value) return '';
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
-  const str = String(value);
-  return str.length >= 10 ? str.slice(0, 10) : str;
-};
+const toIsoDateOnly = (value) => formatPgDate(value);
 
-const getTaskToday = () => {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: process.env.TASK_TIMEZONE || process.env.ATTENDANCE_TIMEZONE || 'Asia/Kolkata',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(new Date());
-  return `${parts.find((part) => part.type === 'year')?.value}-${parts.find((part) => part.type === 'month')?.value}-${parts.find((part) => part.type === 'day')?.value}`;
-};
+const getTaskToday = () => getOrgToday();
 
-const isValidDateOnly = (value) => {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-};
+const isValidDateOnly = (value) => isValidDateString(value);
 
 const taskDateValidationMessage = 'Task dates cannot be in the past. Choose today or a future date.';
 
@@ -873,7 +859,7 @@ export const updateTask = async (req, res) => {
           }).catch(() => {});
         }
         if (existing.status !== 'completed' && updatedTask.status === 'Completed') {
-          const todayStr = new Date().toISOString().slice(0, 10);
+          const todayStr = getOrgToday();
           const onTime = !updatedTask.dueDate || todayStr <= updatedTask.dueDate;
           const pts = SCORE_WEIGHTS.task_completion + (onTime ? SCORE_WEIGHTS.on_time_bonus : 0);
           await awardPerformancePoints({

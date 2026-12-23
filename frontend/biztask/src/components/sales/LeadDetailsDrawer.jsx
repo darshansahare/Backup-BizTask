@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { addDaysToDateStr, getTodayDateStr } from '../../utils/dateTime';
 import {
   formatCurrencyINR,
   isFollowUpOverdue,
@@ -59,7 +60,7 @@ function LeadDetailsDrawerContent({
   onAddNote,
   onNavigateOnboarding,
 }) {
-  const [followUpDate, setFollowUpDate] = useState(lead.followUpDate || '2026-12-20');
+  const [followUpDate, setFollowUpDate] = useState(lead.followUpDate || addDaysToDateStr(getTodayDateStr(), 2));
   const [followUpNote, setFollowUpNote] = useState(lead.followUpNote || '');
   const [newNote, setNewNote] = useState('');
 

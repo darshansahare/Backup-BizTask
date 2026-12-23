@@ -8,6 +8,8 @@
  */
 
 export const MEETING_TYPES = ['Internal', 'Employee', 'Client'];
+import { getTodayDateStr, isPastDate, isPastDateTime, isValidDateStr } from '../utils/dateTime';
+
 export const MEETING_STATUSES = ['Scheduled', 'Rescheduled', 'Completed', 'Cancelled'];
 export const MEETING_MODES = ['Online', 'In-person'];
 export const REMINDER_OPTIONS = [
@@ -18,7 +20,7 @@ export const REMINDER_OPTIONS = [
   'No reminder',
 ];
 
-export const MEETINGS_REFERENCE_TODAY = '2026-12-18';
+export const MEETINGS_REFERENCE_TODAY = getTodayDateStr();
 
 /**
  * Subtle color tokens to visually differentiate Internal, Employee, and Client meetings.
@@ -195,7 +197,8 @@ export function findOverlappingMeetings(meetings, candidate, editingId = null, e
     });
 }
 
-export function validateMeetingForm(form) {
+export function validateMeetingForm(form, options = {}) {
+  const { drawerMode = 'create', originalMeeting = null } = options;
   const errors = {};
   const title = (form.title || '').trim();
   const agenda = (form.agenda || '').trim();
@@ -206,9 +209,38 @@ export function validateMeetingForm(form) {
   if (!title) errors.title = 'Meeting title is required.';
   if (!MEETING_TYPES.includes(form.type)) errors.type = 'Select a meeting type.';
   if (!agenda) errors.agenda = 'Agenda or meeting summary is required.';
-  if (!form.date) errors.date = 'Meeting date is required.';
+  if (!form.date) {
+    errors.date = 'Meeting date is required.';
+  } else if (!isValidDateStr(form.date)) {
+    errors.date = 'The selected date is invalid.';
+  } else {
+    const scheduleChanged =
+      drawerMode === 'create' ||
+      drawerMode === 'reschedule' ||
+      !originalMeeting ||
+      originalMeeting.date !== form.date ||
+      originalMeeting.startTime !== form.startTime;
+    if (scheduleChanged && isPastDate(form.date)) {
+      errors.date =
+        drawerMode === 'reschedule'
+          ? 'Meetings cannot be rescheduled to a past date.'
+          : 'Past dates cannot be selected for new meetings.';
+    }
+  }
   if (!form.startTime) errors.startTime = 'Start time is required.';
   if (!form.endTime) errors.endTime = 'End time is required.';
+
+  if (!errors.date && form.date && form.startTime) {
+    const scheduleChanged =
+      drawerMode === 'create' ||
+      drawerMode === 'reschedule' ||
+      !originalMeeting ||
+      originalMeeting.date !== form.date ||
+      originalMeeting.startTime !== form.startTime;
+    if (scheduleChanged && isPastDateTime(form.date, form.startTime)) {
+      errors.startTime = 'The meeting start time must be later than the current time.';
+    }
+  }
 
   const startMins = timeToMinutes(form.startTime);
   const endMins = timeToMinutes(form.endTime);

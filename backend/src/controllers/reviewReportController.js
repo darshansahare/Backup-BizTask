@@ -4,6 +4,7 @@ import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import { notifyEmployeeCode } from '../services/notificationService.js';
 import pool from '../config/postgres.js';
+import { formatPgDate } from '../utils/orgDateTime.js';
 let initialized;
 const initializeTable = () => (initialized ||= pool.query(`
   CREATE TABLE IF NOT EXISTS daily_report_reviews (
@@ -23,7 +24,7 @@ const initializeTable = () => (initialized ||= pool.query(`
 const mapRow = (row) => ({
   reportId: row.report_id,
   employeeId: row.employee_id,
-  reportDate: row.report_date instanceof Date ? row.report_date.toISOString().slice(0, 10) : String(row.report_date).slice(0, 10),
+  reportDate: formatPgDate(row.report_date),
   reviewerId: row.reviewer_id,
   reviewerName: row.reviewer_name,
   note: row.note,

@@ -4,6 +4,7 @@ import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
 import pool from '../config/postgres.js';
+import { getOrgToday } from '../utils/orgDateTime.js';
 
 const PROTECTED_ROLES = new Set(['Super Admin', 'Admin']);
 const ALLOWED_OPERATIONAL_ROLES = new Set(['Employee', 'Team Lead']);
@@ -19,7 +20,7 @@ const buildInitials = (fullName = '') => {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => getOrgToday();
 
 const mapEmployeeRow = (row) => ({
   id: row.employee_code,

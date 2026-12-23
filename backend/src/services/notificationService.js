@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import pool from '../config/postgres.js';
+import { getOrgDateFromTimestamp } from '../utils/orgDateTime.js';
 import { emitDomainEvent, SOCKET_EVENTS } from './socketService.js';
 
 const CATEGORY_PREFERENCE = {
@@ -54,7 +55,7 @@ export const mapNotification = (row) => ({
   readAt: row.read_at,
   unread: !row.read_at,
   createdAt: row.created_at,
-  date: row.created_at ? new Date(row.created_at).toISOString().slice(0, 10) : '',
+  date: row.created_at ? getOrgDateFromTimestamp(row.created_at) : '',
   time: row.created_at ? formatTimeAgo(row.created_at) : '',
 });
 

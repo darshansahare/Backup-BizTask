@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CLIENT_PROJECTS_MOCK } from '../../data/clientManagementData';
+import { addDaysToDateStr, getMonthRange, getTodayDateStr } from '../../utils/dateTime';
 import {
   calculateGrowthMetrics,
-  GROWTH_REFERENCE_TODAY,
   METRIC_CATEGORIES,
   METRIC_UNITS,
   validateGrowthMetricForm,
@@ -10,6 +10,11 @@ import {
 import { IconClose } from '../icons/NavIcons';
 
 function buildInitialForm(editingMetric, clients) {
+  const today = getTodayDateStr();
+  const currentMonth = getMonthRange(today);
+  const prevMonthEnd = addDaysToDateStr(currentMonth.startDate, -1);
+  const prevMonth = getMonthRange(prevMonthEnd);
+
   if (editingMetric) {
     return {
       clientId: editingMetric.clientId || '',
@@ -18,11 +23,11 @@ function buildInitialForm(editingMetric, clients) {
       category: editingMetric.category || METRIC_CATEGORIES[0],
       unit: editingMetric.unit || METRIC_UNITS[0],
       baselineValue: String(editingMetric.baselineValue ?? ''),
-      baselineStart: editingMetric.baselineStart || '2026-10-01',
-      baselineEnd: editingMetric.baselineEnd || '2026-10-31',
+      baselineStart: editingMetric.baselineStart || prevMonth.startDate,
+      baselineEnd: editingMetric.baselineEnd || prevMonth.endDate,
       currentValue: String(editingMetric.currentValue ?? ''),
-      currentStart: editingMetric.currentStart || '2026-12-01',
-      currentEnd: editingMetric.currentEnd || GROWTH_REFERENCE_TODAY,
+      currentStart: editingMetric.currentStart || currentMonth.startDate,
+      currentEnd: editingMetric.currentEnd || today,
       dataSource: editingMetric.dataSource || '',
       notes: editingMetric.notes || '',
     };
@@ -40,11 +45,11 @@ function buildInitialForm(editingMetric, clients) {
     category: METRIC_CATEGORIES[0],
     unit: METRIC_UNITS[0],
     baselineValue: '',
-    baselineStart: '2026-11-01',
-    baselineEnd: '2026-11-30',
+    baselineStart: prevMonth.startDate,
+    baselineEnd: prevMonth.endDate,
     currentValue: '',
-    currentStart: '2026-12-01',
-    currentEnd: GROWTH_REFERENCE_TODAY,
+    currentStart: currentMonth.startDate,
+    currentEnd: today,
     dataSource: '',
     notes: '',
   };
