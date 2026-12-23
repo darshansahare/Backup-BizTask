@@ -1830,11 +1830,14 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         !isProfileView && activeItem.id === 'dashboard' ? (
           <TeamLeadDashboard
             user={currentUser}
+            authToken={backendSession?.token || ''}
+            serverToday={serverToday}
             teams={sharedTeams}
             employees={sharedEmployees}
             tasks={sharedTasks}
             meetings={sharedMeetings}
             attendanceRecords={sharedAttendanceRecords}
+            onAttendanceRecordsChange={setSharedAttendanceRecords}
             searchQuery={searchQuery}
             onClearSearch={() => setSearchQuery('')}
             onNavigate={navigateTo}
@@ -1967,6 +1970,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         ) : !isProfileView && activeItem.id === 'growth-analytics' ? (
           <TeamAnalyticsPage
             user={currentUser}
+            authToken={backendSession?.token || ''}
             teams={sharedTeams}
             employees={sharedEmployees}
             tasks={sharedTasks}

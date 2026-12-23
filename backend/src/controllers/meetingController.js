@@ -181,10 +181,15 @@ const writeMeeting = async (meeting, ignoreId = '', isCreate = false) => {
   } finally { db.release(); await releaseMeetingLock(lockDate, lockValue); }
 };
 
-const teamLeadMeetingScope = (user) => `(
-  meetings.team_id IN (SELECT lead.team_id FROM employees lead WHERE lead.user_id='${String(user.id).replace(/'/g, "''")}'::uuid AND lead.team_id IS NOT NULL)
-  OR meetings.participant_ids && ARRAY(SELECT member.employee_code FROM employees lead JOIN employees member ON member.team_id=lead.team_id WHERE lead.user_id='${String(user.id).replace(/'/g, "''")}'::uuid)
-)`;
+const teamLeadMeetingScope = (user) => {
+  const userId = String(user.id).replace(/'/g, "''");
+  return `(
+    meetings.organizer_id = '${userId}'
+    OR meetings.organizer_id = (SELECT lead.employee_code FROM employees lead WHERE lead.user_id='${userId}'::uuid LIMIT 1)
+    OR meetings.team_id IN (SELECT lead.team_id FROM employees lead WHERE lead.user_id='${userId}'::uuid AND lead.team_id IS NOT NULL)
+    OR meetings.participant_ids && ARRAY(SELECT member.employee_code FROM employees lead JOIN employees member ON member.team_id=lead.team_id WHERE lead.user_id='${userId}'::uuid)
+  )`;
+};
 
 const clientMeetingId = async (userId) => {
   const result = await pool.query(`SELECT record.id FROM client_management_records record JOIN users ON LOWER(record.payload->>'email')=LOWER(users.email)
@@ -197,7 +202,7 @@ const findMeetingForUser = async (id, user) => {
   if (user?.role === 'client') {
     const clientId = await clientMeetingId(user.id);
     if (!clientId) return { rowCount: 0, rows: [] };
-    return pool.query("SELECT * FROM meetings WHERE id=$1 AND client_id=$2 AND meeting_type='Client'", [id, clientId]);
+    return pool.query("SELECT * FROM meetings WHERE id=$1 AND ((client_id=$2 AND meeting_type='Client') OR participant_ids @> ARRAY[$3]::text[])", [id, clientId, `client:${clientId}`]);
   }
   return pool.query('SELECT * FROM meetings WHERE id=$1', [id]);
 };
@@ -212,7 +217,7 @@ export const getMeetings = async (req, res) => {
     if (req.user?.role === 'team_lead') result = await pool.query(`SELECT * FROM meetings WHERE ${teamLeadMeetingScope(req.user)} ORDER BY meeting_date, start_time`);
     else if (req.user?.role === 'client') {
       const clientId = await clientMeetingId(req.user.id);
-      result = clientId ? await pool.query("SELECT * FROM meetings WHERE client_id=$1 AND meeting_type='Client' ORDER BY meeting_date,start_time", [clientId]) : { rows: [] };
+      result = clientId ? await pool.query("SELECT * FROM meetings WHERE (client_id=$1 AND meeting_type='Client') OR participant_ids @> ARRAY[$2]::text[] ORDER BY meeting_date,start_time", [clientId, `client:${clientId}`]) : { rows: [] };
     } else result = await pool.query('SELECT * FROM meetings ORDER BY meeting_date,start_time');
     const meetings = result.rows.map(mapMeeting);
     if (!scoped) await setMeetingCache('all', meetings);
@@ -275,11 +280,29 @@ export const createMeeting = async (req, res) => {
   if (!validMeeting(meeting)) return res.status(400).json({ success: false, message: 'Meeting details are invalid.' });
   try {
     await initializeMeetingTables();
-    if (req.user?.role === 'team_lead') {
-      const allowedTeam = await pool.query('SELECT 1 FROM employees WHERE user_id=$1 AND team_id=$2 LIMIT 1', [req.user.id, String(meeting.teamId || '')]);
+    if (!(await isEligibleParticipant(meeting.participantIds))) {
+      return res.status(400).json({ success: false, message: 'One or more meeting participants are invalid or inactive.' });
+    }
+    if (req.user?.role === 'team_lead' && meeting.teamId) {
+      const allowedTeam = await pool.query(`SELECT 1 FROM employees WHERE user_id=$1 AND team_id=$2
+        UNION ALL SELECT 1 FROM teams WHERE "teamLeadId"=$1 AND id::text=$2 LIMIT 1`, [req.user.id, String(meeting.teamId || '')]);
       if (!allowedTeam.rowCount) return res.status(403).json({ success: false, message: 'Team leads can schedule meetings only for their assigned team.' });
     }
-    const saved = await writeMeeting(meeting, '', true);
+    let saved;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      meeting.id = `MTG-${crypto.randomUUID()}`;
+      try {
+        saved = await writeMeeting(meeting, '', true);
+        break;
+      } catch (error) {
+        if (error.code !== '23505') throw error;
+        if (attempt === 2) {
+          error.status = 503;
+          error.message = 'Could not allocate a unique meeting ID. Please retry.';
+          throw error;
+        }
+      }
+    }
     recordActivity(req, {
       module: 'Meetings', action: 'meeting_created', entityId: saved.id,
       description: `Created meeting ${saved.title}.`, newValue: { title: saved.title, date: saved.date, status: saved.status, type: saved.type, teamId: saved.teamId, clientId: saved.clientId, projectId: saved.projectId },
@@ -300,7 +323,6 @@ export const createMeeting = async (req, res) => {
     return res.status(201).json({ success: true, meeting: saved });
   } catch (error) {
     console.error('Create meeting error:', error);
-    if (error.code === '23505') return res.status(409).json({ success: false, message: 'Meeting id already exists.' });
     return res.status(error.status || 500).json({ success: false, message: error.message || 'Failed to create meeting.' });
   }
 };
@@ -311,10 +333,14 @@ export const updateMeeting = async (req, res) => {
   if (!validMeeting(meeting)) return res.status(400).json({ success: false, message: 'Meeting details are invalid.' });
   try {
     await initializeMeetingTables();
+    if (!(await isEligibleParticipant(meeting.participantIds))) {
+      return res.status(400).json({ success: false, message: 'One or more meeting participants are invalid or inactive.' });
+    }
     const previousResult = await findMeetingForUser(meeting.id, req.user);
     if (req.user?.role === 'team_lead' && !previousResult.rowCount) return res.status(404).json({ success: false, message: 'Meeting not found.' });
-    if (req.user?.role === 'team_lead') {
-      const allowedTeam = await pool.query('SELECT 1 FROM employees WHERE user_id=$1 AND team_id=$2 LIMIT 1', [req.user.id, String(meeting.teamId || '')]);
+    if (req.user?.role === 'team_lead' && meeting.teamId) {
+      const allowedTeam = await pool.query(`SELECT 1 FROM employees WHERE user_id=$1 AND team_id=$2
+        UNION ALL SELECT 1 FROM teams WHERE "teamLeadId"=$1 AND id::text=$2 LIMIT 1`, [req.user.id, String(meeting.teamId || '')]);
       if (!allowedTeam.rowCount) return res.status(403).json({ success: false, message: 'Meeting must remain within your assigned team.' });
     }
     const existing = previousResult.rowCount ? mapMeeting(previousResult.rows[0]) : null;
@@ -446,6 +472,9 @@ export const updateMeetingParticipants = async (req, res) => {
       ? [...new Set([...meeting.participantIds, ...participantIds])]
       : meeting.participantIds.filter((id) => !participantIds.includes(id));
     if (!meeting.participantIds.length) return res.status(400).json({ success: false, message: 'A meeting must have at least one participant.' });
+    if (!(await isEligibleParticipant(meeting.participantIds))) {
+      return res.status(400).json({ success: false, message: 'One or more meeting participants are invalid or inactive.' });
+    }
     const saved = await writeMeeting(meeting, meeting.id);
     recordActivity(req, {
       module: 'Meetings', action: 'meeting_participants_changed', entityId: saved.id,

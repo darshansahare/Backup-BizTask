@@ -23,11 +23,12 @@ import PDFDocument from 'pdfkit';
 let initialized;
 
 export const initializeAttendanceTables = () =>
-  (initialized ||= pool.query(`
+(initialized ||= pool.query(`
     CREATE TABLE IF NOT EXISTS attendance_records (
       id UUID PRIMARY KEY,
       employee_code TEXT NOT NULL,
       user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+      account_role TEXT NOT NULL DEFAULT 'employee',
       attendance_date DATE NOT NULL,
       work_mode TEXT NOT NULL DEFAULT 'Present',
       status TEXT NOT NULL DEFAULT 'Present',
@@ -52,6 +53,9 @@ export const initializeAttendanceTables = () =>
       UNIQUE (employee_code, attendance_date)
     );
     CREATE INDEX IF NOT EXISTS attendance_records_date_idx ON attendance_records (attendance_date DESC);
+    ALTER TABLE attendance_records ADD COLUMN IF NOT EXISTS account_role TEXT NOT NULL DEFAULT 'employee';
+    UPDATE attendance_records a SET account_role = u.role
+      FROM users u WHERE a.user_id = u.id AND a.account_role = 'employee' AND u.role <> 'employee';
 
     CREATE TABLE IF NOT EXISTS leave_wfh_requests (
       id UUID PRIMARY KEY,
@@ -61,7 +65,7 @@ export const initializeAttendanceTables = () =>
       employee_name TEXT NOT NULL,
       department TEXT,
       team_name TEXT,
-      request_type TEXT NOT NULL CHECK (request_type IN ('Leave', 'WFH')),
+      request_type TEXT NOT NULL CHECK (request_type IN ('Leave', 'WFH', 'Half-Day')),
       start_date DATE NOT NULL,
       end_date DATE NOT NULL,
       reason TEXT NOT NULL,
@@ -72,26 +76,29 @@ export const initializeAttendanceTables = () =>
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS leave_wfh_requests_emp_idx ON leave_wfh_requests (employee_code, created_at DESC);
+    ALTER TABLE leave_wfh_requests DROP CONSTRAINT IF EXISTS leave_wfh_requests_request_type_check;
+    ALTER TABLE leave_wfh_requests ADD CONSTRAINT leave_wfh_requests_request_type_check
+      CHECK (request_type IN ('Leave', 'WFH', 'Half-Day'));
   `));
 
 const getServerDateStr = (date = new Date()) =>
   date instanceof Date
     ? new Intl.DateTimeFormat('en-CA', {
-        timeZone: ORG_TIMEZONE,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(date)
+      timeZone: ORG_TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date)
     : getOrgToday();
 
 const getServerHHMM = (date = new Date()) =>
   date instanceof Date
     ? new Intl.DateTimeFormat('en-GB', {
-        timeZone: ORG_TIMEZONE,
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      }).format(date)
+      timeZone: ORG_TIMEZONE,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(date)
     : getOrgNowTime();
 
 const toDateOnly = (val) => formatPgDate(val);
@@ -195,6 +202,9 @@ const resolveEmployeeContext = async (userId) => {
     email: row.email,
     role: row.role,
     employeeCode: row.employee_code || `USR-${String(row.id).slice(0, 8).toUpperCase()}`,
+    attendanceCode: row.role === 'team_lead'
+      ? `TEAMLEAD-${String(row.id).replaceAll('-', '').slice(0, 12).toUpperCase()}`
+      : row.employee_code || `USR-${String(row.id).slice(0, 8).toUpperCase()}`,
     department: row.department || 'Operations',
     teamId: row.team_id || '',
     teamName: row.team_name || '',
@@ -232,12 +242,12 @@ const mapAttendanceRow = (row) => {
     gps:
       row.gps_lat != null && row.gps_lng != null
         ? {
-            lat: row.gps_lat,
-            lng: row.gps_lng,
-            accuracy: row.gps_accuracy,
-            distanceMeters: row.distance_meters,
-            geofenceVerified: row.geofence_verified,
-          }
+          lat: row.gps_lat,
+          lng: row.gps_lng,
+          accuracy: row.gps_accuracy,
+          distanceMeters: row.distance_meters,
+          geofenceVerified: row.geofence_verified,
+        }
         : null,
     gpsZone,
     networkVerified: row.network_verified,
@@ -286,10 +296,11 @@ export const getMyAttendance = async (req, res) => {
     const serverDate = getServerDateStr();
     const recordsRes = await pool.query(
       `SELECT * FROM attendance_records
-       WHERE employee_code = $1
+       WHERE (user_id = $1 AND account_role = $2)
+          OR (user_id = $1 AND employee_code = $3)
        ORDER BY attendance_date DESC
        LIMIT 90`,
-      [ctx.employeeCode],
+      [ctx.userId, ctx.role, ctx.employeeCode],
     );
 
     const leavesRes = await pool.query(
@@ -300,13 +311,16 @@ export const getMyAttendance = async (req, res) => {
       [ctx.employeeCode],
     );
 
-    const records = recordsRes.rows.map(mapAttendanceRow);
+    const records = recordsRes.rows.map((row) => ({
+      ...mapAttendanceRow(row),
+      ...(ctx.role === 'team_lead' ? { employeeId: ctx.attendanceCode } : {}),
+    }));
     const todayRecord = records.find((r) => r.date === serverDate) || null;
 
     return res.json({
       success: true,
       serverDate,
-      employeeId: ctx.employeeCode,
+      employeeId: ctx.attendanceCode,
       todayRecord,
       records,
       leaveRequests: leavesRes.rows.map(mapLeaveRow),
@@ -334,8 +348,8 @@ export const checkIn = async (req, res) => {
 
     const existingRes = await pool.query(
       `SELECT id, check_in_at FROM attendance_records
-       WHERE employee_code = $1 AND attendance_date = $2 LIMIT 1`,
-      [ctx.employeeCode, serverDate],
+       WHERE user_id = $1 AND account_role = $2 AND attendance_date = $3 LIMIT 1`,
+      [ctx.userId, ctx.role, serverDate],
     );
     if (existingRes.rows[0]?.check_in_at) {
       return res.status(409).json({
@@ -355,7 +369,7 @@ export const checkIn = async (req, res) => {
     }
 
     const selfie = await saveTemporarySelfie({
-      employeeCode: ctx.employeeCode,
+      employeeCode: ctx.attendanceCode,
       userId: ctx.userId,
       attendanceDate: serverDate,
       dataUrl: selfieDataUrl,
@@ -372,21 +386,22 @@ export const checkIn = async (req, res) => {
 
     const insertRes = await pool.query(
       `INSERT INTO attendance_records (
-        id, employee_code, user_id, attendance_date, work_mode, status,
+        id, employee_code, user_id, account_role, attendance_date, work_mode, status,
         check_in_at, check_in_time, gps_lat, gps_lng, gps_accuracy, distance_meters,
         geofence_verified, network_verified, network_ip, network_note,
         selfie_id, selfie_expires_at, report_submitted, notes
       ) VALUES (
-        $1, $2, $3, $4, $5, $6,
-        $7, $8, $9, $10, $11, $12,
-        $13, $14, $15, $16,
-        $17, $18, $19, $20
+        $1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10, $11, $12, $13,
+        $14, $15, $16, $17,
+        $18, $19, $20, $21
       )
       RETURNING *`,
       [
         crypto.randomUUID(),
-        ctx.employeeCode,
+        ctx.attendanceCode,
         ctx.userId,
+        ctx.role,
         serverDate,
         workMode,
         status,
@@ -408,17 +423,17 @@ export const checkIn = async (req, res) => {
     );
 
     await awardPerformancePoints({
-      employeeCode: ctx.employeeCode,
+      employeeCode: ctx.attendanceCode,
       userId: ctx.userId,
       category: 'attendance',
       eventKey: `attendance:${ctx.employeeCode}:${serverDate}`,
       description: `Marked attendance (${status}) on ${serverDate}`,
-    }).catch(() => {});
+    }).catch(() => { });
 
     recordActivity(req, {
       module: 'Attendance',
       action: 'check_in',
-      entityId: ctx.employeeCode,
+      entityId: ctx.attendanceCode,
       description: `Checked in (${status}) at ${serverTime}.`,
     });
 
@@ -475,8 +490,8 @@ export const checkOut = async (req, res) => {
 
     const existingRes = await pool.query(
       `SELECT * FROM attendance_records
-       WHERE employee_code = $1 AND attendance_date = $2 LIMIT 1`,
-      [ctx.employeeCode, serverDate],
+       WHERE user_id = $1 AND account_role = $2 AND attendance_date = $3 LIMIT 1`,
+      [ctx.userId, ctx.role, serverDate],
     );
     const record = existingRes.rows[0];
 
@@ -513,15 +528,21 @@ export const checkOut = async (req, res) => {
            check_out_time = $2,
            report_submitted = TRUE,
            updated_at = NOW()
-       WHERE id = $3
+       WHERE id = $3 AND check_out_at IS NULL
        RETURNING *`,
       [now, serverTime, record.id],
     );
+    if (!updatedRes.rowCount) {
+      return res.status(409).json({
+        success: false,
+        message: 'Duplicate check-out prevented: you have already checked out today.',
+      });
+    }
 
     recordActivity(req, {
       module: 'Attendance',
       action: 'check_out',
-      entityId: ctx.employeeCode,
+      entityId: ctx.attendanceCode,
       description: `Checked out at ${serverTime}.`,
     });
 
@@ -658,7 +679,7 @@ export const listAuthorizedAttendance = async (req, res) => {
     } else if (role === 'team_lead') {
       params.push(req.user.id);
       conditions.push(`(e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $${params.length} LIMIT 1)
-        OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t.team_lead_id = $${params.length}))`);
+        OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $${params.length}))`);
     }
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -675,7 +696,7 @@ export const listAuthorizedAttendance = async (req, res) => {
     const leavesRes = await pool.query(
       `SELECT l.* FROM leave_wfh_requests l
        LEFT JOIN employees e ON e.employee_code = l.employee_code
-       ${role === 'team_lead' ? 'WHERE e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $1 LIMIT 1) OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t.team_lead_id = $1)' : ''}
+       ${role === 'team_lead' ? 'WHERE e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $1 LIMIT 1) OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $1)' : ''}
        ORDER BY l.created_at DESC
        LIMIT 1000`,
       role === 'team_lead' ? [req.user.id] : [],
@@ -704,7 +725,10 @@ export const createLeaveRequest = async (req, res) => {
     const ctx = await resolveEmployeeContext(req.user.id);
     if (!ctx) return res.status(404).json({ success: false, message: 'User not found.' });
 
-    const type = ['Leave', 'WFH', 'Half-Day'].includes(req.body?.type) ? req.body.type : 'Leave';
+    const type = req.body?.requestType || req.body?.type || 'Leave';
+    if (!['Leave', 'WFH', 'Half-Day'].includes(type)) {
+      return res.status(400).json({ success: false, message: 'Request type must be Leave, WFH, or Half-Day.' });
+    }
     const startDate = String(req.body?.startDate || '').trim();
     const endDate = String(req.body?.endDate || startDate).trim();
     const reason = String(req.body?.reason || '').trim();
@@ -728,7 +752,7 @@ export const createLeaveRequest = async (req, res) => {
       });
     }
     if (!reason || reason.length > 2000 ||
-        Math.ceil((Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86400000) > 365) {
+      Math.ceil((Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86400000) > 365) {
       return res.status(400).json({
         success: false,
         message: 'A valid reason (max 2000 characters) and date range (<= 365 days) are required.',
@@ -829,7 +853,7 @@ export const updateLeaveRequestStatus = async (req, res) => {
         const scopeRes = await client.query(
           `SELECT 1 FROM employees e WHERE e.employee_code = $1 AND (
             e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $2 LIMIT 1)
-            OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t.team_lead_id = $2)) LIMIT 1`,
+            OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $2)) LIMIT 1`,
           [existing.employee_code, req.user.id]);
         if (!scopeRes.rowCount || existing.user_id === req.user.id) {
           await client.query('ROLLBACK');
@@ -837,14 +861,14 @@ export const updateLeaveRequestStatus = async (req, res) => {
         }
       }
       result = await client.query(
-      `UPDATE leave_wfh_requests
+        `UPDATE leave_wfh_requests
        SET status = $1,
            review_note = $2,
            reviewed_by = $3,
            updated_at = NOW()
        WHERE request_code = $4 OR id::text = $4
        RETURNING *`,
-      [status, reviewNote, req.user.fullName || req.user.username || 'Reviewer', lookup]);
+        [status, reviewNote, req.user.fullName || req.user.username || 'Reviewer', lookup]);
       if (status === 'Approved') {
         const dates = enumerateDateRange(toDateOnly(existing.start_date), toDateOnly(existing.end_date));
         for (const date of dates) {
@@ -856,13 +880,13 @@ export const updateLeaveRequestStatus = async (req, res) => {
              WHERE attendance_records.check_in_at IS NULL
                AND attendance_records.status NOT IN ('Present', 'Late', 'Half-Day', 'Absent')`,
             [crypto.randomUUID(), existing.employee_code, existing.user_id, date, existing.request_type,
-              `Approved ${existing.request_type} request ${existing.request_code}.`],
+            `Approved ${existing.request_type} request ${existing.request_code}.`],
           );
         }
       }
       await client.query('COMMIT');
     } catch (error) {
-      await client.query('ROLLBACK').catch(() => {});
+      await client.query('ROLLBACK').catch(() => { });
       throw error;
     } finally {
       client.release();
@@ -910,7 +934,9 @@ export const exportAttendanceReport = async (req, res) => {
     if (employeeId && employeeId !== 'all') add('a.employee_code = ?', employeeId);
     if (req.user.role === 'team_lead') {
       params.push(req.user.id);
-      filters.push(`(e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $${params.length} LIMIT 1) OR e.team_id IN (SELECT id::text FROM teams WHERE team_lead_id = $${params.length}))`);
+      filters.push(`(e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $${params.length} LIMIT 1)
+        OR e.team_id IN (SELECT id::text FROM teams WHERE "teamLeadId" = $${params.length})
+        OR e.team_id = (SELECT team_id FROM employees WHERE user_id = $${params.length} LIMIT 1))`);
     } else if (req.user.role === 'admin') filters.push(`COALESCE(e.role, 'Employee') <> 'Super Admin'`);
     const result = await pool.query(
       `SELECT a.*, e.full_name, e.department, e.team_name FROM attendance_records a
@@ -919,27 +945,55 @@ export const exportAttendanceReport = async (req, res) => {
     const rows = result.rows.map((r) => ({
       Employee: r.full_name || r.employee_code, Code: r.employee_code, Department: r.department || '',
       Team: r.team_name || '', Date: toDateOnly(r.attendance_date), Status: r.status,
-      'Check-in': r.check_in_time || '', 'Check-out': r.check_out_time || '',
+      'Work Mode': r.work_mode || '', 'Check-in': r.check_in_time || '', 'Check-out': r.check_out_time || '',
       'Working Hours': r.check_in_at && r.check_out_at ? ((new Date(r.check_out_at) - new Date(r.check_in_at)) / 3600000).toFixed(2) : '',
+      'Daily Report': r.report_submitted ? 'Submitted' : 'Pending',
+      'Geofence Verified': r.geofence_verified ? 'Yes' : 'No',
+      'Network Verified': r.network_verified ? 'Yes' : 'No',
     }));
     const filename = `attendance-${startDate}-to-${endDate}.${format}`;
     if (format === 'xlsx') {
       const workbook = new ExcelJS.Workbook();
       const sheet = workbook.addWorksheet('Attendance');
-      sheet.columns = Object.keys(rows[0] || { Employee: '', Code: '', Department: '', Team: '', Date: '', Status: '', 'Check-in': '', 'Check-out': '', 'Working Hours': '' }).map((header) => ({ header, key: header, width: Math.max(14, header.length + 3) }));
+      sheet.columns = Object.keys(rows[0] || { Employee: '', Code: '', Department: '', Team: '', Date: '', Status: '', 'Work Mode': '', 'Check-in': '', 'Check-out': '', 'Working Hours': '', 'Daily Report': '', 'Geofence Verified': '', 'Network Verified': '' }).map((header) => ({ header, key: header, width: Math.max(14, header.length + 3) }));
       rows.forEach((row) => sheet.addRow(row));
+      sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF292929' } };
+      sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: sheet.columnCount } };
+      sheet.views = [{ state: 'frozen', ySplit: 1 }];
+      const workbookBuffer = await workbook.xlsx.writeBuffer();
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      await workbook.xlsx.write(res);
-      return res.end();
+      return res.end(Buffer.from(workbookBuffer));
     }
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    const doc = new PDFDocument({ margin: 36, size: 'A4', layout: 'landscape' });
+    const doc = new PDFDocument({ margin: 30, size: 'A4', layout: 'landscape' });
     doc.pipe(res);
     doc.fontSize(16).text('Attendance Report', { align: 'center' }).moveDown(0.5);
     doc.fontSize(9).text(`Period: ${startDate} to ${endDate} | Records: ${rows.length}`).moveDown();
-    rows.forEach((row) => doc.fontSize(8).text(`${row.Date}  ${row.Employee} (${row.Code})  ${row.Department} / ${row.Team}  ${row.Status}  ${row['Check-in']} - ${row['Check-out']}  ${row['Working Hours']}h`));
+    const pdfHeaders = ['Date', 'Employee / ID', 'Team / Dept', 'Status / Mode', 'In', 'Out', 'Hours', 'Report'];
+    const pdfWidths = [58, 120, 145, 90, 45, 45, 45, 65];
+    const drawPdfHeader = () => {
+      const y = doc.y;
+      doc.rect(doc.page.margins.left, y - 2, pdfWidths.reduce((a, b) => a + b, 0), 18).fill('#292929');
+      doc.fillColor('#ffffff').fontSize(8);
+      let x = doc.page.margins.left;
+      pdfHeaders.forEach((header, index) => { doc.text(header, x + 3, y + 3, { width: pdfWidths[index] - 6, lineBreak: false }); x += pdfWidths[index]; });
+      doc.y = y + 22;
+      doc.fillColor('#292929');
+    };
+    drawPdfHeader();
+    rows.forEach((row) => {
+      if (doc.y > doc.page.height - doc.page.margins.bottom - 28) { doc.addPage(); drawPdfHeader(); }
+      const values = [row.Date, `${row.Employee} (${row.Code})`, `${row.Team} / ${row.Department}`, `${row.Status} / ${row['Work Mode']}`, row['Check-in'], row['Check-out'], row['Working Hours'], row['Daily Report']];
+      let x = doc.page.margins.left;
+      const y = doc.y;
+      values.forEach((value, index) => { doc.fontSize(7).text(value || '—', x + 3, y, { width: pdfWidths[index] - 6, height: 20, ellipsis: true }); x += pdfWidths[index]; });
+      doc.y = y + 22;
+      doc.moveTo(doc.page.margins.left, doc.y).lineTo(doc.page.margins.left + pdfWidths.reduce((a, b) => a + b, 0), doc.y).strokeColor('#e4e1e0').stroke();
+      doc.y += 3;
+    });
     doc.end();
   } catch (error) {
     console.error('Export attendance error:', error);
@@ -1058,7 +1112,7 @@ export const correctAttendanceRecord = async (req, res) => {
       );
       await db.query('COMMIT');
     } catch (err) {
-      await db.query('ROLLBACK').catch(() => {});
+      await db.query('ROLLBACK').catch(() => { });
       throw err;
     } finally {
       db.release();

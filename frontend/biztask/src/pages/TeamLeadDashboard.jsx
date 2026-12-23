@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import EmployeeCheckInModal from '../components/attendance/EmployeeCheckInModal';
 import AttendanceDistributionCard from '../components/dashboard/AttendanceDistributionCard';
 import DashboardPanel from '../components/dashboard/DashboardPanel';
 import KpiCard from '../components/dashboard/KpiCard';
@@ -7,15 +8,17 @@ import StatusBadge from '../components/dashboard/StatusBadge';
 import {
   IconArrowRight,
   IconCheckCircle,
+  IconAttendance,
   IconEmployees,
   IconMeetings,
-  IconPlus,
   IconReviews,
   IconTasks,
 } from '../components/icons/NavIcons';
+import { checkInAttendance, checkOutAttendance, fetchMyAttendance } from '../services/attendanceService';
 import {
   ATTENDANCE_REFERENCE_TODAY,
   computeDailyAttendanceSummary,
+  formatTime12hSimple,
 } from '../data/attendanceData';
 import {
   formatMeetingDateShort,
@@ -91,16 +94,130 @@ export default function TeamLeadDashboard({
   tasks = [],
   meetings = [],
   attendanceRecords = {},
+  authToken = '',
+  serverToday = null,
+  onAttendanceRecordsChange,
   searchQuery = '',
   onClearSearch,
   onNavigate,
 }) {
   const [taskPeriod, setTaskPeriod] = useState('30d');
+  const [isCheckInOpen, setIsCheckInOpen] = useState(false);
+  const [attendanceNotice, setAttendanceNotice] = useState('');
+  const [ownAttendance, setOwnAttendance] = useState(null);
+  const [attendanceDate, setAttendanceDate] = useState(serverToday);
+  const [attendanceLoaded, setAttendanceLoaded] = useState(false);
+  const [attendanceLoadFailed, setAttendanceLoadFailed] = useState(false);
 
   const leadEmployeeId = user?.linkedEmployeeId || 'EMP-1011';
   const userTeamId = user?.teamId;
   const leadName = user?.name || 'Riya Kulkarni';
   const firstName = leadName.split(' ')[0] || 'Team Lead';
+  const linkedLeadEmployee = useMemo(() => employees.find((employee) => employee.id === leadEmployeeId) || {
+    id: leadEmployeeId,
+    fullName: leadName,
+    department: user?.department || 'Creative & Content',
+    teamId: user?.teamId,
+    teamName: user?.teamName,
+  }, [employees, leadEmployeeId, leadName, user]);
+  const attendanceSubjectId = `TEAMLEAD-${String(user?.id || '').replaceAll('-', '').slice(0, 12).toUpperCase()}`;
+  const leadEmployee = useMemo(() => ({ ...linkedLeadEmployee, id: attendanceSubjectId || linkedLeadEmployee.id }), [linkedLeadEmployee, attendanceSubjectId]);
+  const todayAttendance = ownAttendance || {
+    employeeId: attendanceSubjectId,
+    date: attendanceDate || serverToday || ATTENDANCE_REFERENCE_TODAY,
+    status: 'Not Checked In',
+    checkIn: '',
+    checkOut: '',
+    reportStatus: 'Pending',
+  };
+
+  useEffect(() => {
+    if (!authToken) {
+      setAttendanceLoadFailed(true);
+      return undefined;
+    }
+    let cancelled = false;
+    const refreshOwnAttendance = () => {
+      setAttendanceLoaded(false);
+      setAttendanceLoadFailed(false);
+      fetchMyAttendance(authToken).then((res) => {
+        if (cancelled) return;
+        const record = res.todayRecord?.date === res.serverDate ? res.todayRecord : null;
+        setAttendanceDate(res.serverDate || null);
+        setOwnAttendance(record);
+        setAttendanceLoaded(true);
+        if (record) {
+          onAttendanceRecordsChange?.((prev) => ({ ...prev, [`${record.employeeId}_${record.date}`]: { ...record, key: `${record.employeeId}_${record.date}` } }));
+        }
+      }).catch((error) => {
+        if (!cancelled) {
+          setAttendanceNotice(error.message || 'Unable to load today’s attendance.');
+          setAttendanceLoadFailed(true);
+        }
+      });
+    };
+    refreshOwnAttendance();
+    window.addEventListener('focus', refreshOwnAttendance);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', refreshOwnAttendance);
+    };
+  }, [authToken, onAttendanceRecordsChange]);
+  const isCheckedIn = Boolean(todayAttendance.checkIn);
+  const isCheckedOut = Boolean(todayAttendance.checkOut);
+  const isReportSubmitted = todayAttendance.reportStatus === 'Submitted';
+
+  const handleCheckIn = async (payload) => {
+    if (!authToken) {
+      throw new Error('Sign in to record attendance.');
+    }
+    try {
+      const res = await checkInAttendance(authToken, {
+        workMode: payload.workMode,
+        lat: payload.lat,
+        lng: payload.lng,
+        accuracy: payload.accuracyMeters,
+        selfieDataUrl: payload.selfieDataUrl,
+      });
+      const rec = res.record;
+      onAttendanceRecordsChange?.((prev) => ({
+        ...prev,
+        [`${rec.employeeId}_${rec.date}`]: { ...rec, key: `${rec.employeeId}_${rec.date}`, photoStatus: rec.photoVerified ? 'available' : 'none', reportStatus: rec.reportStatus || 'Pending' },
+      }));
+      setOwnAttendance(rec);
+      setAttendanceDate(rec.date);
+      setIsCheckInOpen(false);
+      setAttendanceNotice(res.message || 'Checked in successfully.');
+    } catch (error) {
+      setAttendanceNotice(error.message || 'Check-in failed.');
+      throw error;
+    }
+  };
+
+  const handleCheckOut = async () => {
+    if (!isCheckedIn || isCheckedOut) return;
+    if (!isReportSubmitted) {
+      onNavigate('daily-reports', { checkoutPrompt: true });
+      return;
+    }
+    try {
+      const res = await checkOutAttendance(authToken);
+      const rec = res.record;
+      onAttendanceRecordsChange?.((prev) => ({
+        ...prev,
+        [`${rec.employeeId}_${rec.date}`]: { ...(prev[`${rec.employeeId}_${rec.date}`] || {}), ...rec, key: `${rec.employeeId}_${rec.date}` },
+      }));
+      setOwnAttendance(rec);
+      setAttendanceDate(rec.date);
+      setAttendanceNotice(res.message || 'Checked out successfully.');
+    } catch (error) {
+      if (error.code === 'DAILY_REPORT_REQUIRED') {
+        onNavigate('daily-reports', { checkoutPrompt: true });
+        return;
+      }
+      setAttendanceNotice(error.message || 'Check-out failed.');
+    }
+  };
 
   // Authorized teams led by this Team Lead (or fallback to primary team)
   const ledTeams = useMemo(() => {
@@ -314,7 +431,7 @@ export default function TeamLeadDashboard({
 
   return (
     <div className="flex flex-col gap-[16px]">
-      {/* 1. Personalized Team Lead Greeting & Assign Task Action */}
+      {/* 1. Personalized Team Lead Greeting & Attendance Action */}
       <section
         aria-label="Team Lead dashboard greeting and primary action"
         className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
@@ -333,17 +450,29 @@ export default function TeamLeadDashboard({
           <p className="mt-1 text-[12px] font-normal text-[#666662]">
             {getFormattedTodayDate()} · {leadName} · {user?.department || 'Creative & Content'}
           </p>
+          <p className="mt-1 text-[11px] text-[#666662]" aria-live="polite">
+            {!attendanceLoaded
+              ? 'Attendance: loading today’s status…'
+              : todayAttendance.checkIn
+              ? todayAttendance.checkOut
+                ? `Attendance: Checked Out · ${formatTime12hSimple(todayAttendance.checkOut)} (checked in ${formatTime12hSimple(todayAttendance.checkIn)})`
+                : `Attendance: Checked In · ${formatTime12hSimple(todayAttendance.checkIn)}`
+              : attendanceLoadFailed ? 'Attendance: status unavailable' : 'Attendance: not checked in yet'}
+          </p>
         </div>
 
-        <button
+        {!attendanceLoaded ? attendanceLoadFailed ? <button type="button" onClick={() => window.dispatchEvent(new Event('focus'))} className="inline-flex h-[38px] shrink-0 items-center justify-center rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer self-start sm:self-center">Retry Attendance Load</button> : <button type="button" disabled className="inline-flex h-[38px] shrink-0 items-center justify-center rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#666662] cursor-wait self-start sm:self-center">Loading Attendance…</button> : !isCheckedIn ? <button
           type="button"
-          onClick={() => onNavigate('tasks')}
+          onClick={() => setIsCheckInOpen(true)}
           className="inline-flex h-[38px] shrink-0 items-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer self-start sm:self-center"
         >
-          <IconPlus className="w-[15px] h-[15px] text-[#F5D66F]" />
-          <span>Assign Task</span>
-        </button>
+          <IconAttendance className="w-[15px] h-[15px] text-[#F5D66F]" />
+          <span>Check In</span>
+        </button> : !isCheckedOut ? <button type="button" onClick={handleCheckOut} className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-center"><IconAttendance className="w-[15px] h-[15px] text-[#F5D66F]" /><span>Check Out</span></button> : <span className="inline-flex h-[38px] items-center gap-2 rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929]"><IconCheckCircle className="w-[15px] h-[15px] text-[#1F4A2E]" />Checked Out ({formatTime12hSimple(todayAttendance.checkOut)})</span>}
       </section>
+
+      {attendanceNotice && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#D7CCB1] bg-[#E7DDC5]/65 px-4 py-2.5 text-[12px] text-[#292929]"><span>{attendanceNotice}</span><button type="button" onClick={() => setAttendanceNotice('')} className="text-[11px] font-semibold underline cursor-pointer">Dismiss</button></div>}
+      <EmployeeCheckInModal isOpen={isCheckInOpen} employee={leadEmployee} dateLabel={formatShortDate(attendanceDate || serverToday || ATTENDANCE_REFERENCE_TODAY)} onClose={() => setIsCheckInOpen(false)} onSubmitCheckIn={handleCheckIn} />
 
       {normalizedQuery !== '' && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#E4E1E0] bg-white px-4 py-2.5">

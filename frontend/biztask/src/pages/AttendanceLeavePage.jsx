@@ -318,8 +318,10 @@ export default function AttendanceLeavePage({
     try {
       await exportAttendanceReport(authToken, spec);
       setFeedback(`${spec.format.toUpperCase()} attendance report downloaded.`);
+      return true;
     } catch (error) {
       setFeedback(error.message || 'Unable to export attendance report.');
+      throw error;
     }
   };
 

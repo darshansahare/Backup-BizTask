@@ -30,6 +30,7 @@ import {
 } from '../data/reviewsReportsData';
 import { isTaskOverdue } from '../data/taskManagementData';
 import { resolveTeamLeadScope } from '../data/teamManagementData';
+import { exportTeamAnalyticsReport } from '../services/performanceService';
 
 const PERIOD_OPTIONS = [
   { id: 'week', label: 'Week' },
@@ -110,6 +111,7 @@ export default function TeamAnalyticsPage({
   clients = [],
   attendanceRecords = {},
   clientMetrics = [],
+  authToken = '',
   onOpenTeamTask,
   onAssignTaskToEmployee,
   onLogActivity,
@@ -118,6 +120,7 @@ export default function TeamAnalyticsPage({
   const [activeGraphView, setActiveGraphView] = useState('task-trends');
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
   const [exportNotice, setExportNotice] = useState(null);
+  const [exportingFormat, setExportingFormat] = useState('');
 
   const scope = useMemo(
     () =>
@@ -271,18 +274,26 @@ export default function TeamAnalyticsPage({
     setSelectedPeriod((prev) => (prev === periodId ? null : periodId));
   };
 
-  const handlePrepareExport = (format, cadence) => {
-    onLogActivity?.({
-      module: 'Growth Analytics',
-      moduleRouteId: 'growth-analytics',
-      activityType: 'Export',
-      actionDescription: `Prepared ${cadence} ${format} team analytics export (${scope.primaryTeam?.name || 'Brand Studio'}).`,
-      relatedEntityId: scope.primaryTeam?.id || 'team-1',
-      outcome: 'Success',
-    });
-    setExportNotice(
-      `Prepared ${cadence} ${format} report for ${scope.primaryTeam?.name || 'Team'}. Backend ${format === 'Excel' ? 'ExcelJS' : 'PDFKit'} endpoint required for file download.`,
-    );
+  const handlePrepareExport = async (format) => {
+    if (!authToken) {
+      setExportNotice('Sign in to download the team analytics report.');
+      return;
+    }
+    setExportingFormat(format);
+    setExportNotice(null);
+    try {
+      await exportTeamAnalyticsReport(authToken, format === 'Excel' ? 'xlsx' : 'pdf');
+      onLogActivity?.({
+        module: 'Growth Analytics', moduleRouteId: 'growth-analytics', activityType: 'Export',
+        actionDescription: `Downloaded ${format} team analytics export (${scope.primaryTeam?.name || 'Team'}).`,
+        relatedEntityId: scope.primaryTeam?.id, outcome: 'Success',
+      });
+      setExportNotice(`${format} team analytics report downloaded.`);
+    } catch (error) {
+      setExportNotice(error.message || 'Unable to download the team analytics report.');
+    } finally {
+      setExportingFormat('');
+    }
   };
 
   return (
@@ -311,19 +322,21 @@ export default function TeamAnalyticsPage({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => handlePrepareExport('Excel', selectedPeriod === 'year' ? 'Monthly' : 'Weekly')}
+            onClick={() => handlePrepareExport('Excel')}
+            disabled={Boolean(exportingFormat)}
             className="inline-flex h-[36px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             <IconUpload className="w-[14px] h-[14px]" />
-            <span>Export Excel</span>
+            <span>{exportingFormat === 'Excel' ? 'Exporting…' : 'Export Excel'}</span>
           </button>
           <button
             type="button"
-            onClick={() => handlePrepareExport('PDF', selectedPeriod === 'year' ? 'Monthly' : 'Weekly')}
+            onClick={() => handlePrepareExport('PDF')}
+            disabled={Boolean(exportingFormat)}
             className="inline-flex h-[36px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-3.5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             <IconUpload className="w-[14px] h-[14px] text-[#F5D66F]" />
-            <span>Export PDF</span>
+            <span>{exportingFormat === 'PDF' ? 'Exporting…' : 'Export PDF'}</span>
           </button>
         </div>
       </section>
