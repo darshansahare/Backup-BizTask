@@ -175,8 +175,8 @@ export const submitDailyReport = async (req, res) => {
     await pool.query(
       `UPDATE attendance_records
        SET report_submitted = TRUE, updated_at = NOW()
-      WHERE employee_code = $1 AND attendance_date = $2`,
-      [ctx.employeeCode, report.reportDate],
+      WHERE (employee_code = $1 OR user_id = $2) AND attendance_date = $3`,
+      [ctx.employeeCode, ctx.userId, report.reportDate],
     ).catch(() => {});
 
     await awardPerformancePoints({
