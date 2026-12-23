@@ -139,7 +139,11 @@ const findEmployeeUserIds = async (references) => {
   const values = [...new Set((references || []).filter(Boolean).map((value) => String(value).trim()))];
   if (!values.length) return [];
   const result = await pool.query(`SELECT id AS user_id FROM users WHERE id::text=ANY($1::text[])
-    UNION SELECT user_id FROM employees WHERE user_id IS NOT NULL AND (employee_code=ANY($1::text[]) OR full_name=ANY($1::text[]))`, [values]);
+    UNION SELECT user_id FROM employees WHERE user_id IS NOT NULL AND (employee_code=ANY($1::text[]) OR full_name=ANY($1::text[]))
+    UNION SELECT u.id FROM users u JOIN client_management_records record
+      ON LOWER(u.email)=LOWER(record.payload->>'email')
+      WHERE u.role='client' AND u."accountStatus"='Active'
+        AND ('client:' || record.id)=ANY($1::text[]) AND record.record_type='client' AND record.deleted=FALSE`, [values]);
   return result.rows.map((row) => row.user_id);
 };
 

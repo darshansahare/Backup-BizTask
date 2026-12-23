@@ -111,14 +111,11 @@ export const reviewLeaveRequest = async (token, requestId, payload) => {
 };
 
 export const exportAttendanceReport = async (token, spec) => {
-  const params = new URLSearchParams({
-    startDate: spec.startDate,
-    endDate: spec.endDate,
-    department: spec.department,
-    teamId: spec.teamId,
-    employeeId: spec.employeeId,
-    format: spec.format,
-  });
+  const params = new URLSearchParams();
+  for (const key of ['startDate', 'endDate', 'department', 'teamId', 'employeeId', 'format']) {
+    const value = spec[key];
+    if (value != null && value !== '') params.set(key, String(value));
+  }
   const response = await fetch(`${API_BASE_URL}/attendance/export?${params}`, {
     headers: headers(token),
   });
@@ -127,6 +124,7 @@ export const exportAttendanceReport = async (token, spec) => {
     throw new Error(data.message || 'Failed to export attendance report.');
   }
   const blob = await response.blob();
+  if (!blob.size) throw new Error('The server returned an empty attendance report.');
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -134,5 +132,5 @@ export const exportAttendanceReport = async (token, spec) => {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };

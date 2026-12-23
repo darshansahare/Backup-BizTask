@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import KpiCard from '../components/dashboard/KpiCard';
 import {
   IconAttendance,
@@ -27,7 +27,7 @@ import {
 } from '../data/meetingsData';
 import { CLIENT_PROJECTS_MOCK } from '../data/clientManagementData';
 import { resolveTeamLeadScope } from '../data/teamManagementData';
-import { createMeeting as createMeetingRequest, updateMeeting as updateMeetingRequest } from '../services/meetingService';
+import { createMeeting as createMeetingRequest, fetchMeetingParticipants, updateMeeting as updateMeetingRequest } from '../services/meetingService';
 
 function formatTimestampNow() {
   return new Intl.DateTimeFormat('en-US', {
@@ -95,7 +95,7 @@ export default function MeetingsPage({
   }, [isTeamLead, isEmployee, tlScope, employees, empTeamId]);
 
   const visibleClients = useMemo(() => {
-    if (isTeamLead && tlScope) return tlScope.authorizedClients;
+    if (isTeamLead) return clients;
     if (isEmployee) {
       const myClientIds = new Set(
         tasks
@@ -128,7 +128,9 @@ export default function MeetingsPage({
       );
     }
     if (isClient) {
-      return meetings.filter((m) => m.clientId === clientId);
+      return meetings.filter((m) =>
+        m.clientId === clientId || (m.participantIds || []).includes(`client:${clientId}`),
+      );
     }
     return meetings;
   }, [isTeamLead, isEmployee, isClient, tlScope, meetings, empId, empName, empTeamId, clientId]);
@@ -161,6 +163,28 @@ export default function MeetingsPage({
   );
   const [cancellingMeeting, setCancellingMeeting] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [meetingParticipantOptions, setMeetingParticipantOptions] = useState([]);
+  const [participantOptionsError, setParticipantOptionsError] = useState('');
+
+  useEffect(() => {
+    if (!isTeamLead || !authToken) {
+      setMeetingParticipantOptions([]);
+      setParticipantOptionsError('');
+      return undefined;
+    }
+    let cancelled = false;
+    fetchMeetingParticipants(authToken)
+      .then((participants) => {
+        if (!cancelled) {
+          setMeetingParticipantOptions(participants);
+          setParticipantOptionsError('');
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setParticipantOptionsError(error.message || 'Unable to load eligible meeting participants.');
+      });
+    return () => { cancelled = true; };
+  }, [isTeamLead, authToken]);
 
   const onMeetingsChange = (updater) => {
     const next = typeof updater === 'function' ? updater(meetings) : updater;
@@ -174,7 +198,9 @@ export default function MeetingsPage({
         ? updateMeetingRequest(authToken, meeting)
         : createMeetingRequest(authToken, meeting);
       request.then((savedMeeting) => {
-        updateMeetingsState((current) => current.map((item) => item.id === savedMeeting.id ? savedMeeting : item));
+        updateMeetingsState((current) => current.map((item) =>
+          item.id === meeting.id ? savedMeeting : item,
+        ));
       }).catch((error) => {
         setFeedback({ type: 'error', message: error.message });
         updateMeetingsState((current) => previous
@@ -324,14 +350,8 @@ export default function MeetingsPage({
     const nowLabel = formatTimestampNow();
 
     if (formState.mode === 'create') {
-      const nextNum =
-        meetings.reduce((max, item) => {
-          const parsed = Number(String(item.id).replace('MTG-', ''));
-          return Number.isFinite(parsed) ? Math.max(max, parsed) : max;
-        }, 810) + 1;
-
       const newMeeting = {
-        id: `MTG-${nextNum}`,
+        id: `MTG-TEMP-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
         title: payload.title,
         type: payload.type,
         agenda: payload.agenda,
@@ -889,6 +909,8 @@ export default function MeetingsPage({
         initialDate={formState.initialDate}
         meetings={visibleMeetings}
         employees={visibleEmployees}
+        participantOptions={isTeamLead ? meetingParticipantOptions : undefined}
+        participantOptionsError={isTeamLead ? participantOptionsError : ''}
         teams={visibleTeams}
         clients={visibleClients}
         currentUser={currentUser}
@@ -899,7 +921,7 @@ export default function MeetingsPage({
       {/* Meeting Details Drawer */}
       <MeetingDetailsDrawer
         meeting={selectedMeeting}
-        employees={employees}
+        employees={meetingParticipantOptions.length ? meetingParticipantOptions : employees}
         canModify={canModifyMeeting(selectedMeeting)}
         onClose={() => {
           setSelectedMeetingId(null);

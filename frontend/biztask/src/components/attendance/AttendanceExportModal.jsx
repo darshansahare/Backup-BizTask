@@ -33,6 +33,7 @@ function AttendanceExportModalContent({ employees, teams, onClose, onExportDemo 
   const [employeeId, setEmployeeId] = useState('all');
   const [format, setFormat] = useState('xlsx'); // 'xlsx' | 'pdf'
   const [error, setError] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
     const handleEsc = (e) => {
@@ -66,7 +67,7 @@ function AttendanceExportModalContent({ employees, teams, onClose, onExportDemo 
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!startDate || !endDate || endDate < startDate) {
       setError('Select a valid date range where End Date is on or after Start Date.');
@@ -74,17 +75,26 @@ function AttendanceExportModalContent({ employees, teams, onClose, onExportDemo 
     }
 
     const scopeCount = employeeId === 'all' ? filteredEmployees.length : 1;
-    onExportDemo({
-      period,
-      startDate,
-      endDate,
-      department,
-      teamId,
-      employeeId,
-      format,
-      scopeCount,
-    });
-    onClose();
+    setIsExporting(true);
+    setError('');
+    try {
+      const succeeded = await onExportDemo({
+        period,
+        startDate,
+        endDate,
+        department,
+        teamId,
+        employeeId,
+        format,
+        scopeCount,
+      });
+      if (succeeded) onClose();
+      else setError('Unable to download the report. Check the attendance notice and try again.');
+    } catch (submitError) {
+      setError(submitError.message || 'Unable to download the report.');
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -257,6 +267,7 @@ function AttendanceExportModalContent({ employees, teams, onClose, onExportDemo 
                 key={opt.id}
                 type="button"
                 onClick={() => setFormat(opt.id)}
+                disabled={isExporting}
                 aria-pressed={format === opt.id}
                 className={[
                   'rounded-[12px] border p-2.5 text-left transition-colors cursor-pointer',
@@ -282,6 +293,7 @@ function AttendanceExportModalContent({ employees, teams, onClose, onExportDemo 
           <button
             type="button"
             onClick={onClose}
+            disabled={isExporting}
             className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Cancel
@@ -291,7 +303,7 @@ function AttendanceExportModalContent({ employees, teams, onClose, onExportDemo 
             className="inline-flex h-[36px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             <IconUpload className="w-[13px] h-[13px] text-[#F5D66F]" />
-            <span>Prepare {format.toUpperCase()} Report</span>
+            <span>{isExporting ? 'Preparing…' : `Prepare ${format.toUpperCase()} Report`}</span>
           </button>
         </div>
       </form>

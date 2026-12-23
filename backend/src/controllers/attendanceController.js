@@ -210,59 +210,6 @@ const resolveEmployeeContext = async (userId) => {
   };
 };
 
-<<<<<<< HEAD
-const mapAttendanceRow = (row) => ({
-  id: row.id,
-  employeeId: row.employee_code,
-  key: `${row.employee_code}_${toDateOnly(row.attendance_date)}`,
-  accountRole: row.account_role || null,
-  date: toDateOnly(row.attendance_date),
-  workMode: row.work_mode,
-  status: row.status,
-  checkIn: row.check_in_time || null,
-  checkOut: row.check_out_time || null,
-  checkInAt: row.check_in_at ? new Date(row.check_in_at).toISOString() : null,
-  checkOutAt: row.check_out_at ? new Date(row.check_out_at).toISOString() : null,
-  gps:
-    row.gps_lat != null && row.gps_lng != null
-      ? {
-          lat: row.gps_lat,
-          lng: row.gps_lng,
-          accuracy: row.gps_accuracy,
-          distanceMeters: row.distance_meters,
-          geofenceVerified: row.geofence_verified,
-        }
-      : null,
-  networkVerified: row.network_verified,
-  networkNote: row.network_note || '',
-  photoVerified: Boolean(row.selfie_id),
-  selfieId: row.selfie_id || null,
-  selfieExpiresAt: row.selfie_expires_at ? new Date(row.selfie_expires_at).toISOString() : null,
-  reportStatus: row.report_submitted ? 'Submitted' : 'Pending',
-  photoStatus: !row.selfie_id
-    ? 'not_required'
-    : row.selfie_expires_at && new Date(row.selfie_expires_at) <= new Date()
-      ? 'expired'
-      : 'available',
-  photoNote: !row.selfie_id
-    ? 'No check-in photo is available for this record.'
-    : row.selfie_expires_at && new Date(row.selfie_expires_at) <= new Date()
-      ? 'Photo expired under the 24-hour retention policy.'
-      : 'Check-in photo is available under the 24-hour retention policy.',
-  gpsZone: row.work_mode === 'WFH'
-    ? 'Authorized remote work location'
-    : row.geofence_verified
-      ? `Office geofence verified${row.distance_meters == null ? '' : ` (${Math.round(row.distance_meters)}m)`}`
-      : 'Not applicable',
-  confirmedPolicy: ['Present', 'Late', 'Half-Day', 'Absent', 'Leave', 'WFH'].includes(row.status),
-  sourceNote: row.notes || 'Attendance record saved by the backend.',
-  workingHours: row.check_in_at && row.check_out_at
-    ? Math.max(0, Math.round((new Date(row.check_out_at) - new Date(row.check_in_at)) / 36000) / 100)
-    : null,
-  notes: row.notes || '',
-  source: 'backend',
-});
-=======
 const mapAttendanceRow = (row) => {
   const hasSelfie = Boolean(row.selfie_id);
   const expiresMs = row.selfie_expires_at ? new Date(row.selfie_expires_at).getTime() : 0;
@@ -318,7 +265,6 @@ const mapAttendanceRow = (row) => {
     source: 'backend',
   };
 };
->>>>>>> c484cfde99003f521df4621dff0eb6f83245f109
 
 const mapLeaveRow = (row) => ({
   id: row.request_code,
@@ -732,7 +678,7 @@ export const listAuthorizedAttendance = async (req, res) => {
     } else if (role === 'team_lead') {
       params.push(req.user.id);
       conditions.push(`(e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $${params.length} LIMIT 1)
-        OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t.team_lead_id = $${params.length}))`);
+        OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $${params.length}))`);
     }
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -749,7 +695,7 @@ export const listAuthorizedAttendance = async (req, res) => {
     const leavesRes = await pool.query(
       `SELECT l.* FROM leave_wfh_requests l
        LEFT JOIN employees e ON e.employee_code = l.employee_code
-       ${role === 'team_lead' ? 'WHERE e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $1 LIMIT 1) OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t.team_lead_id = $1)' : ''}
+       ${role === 'team_lead' ? 'WHERE e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $1 LIMIT 1) OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $1)' : ''}
        ORDER BY l.created_at DESC
        LIMIT 1000`,
       role === 'team_lead' ? [req.user.id] : [],
@@ -889,7 +835,7 @@ export const updateLeaveRequestStatus = async (req, res) => {
         const scopeRes = await client.query(
           `SELECT 1 FROM employees e WHERE e.employee_code = $1 AND (
             e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $2 LIMIT 1)
-            OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t.team_lead_id = $2)) LIMIT 1`,
+            OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $2)) LIMIT 1`,
           [existing.employee_code, req.user.id]);
         if (!scopeRes.rowCount || existing.user_id === req.user.id) {
           await client.query('ROLLBACK');
@@ -977,7 +923,9 @@ export const exportAttendanceReport = async (req, res) => {
     if (employeeId && employeeId !== 'all') add('a.employee_code = ?', employeeId);
     if (req.user.role === 'team_lead') {
       params.push(req.user.id);
-      filters.push(`(e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $${params.length} LIMIT 1) OR e.team_id IN (SELECT id::text FROM teams WHERE team_lead_id = $${params.length}))`);
+      filters.push(`(e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $${params.length} LIMIT 1)
+        OR e.team_id IN (SELECT id::text FROM teams WHERE "teamLeadId" = $${params.length})
+        OR e.team_id = (SELECT team_id FROM employees WHERE user_id = $${params.length} LIMIT 1))`);
     } else if (req.user.role === 'admin') filters.push(`COALESCE(e.role, 'Employee') <> 'Super Admin'`);
     const result = await pool.query(
       `SELECT a.*, e.full_name, e.department, e.team_name FROM attendance_records a
@@ -986,27 +934,55 @@ export const exportAttendanceReport = async (req, res) => {
     const rows = result.rows.map((r) => ({
       Employee: r.full_name || r.employee_code, Code: r.employee_code, Department: r.department || '',
       Team: r.team_name || '', Date: toDateOnly(r.attendance_date), Status: r.status,
-      'Check-in': r.check_in_time || '', 'Check-out': r.check_out_time || '',
+      'Work Mode': r.work_mode || '', 'Check-in': r.check_in_time || '', 'Check-out': r.check_out_time || '',
       'Working Hours': r.check_in_at && r.check_out_at ? ((new Date(r.check_out_at) - new Date(r.check_in_at)) / 3600000).toFixed(2) : '',
+      'Daily Report': r.report_submitted ? 'Submitted' : 'Pending',
+      'Geofence Verified': r.geofence_verified ? 'Yes' : 'No',
+      'Network Verified': r.network_verified ? 'Yes' : 'No',
     }));
     const filename = `attendance-${startDate}-to-${endDate}.${format}`;
     if (format === 'xlsx') {
       const workbook = new ExcelJS.Workbook();
       const sheet = workbook.addWorksheet('Attendance');
-      sheet.columns = Object.keys(rows[0] || { Employee: '', Code: '', Department: '', Team: '', Date: '', Status: '', 'Check-in': '', 'Check-out': '', 'Working Hours': '' }).map((header) => ({ header, key: header, width: Math.max(14, header.length + 3) }));
+      sheet.columns = Object.keys(rows[0] || { Employee: '', Code: '', Department: '', Team: '', Date: '', Status: '', 'Work Mode': '', 'Check-in': '', 'Check-out': '', 'Working Hours': '', 'Daily Report': '', 'Geofence Verified': '', 'Network Verified': '' }).map((header) => ({ header, key: header, width: Math.max(14, header.length + 3) }));
       rows.forEach((row) => sheet.addRow(row));
+      sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF292929' } };
+      sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: sheet.columnCount } };
+      sheet.views = [{ state: 'frozen', ySplit: 1 }];
+      const workbookBuffer = await workbook.xlsx.writeBuffer();
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      await workbook.xlsx.write(res);
-      return res.end();
+      return res.end(Buffer.from(workbookBuffer));
     }
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    const doc = new PDFDocument({ margin: 36, size: 'A4', layout: 'landscape' });
+    const doc = new PDFDocument({ margin: 30, size: 'A4', layout: 'landscape' });
     doc.pipe(res);
     doc.fontSize(16).text('Attendance Report', { align: 'center' }).moveDown(0.5);
     doc.fontSize(9).text(`Period: ${startDate} to ${endDate} | Records: ${rows.length}`).moveDown();
-    rows.forEach((row) => doc.fontSize(8).text(`${row.Date}  ${row.Employee} (${row.Code})  ${row.Department} / ${row.Team}  ${row.Status}  ${row['Check-in']} - ${row['Check-out']}  ${row['Working Hours']}h`));
+    const pdfHeaders = ['Date', 'Employee / ID', 'Team / Dept', 'Status / Mode', 'In', 'Out', 'Hours', 'Report'];
+    const pdfWidths = [58, 120, 145, 90, 45, 45, 45, 65];
+    const drawPdfHeader = () => {
+      const y = doc.y;
+      doc.rect(doc.page.margins.left, y - 2, pdfWidths.reduce((a, b) => a + b, 0), 18).fill('#292929');
+      doc.fillColor('#ffffff').fontSize(8);
+      let x = doc.page.margins.left;
+      pdfHeaders.forEach((header, index) => { doc.text(header, x + 3, y + 3, { width: pdfWidths[index] - 6, lineBreak: false }); x += pdfWidths[index]; });
+      doc.y = y + 22;
+      doc.fillColor('#292929');
+    };
+    drawPdfHeader();
+    rows.forEach((row) => {
+      if (doc.y > doc.page.height - doc.page.margins.bottom - 28) { doc.addPage(); drawPdfHeader(); }
+      const values = [row.Date, `${row.Employee} (${row.Code})`, `${row.Team} / ${row.Department}`, `${row.Status} / ${row['Work Mode']}`, row['Check-in'], row['Check-out'], row['Working Hours'], row['Daily Report']];
+      let x = doc.page.margins.left;
+      const y = doc.y;
+      values.forEach((value, index) => { doc.fontSize(7).text(value || '—', x + 3, y, { width: pdfWidths[index] - 6, height: 20, ellipsis: true }); x += pdfWidths[index]; });
+      doc.y = y + 22;
+      doc.moveTo(doc.page.margins.left, doc.y).lineTo(doc.page.margins.left + pdfWidths.reduce((a, b) => a + b, 0), doc.y).strokeColor('#e4e1e0').stroke();
+      doc.y += 3;
+    });
     doc.end();
   } catch (error) {
     console.error('Export attendance error:', error);

@@ -20,7 +20,7 @@ function resolveOrganizerEmployeeId(currentUser, employees = []) {
   return matched ? matched.id : 'EMP-1001';
 }
 
-function buildInitialForm(meeting, mode, initialDate, currentUser, employees) {
+function buildInitialForm(meeting, mode, initialDate, currentUser, employees, teams) {
   if (meeting) {
     return {
       title: meeting.title || '',
@@ -51,7 +51,7 @@ function buildInitialForm(meeting, mode, initialDate, currentUser, employees) {
     participantIds: [resolveOrganizerEmployeeId(currentUser, employees)],
     clientId: '',
     projectId: '',
-    teamId: '',
+    teamId: currentUser?.role === 'team_lead' ? teams[0]?.id || '' : '',
     mode: 'Online',
     meetingLink: '',
     location: '',
@@ -70,6 +70,8 @@ export default function MeetingFormDrawer({
   initialDate = MEETINGS_REFERENCE_TODAY,
   meetings,
   employees,
+  participantOptions,
+  participantOptionsError = '',
   teams,
   clients,
   currentUser,
@@ -85,6 +87,8 @@ export default function MeetingFormDrawer({
       initialDate={initialDate}
       meetings={meetings}
       employees={employees}
+      participantOptions={participantOptions}
+      participantOptionsError={participantOptionsError}
       teams={teams}
       clients={clients}
       currentUser={currentUser}
@@ -100,6 +104,8 @@ function MeetingFormDrawerContent({
   initialDate,
   meetings,
   employees,
+  participantOptions = [],
+  participantOptionsError = '',
   teams,
   clients,
   currentUser,
@@ -107,7 +113,7 @@ function MeetingFormDrawerContent({
   onSubmit,
 }) {
   const [form, setForm] = useState(() =>
-    buildInitialForm(meeting, drawerMode, initialDate, currentUser, employees),
+    buildInitialForm(meeting, drawerMode, initialDate, currentUser, employees, teams),
   );
   const [participantSearch, setParticipantSearch] = useState('');
   const [errors, setErrors] = useState({});
@@ -126,9 +132,14 @@ function MeetingFormDrawerContent({
   );
 
   const employeeMap = useMemo(
-    () => new Map(employees.map((e) => [e.id, e])),
-    [employees],
+    () => new Map([...employees, ...participantOptions].map((e) => [e.id, e])),
+    [employees, participantOptions],
   );
+
+  const participantDirectory = useMemo(() => {
+    if (participantOptions.length) return participantOptions;
+    return activeEmployees.map((emp) => ({ ...emp, role: emp.role || 'Employee' }));
+  }, [participantOptions, activeEmployees]);
 
   const availableProjects = useMemo(() => {
     if (!form.clientId) return CLIENT_PROJECTS_MOCK;
@@ -137,20 +148,21 @@ function MeetingFormDrawerContent({
 
   const filteredCandidates = useMemo(() => {
     const q = participantSearch.trim().toLowerCase();
-    return activeEmployees.filter((emp) => {
+    return participantDirectory.filter((emp) => {
       if (!q) return true;
       return (
-        emp.fullName.toLowerCase().includes(q) ||
-        emp.department.toLowerCase().includes(q) ||
-        emp.designation.toLowerCase().includes(q) ||
-        emp.id.toLowerCase().includes(q)
+        String(emp.fullName || '').toLowerCase().includes(q) ||
+        String(emp.department || '').toLowerCase().includes(q) ||
+        String(emp.designation || '').toLowerCase().includes(q) ||
+        String(emp.role || '').toLowerCase().includes(q) ||
+        String(emp.id || '').toLowerCase().includes(q)
       );
     });
-  }, [activeEmployees, participantSearch]);
+  }, [participantDirectory, participantSearch]);
 
   const overlaps = useMemo(
-    () => findOverlappingMeetings(meetings, form, meeting?.id || null, employees),
-    [meetings, form, meeting?.id, employees],
+    () => findOverlappingMeetings(meetings, form, meeting?.id || null, participantDirectory),
+    [meetings, form, meeting?.id, participantDirectory],
   );
 
   const updateField = (field, value) => {
@@ -597,7 +609,7 @@ function MeetingFormDrawerContent({
                       key={id}
                       className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E1E0] bg-[#F8F8F6] pl-2 pr-1.5 py-1 text-[11px] font-medium text-[#292929]"
                     >
-                      <span>{emp ? emp.fullName : id}</span>
+                      <span>{emp ? `${emp.fullName} · ${emp.role || 'Employee'}` : id}</span>
                       <button
                         type="button"
                         onClick={() => toggleParticipant(id)}
@@ -619,7 +631,7 @@ function MeetingFormDrawerContent({
                   type="search"
                   value={participantSearch}
                   onChange={(e) => setParticipantSearch(e.target.value)}
-                  placeholder="Search employees by name or department..."
+                  placeholder="Search participants by name or role..."
                   aria-label="Search meeting participants"
                   className="h-[36px] w-full bg-[#F8F8F6]/60 pl-8 pr-3 text-[12px] text-[#292929] focus:outline-none"
                 />
@@ -652,7 +664,7 @@ function MeetingFormDrawerContent({
                               {emp.fullName}
                             </p>
                             <p className="truncate text-[11px] text-[#666662]">
-                              {emp.designation} · {emp.department}
+                              {[emp.role, emp.designation, emp.department].filter(Boolean).join(' · ')}
                             </p>
                           </div>
                         </div>
@@ -664,11 +676,14 @@ function MeetingFormDrawerContent({
                   })
                 ) : (
                   <p className="px-3 py-4 text-center text-[12px] text-[#666662]">
-                    No active employees match &ldquo;{participantSearch}&rdquo;.
+                    No eligible participants match &ldquo;{participantSearch}&rdquo;.
                   </p>
                 )}
               </div>
             </div>
+            {participantOptionsError && (
+              <p className="mt-1 text-[11px] text-[#8E2A2A]" role="alert">{participantOptionsError}</p>
+            )}
             {errors.participantIds && (
               <p className="mt-1 text-[11px] text-[#8E2A2A]">{errors.participantIds}</p>
             )}

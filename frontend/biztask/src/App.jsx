@@ -1969,6 +1969,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         ) : !isProfileView && activeItem.id === 'growth-analytics' ? (
           <TeamAnalyticsPage
             user={currentUser}
+            authToken={backendSession?.token || ''}
             teams={sharedTeams}
             employees={sharedEmployees}
             tasks={sharedTasks}
