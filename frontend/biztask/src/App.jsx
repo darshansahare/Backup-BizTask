@@ -3,13 +3,6 @@ import { getTodayDateStr } from './utils/dateTime';
 import DashboardLayout from './components/layout/DashboardLayout';
 import ModulePlaceholder from './components/placeholders/ModulePlaceholder';
 import {
-  MOCK_ADMIN_USER,
-  MOCK_CLIENT_USER,
-  MOCK_EMPLOYEE_USER,
-  MOCK_SUPER_ADMIN_USER,
-  MOCK_TEAM_LEAD_USER,
-} from './config/mockSession';
-import {
   buildPortalPath,
   getPortalHomePath,
   getPortalNavigation,
@@ -20,38 +13,15 @@ import {
 import {
   canNavigateRelatedModule,
   createMockActivityEntry,
-  INITIAL_ACTIVITY_LOGS,
 } from './data/activityLogsData';
 import {
-  ENHANCED_MOCK_NOTIFICATIONS,
   INITIAL_GENERAL_PREFERENCES,
   INITIAL_NOTIFICATION_PREFERENCES,
   INITIAL_ORGANIZATION_SETTINGS,
-  MOCK_ADMIN_NOTIFICATIONS,
-  MOCK_CLIENT_NOTIFICATIONS,
-  MOCK_EMPLOYEE_NOTIFICATIONS,
-  MOCK_TEAM_LEAD_NOTIFICATIONS,
 } from './data/settingsNotificationsData';
-import {
-  buildInitialAttendanceRecords,
-  INITIAL_LEAVE_WFH_REQUESTS,
-} from './data/attendanceData';
-import {
-  INITIAL_CLIENTS,
-  INITIAL_CLIENT_WORK_REQUESTS,
-  INITIAL_ONBOARDING_REQUESTS,
-} from './data/clientManagementData';
-import { INITIAL_CONTENT_ITEMS } from './data/contentCalendarData';
-import { buildInitials, INITIAL_EMPLOYEES } from './data/employeeManagementData';
-import { INITIAL_CLIENT_GROWTH_METRICS } from './data/growthAnalyticsData';
-import { INITIAL_INVOICES } from './data/invoicesFinanceData';
 import { fetchInvoices } from './services/invoiceService';
-import { INITIAL_MEETINGS } from './data/meetingsData';
-import { INITIAL_LEADS } from './data/salesPipelineData';
-import { INITIAL_TASKS } from './data/taskManagementData';
-import { INITIAL_TEAMS } from './data/teamManagementData';
+import { buildInitials } from './data/employeeManagementData';
 import {
-  buildInitialUserAccounts,
   getCreatablePortalRoles,
   getNextLinkedEmployeeId,
   getNextUserAccountId,
@@ -201,15 +171,15 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
 
   const [activeItemId, setActiveItemId] = useState(initialPortal.initialItemId);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sharedClients, setSharedClients] = useState(INITIAL_CLIENTS);
-  const [usersByRole, setUsersByRole] = useState({
-    [PORTAL_ROLES.SUPER_ADMIN]: MOCK_SUPER_ADMIN_USER,
-    [PORTAL_ROLES.ADMIN]: MOCK_ADMIN_USER,
-    [PORTAL_ROLES.TEAM_LEAD]: MOCK_TEAM_LEAD_USER,
-    [PORTAL_ROLES.EMPLOYEE]: MOCK_EMPLOYEE_USER,
-    [PORTAL_ROLES.CLIENT]: MOCK_CLIENT_USER,
-  });
-  const baseUser = usersByRole[activeRole] || MOCK_SUPER_ADMIN_USER;
+  const [sharedClients, setSharedClients] = useState([]);
+  const [usersByRole, setUsersByRole] = useState({});
+  const baseUser = usersByRole[activeRole] || {
+    id: '',
+    name: '',
+    email: '',
+    role: activeRole,
+    initials: 'BZ',
+  };
   const currentUser = {
     ...baseUser,
     ...(backendSession?.user || {}),
@@ -243,13 +213,13 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   });
   const [settingsInitialSection, setSettingsInitialSection] = useState('profile');
   const [notificationsByRole, setNotificationsByRole] = useState({
-    [PORTAL_ROLES.SUPER_ADMIN]: ENHANCED_MOCK_NOTIFICATIONS,
-    [PORTAL_ROLES.ADMIN]: MOCK_ADMIN_NOTIFICATIONS,
-    [PORTAL_ROLES.TEAM_LEAD]: MOCK_TEAM_LEAD_NOTIFICATIONS,
-    [PORTAL_ROLES.EMPLOYEE]: MOCK_EMPLOYEE_NOTIFICATIONS,
-    [PORTAL_ROLES.CLIENT]: MOCK_CLIENT_NOTIFICATIONS,
+    [PORTAL_ROLES.SUPER_ADMIN]: [],
+    [PORTAL_ROLES.ADMIN]: [],
+    [PORTAL_ROLES.TEAM_LEAD]: [],
+    [PORTAL_ROLES.EMPLOYEE]: [],
+    [PORTAL_ROLES.CLIENT]: [],
   });
-  const notifications = apiNotifications || notificationsByRole[activeRole] || ENHANCED_MOCK_NOTIFICATIONS;
+  const notifications = apiNotifications || notificationsByRole[activeRole] || [];
   const notificationPrefs =
     apiSettings?.notificationPreferences || notificationPrefsByRole[activeRole] || INITIAL_NOTIFICATION_PREFERENCES;
   const generalPrefs = apiSettings?.generalPreferences || generalPrefsByRole[activeRole] || INITIAL_GENERAL_PREFERENCES;
@@ -343,7 +313,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       window.history.replaceState({}, '', '/login');
     }
   }, [backendSession?.token, initialPortal]);
-  const [sharedTasks, setSharedTasks] = useState(() => (hasBackendSession ? [] : INITIAL_TASKS));
+  const [sharedTasks, setSharedTasks] = useState([]);
   const [tasksLoading, setTasksLoading] = useState(false);
   const [tasksLoadError, setTasksLoadError] = useState('');
 
@@ -372,7 +342,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       cancelled = true;
     };
   }, [backendSession?.token, activeRole, syncGeneration]);
-  const [sharedEmployees, setSharedEmployees] = useState(() => (hasBackendSession ? [] : INITIAL_EMPLOYEES));
+  const [sharedEmployees, setSharedEmployees] = useState([]);
   const [employeesLoading, setEmployeesLoading] = useState(false);
   const [employeesLoadError, setEmployeesLoadError] = useState('');
   useEffect(() => {
@@ -410,7 +380,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     };
   }, [backendSession?.token, activeRole, syncGeneration]);
 
-  const [sharedTeams, setSharedTeams] = useState(() => (hasBackendSession ? [] : INITIAL_TEAMS));
+  const [sharedTeams, setSharedTeams] = useState([]);
   useEffect(() => {
     const token = backendSession?.token;
     if (!token || ![PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.TEAM_LEAD, PORTAL_ROLES.EMPLOYEE].includes(activeRole)) return;
@@ -424,9 +394,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       cancelled = true;
     };
   }, [backendSession?.token, activeRole, syncGeneration]);
-  const [sharedOnboardingRequests, setSharedOnboardingRequests] = useState(() =>
-    hasBackendSession ? [] : INITIAL_ONBOARDING_REQUESTS,
-  );
+  const [sharedOnboardingRequests, setSharedOnboardingRequests] = useState([]);
   const [clientRecordsLoadError, setClientRecordsLoadError] = useState('');
   useEffect(() => {
     const token = backendSession?.token;
@@ -458,7 +426,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     });
     return () => { cancelled = true; };
   }, [backendSession?.token, activeRole, syncGeneration]);
-  const [sharedLeads, setSharedLeads] = useState(() => (hasBackendSession ? [] : INITIAL_LEADS));
+  const [sharedLeads, setSharedLeads] = useState([]);
   const [leadsLoadError, setLeadsLoadError] = useState('');
   useEffect(() => {
     const token = backendSession?.token;
@@ -472,7 +440,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     });
     return () => { cancelled = true; };
   }, [backendSession?.token, activeRole, syncGeneration]);
-  const [sharedMeetings, setSharedMeetings] = useState(() => (hasBackendSession ? [] : INITIAL_MEETINGS));
+  const [sharedMeetings, setSharedMeetings] = useState([]);
   const [meetingsLoadError, setMeetingsLoadError] = useState('');
   useEffect(() => {
     const token = backendSession?.token;
@@ -486,7 +454,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     });
     return () => { cancelled = true; };
   }, [backendSession?.token, activeRole, syncGeneration]);
-  const [sharedContentItems, setSharedContentItems] = useState(() => (hasBackendSession ? [] : INITIAL_CONTENT_ITEMS));
+  const [sharedContentItems, setSharedContentItems] = useState([]);
   const [contentLoadError, setContentLoadError] = useState('');
   useEffect(() => {
     const token = backendSession?.token;
@@ -502,14 +470,10 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     });
     return () => { cancelled = true; };
   }, [backendSession?.token, syncGeneration]);
-  const [sharedAttendanceRecords, setSharedAttendanceRecords] = useState(() =>
-    hasBackendSession ? {} : buildInitialAttendanceRecords(INITIAL_EMPLOYEES),
-  );
+  const [sharedAttendanceRecords, setSharedAttendanceRecords] = useState({});
   const [serverToday, setServerToday] = useState(null);
   const [checkoutPromptNotice, setCheckoutPromptNotice] = useState('');
-  const [sharedLeaveRequests, setSharedLeaveRequests] = useState(() =>
-    hasBackendSession ? [] : INITIAL_LEAVE_WFH_REQUESTS,
-  );
+  const [sharedLeaveRequests, setSharedLeaveRequests] = useState([]);
 
   useEffect(() => {
     const token = backendSession?.token;
@@ -547,7 +511,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       cancelled = true;
     };
   }, [backendSession?.token, activeRole, syncGeneration]);
-  const [sharedInvoices, setSharedInvoices] = useState(() => (hasBackendSession ? [] : INITIAL_INVOICES));
+  const [sharedInvoices, setSharedInvoices] = useState([]);
   useEffect(() => {
     const token = backendSession?.token;
     if (!token || ![PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.CLIENT].includes(activeRole)) return undefined;
@@ -559,8 +523,8 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     });
     return () => { cancelled = true; };
   }, [backendSession?.token, activeRole, syncGeneration]);
-  const [sharedClientMetrics, setSharedClientMetrics] = useState(() => (hasBackendSession ? [] : INITIAL_CLIENT_GROWTH_METRICS));
-  const [sharedActivityLogs, setSharedActivityLogs] = useState(() => (hasBackendSession ? [] : INITIAL_ACTIVITY_LOGS));
+  const [sharedClientMetrics, setSharedClientMetrics] = useState([]);
+  const [sharedActivityLogs, setSharedActivityLogs] = useState([]);
   const [sharedDailyReportReviews, setSharedDailyReportReviews] = useState({});
   const [sharedEmployeeDailyReports, setSharedEmployeeDailyReports] = useState({});
   useEffect(() => {
@@ -585,7 +549,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       cancelled = true;
     };
   }, [backendSession?.token, activeRole, syncGeneration]);
-  const [sharedWorkRequests, setSharedWorkRequests] = useState(() => (hasBackendSession ? [] : INITIAL_CLIENT_WORK_REQUESTS));
+  const [sharedWorkRequests, setSharedWorkRequests] = useState([]);
 
   // Central Socket.IO real-time synchronization
   useEffect(() => {
@@ -715,9 +679,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     }).catch((error) => console.error('Failed to load client work requests:', error.message));
     return () => { cancelled = true; };
   }, [backendSession?.token, activeRole]);
-  const [sharedUserAccounts, setSharedUserAccounts] = useState(() =>
-    buildInitialUserAccounts(INITIAL_EMPLOYEES, INITIAL_CLIENTS),
-  );
+  const [sharedUserAccounts, setSharedUserAccounts] = useState([]);
 
   const handleEmployeesSync = (updaterOrNext) => {
     const nextEmployees =

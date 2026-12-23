@@ -10,9 +10,12 @@ import clientWorkRequestRoutes from './routes/clientWorkRequestRoutes.js';
 import leadRoutes from './routes/leadRoutes.js';
 import meetingRoutes from './routes/meetingRoutes.js';
 import redisClient, { connectRedis } from './config/redis.js';
+import pool from './config/postgres.js';
 import { closeCassandra, connectCassandra, isCassandraConfigured } from './config/cassandra.js';
 import { startMeetingReminderWorker } from './services/meetingRedisService.js';
-import { attachRedisAdapterToSocket, initializeSocketServer } from './services/socketService.js';
+import { attachRedisAdapterToSocket, getDomainEventsSince, getSocketServer, initializeSocketServer } from './services/socketService.js';
+import { verifyToken } from './middleware/authMiddleware.js';
+import projectRoutes from './routes/projectRoutes.js';
 import contentRoutes from './routes/contentRoutes.js';
 import reviewReportRoutes from './routes/reviewReportRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
@@ -46,9 +49,37 @@ app.get('/api/clock', (req, res) => {
   });
 });
 
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+app.get('/ready', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    return res.json({
+      status: 'ready',
+      postgres: 'connected',
+      redis: redisClient?.isOpen ? 'connected' : 'unavailable',
+      cassandra: isCassandraConfigured() ? 'configured' : 'not_configured',
+    });
+  } catch {
+    return res.status(503).json({ status: 'not_ready', postgres: 'unavailable' });
+  }
+});
+
+app.get('/api/events/since', verifyToken, async (req, res) => {
+  try {
+    const events = await getDomainEventsSince(req.query.cursor, req.user);
+    return res.json({ success: true, events });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Failed to load missed events.' });
+  }
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/projects', projectRoutes);
 app.use('/api/clients', clientRoutes);
 app.use('/api/client-work-requests', clientWorkRequestRoutes);
 app.use('/api/leads', leadRoutes);
@@ -90,6 +121,11 @@ if (isCassandraConfigured()) {
 }
 
 const shutdown = async () => {
+  try {
+    getSocketServer()?.close();
+  } catch {
+    // ignore socket close errors on shutdown
+  }
   server.close();
   try {
     await closeCassandra();

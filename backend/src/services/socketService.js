@@ -48,6 +48,14 @@ export const SOCKET_EVENTS = {
   CLIENT_CREATED: 'client:created',
   CLIENT_UPDATED: 'client:updated',
   CLIENT_DELETED: 'client:deleted',
+  PROJECT_CREATED: 'project:created',
+  PROJECT_UPDATED: 'project:updated',
+  PROJECT_ARCHIVED: 'project:archived',
+  PROJECT_STATUS_CHANGED: 'project:status_changed',
+  USER_CREATED: 'user:created',
+  USER_UPDATED: 'user:updated',
+  USER_DEACTIVATED: 'user:deactivated',
+  SETTINGS_UPDATED: 'settings:updated',
   LEAD_UPDATED: 'lead:updated',
   NOTIFICATION_CREATED: 'notification:created',
   PERFORMANCE_UPDATED: 'performance:updated',
@@ -208,27 +216,94 @@ export function emitDomainEvent({
   scope = {},
   summary = {},
 }) {
-  if (!ioInstance || !eventType) return null;
+  if (!eventType) return null;
 
   const uniqueRooms = [...new Set((Array.isArray(rooms) ? rooms : [rooms]).filter(Boolean))];
   if (uniqueRooms.length === 0) return null;
 
+  const eventId = crypto.randomUUID();
+  const timestamp = new Date().toISOString();
   const payload = {
-    eventId: crypto.randomUUID(),
+    eventId,
     eventType,
     entityId: entityId != null ? String(entityId) : null,
     actorUserId: actorUserId != null ? String(actorUserId) : null,
-    timestamp: new Date().toISOString(),
+    timestamp,
     scope,
     summary,
   };
 
-  let emitter = ioInstance;
-  for (const room of uniqueRooms) {
-    emitter = emitter.to(room);
+  if (ioInstance) {
+    let emitter = ioInstance;
+    for (const room of uniqueRooms) {
+      emitter = emitter.to(room);
+    }
+    emitter.emit(eventType, payload);
+    emitter.emit('domain:event', payload);
   }
-  emitter.emit(eventType, payload);
-  emitter.emit('domain:event', payload);
+
+  // Persist to transactional outbox for missed-event replay on reconnect
+  pool
+    .query(
+      `INSERT INTO domain_event_outbox (
+        id, event_type, entity_type, entity_id, actor_user_id, rooms, scope, summary, published_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9)`,
+      [
+        eventId,
+        eventType,
+        String(eventType.split(':')[0] || ''),
+        payload.entityId || '',
+        actorUserId || null,
+        uniqueRooms,
+        JSON.stringify(scope || {}),
+        JSON.stringify(summary || {}),
+        ioInstance ? new Date() : null,
+      ],
+    )
+    .catch(() => {});
 
   return payload;
+}
+
+export async function getDomainEventsSince(sinceIsoOrSeq, user) {
+  const isMgmt = user?.role === 'super_admin' || user?.role === 'admin';
+  const seqNum = Number(sinceIsoOrSeq);
+  const whereCursor = Number.isInteger(seqNum) && seqNum >= 0
+    ? 'seq > $1'
+    : 'created_at > $1::timestamptz';
+  const cursorVal = Number.isInteger(seqNum) && seqNum >= 0
+    ? seqNum
+    : (sinceIsoOrSeq || new Date(Date.now() - 15 * 60 * 1000).toISOString());
+
+  const result = await pool.query(
+    `SELECT id, seq, event_type, entity_id, actor_user_id, rooms, scope, summary, created_at
+     FROM domain_event_outbox
+     WHERE ${whereCursor}
+     ORDER BY seq ASC
+     LIMIT 200`,
+    [cursorVal],
+  );
+
+  return result.rows
+    .filter((row) => {
+      if (isMgmt) return true;
+      const rooms = row.rooms || [];
+      return (
+        rooms.includes(`user:${user?.id}`) ||
+        rooms.includes(`role:${user?.role}`) ||
+        (user?.teamId && rooms.includes(`team:${user.teamId}`)) ||
+        (user?.employeeCode && rooms.includes(`employee:${user.employeeCode}`)) ||
+        (user?.clientId && rooms.includes(`client:${user.clientId}`))
+      );
+    })
+    .map((row) => ({
+      eventId: row.id,
+      seq: Number(row.seq),
+      eventType: row.event_type,
+      entityId: row.entity_id,
+      actorUserId: row.actor_user_id,
+      timestamp: row.created_at,
+      scope: row.scope || {},
+      summary: row.summary || {},
+    }));
 }
