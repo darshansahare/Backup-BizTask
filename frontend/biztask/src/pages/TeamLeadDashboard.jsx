@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import {
+  filterWorkRequestsForTeamLead,
+  isPendingWorkRequest,
+} from '../utils/workRequestUtils';
 import EmployeeCheckInModal from '../components/attendance/EmployeeCheckInModal';
 import AttendanceDistributionCard from '../components/dashboard/AttendanceDistributionCard';
 import DashboardPanel from '../components/dashboard/DashboardPanel';
@@ -92,6 +96,8 @@ export default function TeamLeadDashboard({
   teams = [],
   employees = [],
   tasks = [],
+  clients = [],
+  workRequests = [],
   meetings = [],
   attendanceRecords = {},
   authToken = '',
@@ -308,6 +314,14 @@ export default function TeamLeadDashboard({
 
     const activeTeamTasks = scopedTasks.filter((t) => t.status !== 'Completed');
     const completedCount = scopedTasks.filter((t) => t.status === 'Completed').length;
+    const scopedWorkRequests = filterWorkRequestsForTeamLead({
+      workRequests,
+      user,
+      teams,
+      clients,
+      tasks,
+    });
+    const pendingWorkRequestsCount = scopedWorkRequests.filter((r) => isPendingWorkRequest(r)).length;
 
     return {
       teamMembers: {
@@ -329,6 +343,13 @@ export default function TeamLeadDashboard({
             ? 'Employee deliverables awaiting review'
             : 'All team submissions reviewed',
       },
+      pendingWorkRequests: {
+        value: pendingWorkRequestsCount,
+        note:
+          pendingWorkRequestsCount > 0
+            ? 'Team client requests awaiting approval'
+            : 'No pending team work requests',
+      },
     };
   }, [
     teamEmployees,
@@ -336,6 +357,11 @@ export default function TeamLeadDashboard({
     scopedTasks,
     leadName,
     needsReviewItems.length,
+    workRequests,
+    user,
+    teams,
+    clients,
+    tasks,
   ]);
 
   // Team Task Progress breakdown
@@ -495,7 +521,7 @@ export default function TeamLeadDashboard({
       {/* 2. Dashboard KPI Cards */}
       <section
         aria-label="Team Lead key performance indicators"
-        className="grid grid-cols-1 min-[360px]:grid-cols-2 xl:grid-cols-4 gap-[16px]"
+        className="grid grid-cols-1 min-[360px]:grid-cols-2 xl:grid-cols-5 gap-[16px]"
       >
         <KpiCard
           title="Team Members"
@@ -528,6 +554,14 @@ export default function TeamLeadDashboard({
           tone="beige"
           icon={<IconReviews className="w-[18px] h-[18px]" />}
           onClick={() => onNavigate('reviews-reports')}
+        />
+        <KpiCard
+          title="Pending Work Requests"
+          value={kpiMetrics.pendingWorkRequests.value}
+          subtitle={kpiMetrics.pendingWorkRequests.note}
+          tone="yellow"
+          icon={<IconTasks className="w-[18px] h-[18px]" />}
+          onClick={() => onNavigate('projects-clients')}
         />
       </section>
 

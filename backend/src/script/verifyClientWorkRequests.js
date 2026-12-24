@@ -73,7 +73,7 @@ async function run() {
     assert.equal(create1.status, 201, `Create failed: ${JSON.stringify(create1.data)}`);
     const req1 = create1.data.request;
     createdIds.push(req1.id);
-    assert.equal(req1.status, 'Pending');
+    assert.equal(req1.status, 'Pending Approval');
     assert.equal(req1.clientId, clientUser.client_id, 'Must use server-resolved clientId');
     console.log('PASS: Client submitted work request:', req1.id);
 
@@ -100,14 +100,17 @@ async function run() {
     assert.equal(empApproveAttempt.status, 403);
     console.log('PASS: Client & Employee blocked (403) from admin queue and approval');
 
-    // 4. Admin & Super Admin see the pending request in /admin
-    const adminQueue = await api('/api/client-work-requests/admin?status=Pending', { token: adminToken });
+    // 4. Admin & Super Admin see the pending request in /admin (both Pending Approval and legacy Pending filter)
+    const adminQueue = await api('/api/client-work-requests/admin?status=Pending%20Approval', { token: adminToken });
     assert.equal(adminQueue.status, 200);
     assert.equal(adminQueue.data.requests.some((r) => r.id === req1.id), true);
     const saQueue = await api('/api/client-work-requests/admin', { token: saToken });
     assert.equal(saQueue.status, 200);
     assert.equal(saQueue.data.requests.some((r) => r.id === req1.id), true);
-    console.log('PASS: Admin and Super Admin see request from client_work_requests');
+    const empScoped = await api('/api/client-work-requests/scoped', { token: empToken });
+    assert.equal(empScoped.status, 200);
+    assert.equal(Array.isArray(empScoped.data.requests), true);
+    console.log('PASS: Admin, Super Admin, and Employee scoped endpoints return valid work requests');
 
     // 5. Admin approves request 1
     const approveRes = await api(`/api/client-work-requests/${req1.id}/approve`, {

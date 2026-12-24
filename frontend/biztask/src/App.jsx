@@ -56,7 +56,11 @@ import {
 } from './services/authService';
 import { fetchEmployees } from './services/employeeService';
 import { fetchClientRecords, saveClientRecord } from './services/clientService';
-import { fetchAdminClientWorkRequests, fetchClientWorkRequests } from './services/clientWorkRequestService';
+import {
+  fetchAdminClientWorkRequests,
+  fetchClientWorkRequests,
+  fetchScopedClientWorkRequests,
+} from './services/clientWorkRequestService';
 import { fetchLeads } from './services/leadService';
 import { fetchMeetings } from './services/meetingService';
 import { fetchContentItems } from './services/contentService';
@@ -683,6 +687,8 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           fetchClientWorkRequests(token).then(setSharedWorkRequests).catch(() => { });
         } else if ([PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN].includes(activeRole)) {
           fetchAdminClientWorkRequests(token).then(setSharedWorkRequests).catch(() => { });
+        } else if ([PORTAL_ROLES.TEAM_LEAD, PORTAL_ROLES.EMPLOYEE].includes(activeRole)) {
+          fetchScopedClientWorkRequests(token).then(setSharedWorkRequests).catch(() => { });
         }
       } else if (type.startsWith('invoice:')) {
         if ([PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.CLIENT].includes(activeRole)) {
@@ -711,11 +717,17 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   }, [backendSession?.token, backendSession?.mustChangePassword, activeRole]);
   useEffect(() => {
     const token = backendSession?.token;
+    if (!token) return undefined;
     const isClient = activeRole === PORTAL_ROLES.CLIENT;
     const isAdmin = [PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN].includes(activeRole);
-    if (!token || (!isClient && !isAdmin)) return undefined;
+    const isScopedStaff = [PORTAL_ROLES.TEAM_LEAD, PORTAL_ROLES.EMPLOYEE].includes(activeRole);
+    if (!isClient && !isAdmin && !isScopedStaff) return undefined;
     let cancelled = false;
-    const loader = isClient ? fetchClientWorkRequests(token) : fetchAdminClientWorkRequests(token);
+    const loader = isClient
+      ? fetchClientWorkRequests(token)
+      : isAdmin
+        ? fetchAdminClientWorkRequests(token)
+        : fetchScopedClientWorkRequests(token);
     loader
       .then((requests) => {
         if (!cancelled) setSharedWorkRequests(requests);
@@ -1494,6 +1506,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             teams={sharedTeams}
             employees={sharedEmployees}
             tasks={sharedTasks}
+            workRequests={sharedWorkRequests}
             invoices={sharedInvoices}
             meetings={sharedMeetings}
             apiToken={backendSession?.token || ''}
@@ -1657,6 +1670,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             serverToday={serverToday}
             employees={sharedEmployees}
             tasks={sharedTasks}
+            workRequests={sharedWorkRequests}
             meetings={sharedMeetings}
             attendanceRecords={sharedAttendanceRecords}
             onAttendanceRecordsChange={setSharedAttendanceRecords}
@@ -1869,6 +1883,8 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             teams={sharedTeams}
             employees={sharedEmployees}
             tasks={sharedTasks}
+            clients={sharedClients}
+            workRequests={sharedWorkRequests}
             meetings={sharedMeetings}
             attendanceRecords={sharedAttendanceRecords}
             onAttendanceRecordsChange={setSharedAttendanceRecords}
@@ -2206,6 +2222,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           tasks={sharedTasks}
           clients={sharedClients}
           onboardingRequests={sharedOnboardingRequests}
+          workRequests={sharedWorkRequests}
           activityLogs={sharedActivityLogs}
           attendanceRecords={sharedAttendanceRecords}
           searchQuery={searchQuery}

@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import {
+  filterWorkRequestsForClient,
+  isPendingWorkRequest,
+} from '../utils/workRequestUtils';
 import DashboardPanel from '../components/dashboard/DashboardPanel';
 import KpiCard from '../components/dashboard/KpiCard';
 import ProgressBar from '../components/dashboard/ProgressBar';
@@ -54,6 +58,7 @@ export default function ClientDashboard({
   teams = [],
   employees = [],
   tasks = [],
+  workRequests = [],
   invoices = [],
   meetings = [],
   searchQuery = '',
@@ -134,8 +139,10 @@ export default function ClientDashboard({
     const ongoingTasks = clientTasks.filter((t) => t.status !== 'Completed').length;
     const pendingApprovals = deliverablesAwaitingApproval.length;
     const completedTasks = clientTasks.filter((t) => t.status === 'Completed').length;
-    return { activeProjects, ongoingTasks, pendingApprovals, completedTasks };
-  }, [clientProjects, clientTasks, deliverablesAwaitingApproval]);
+    const myRequests = filterWorkRequestsForClient(workRequests, clientId);
+    const pendingWorkRequests = myRequests.filter((r) => isPendingWorkRequest(r)).length;
+    return { activeProjects, ongoingTasks, pendingApprovals, completedTasks, pendingWorkRequests };
+  }, [clientProjects, clientTasks, deliverablesAwaitingApproval, workRequests, clientId]);
 
   const assignedTeam = useMemo(
     () => teams.find((t) => t.id === clientRecord.assignedTeamId) || null,
@@ -248,7 +255,7 @@ export default function ClientDashboard({
       {/* 2. KPI Summary Cards */}
       <section
         aria-label="Client summary KPIs"
-        className="grid grid-cols-1 min-[360px]:grid-cols-2 xl:grid-cols-4 gap-[16px]"
+        className="grid grid-cols-1 min-[360px]:grid-cols-2 xl:grid-cols-5 gap-[16px]"
       >
         <KpiCard
           title="Active Projects"
@@ -279,6 +286,14 @@ export default function ClientDashboard({
           tone="green"
           icon={<IconCheckCircle className="w-[18px] h-[18px]" />}
           onClick={() => onNavigate('reviews-notes')}
+        />
+        <KpiCard
+          title="Pending Work Requests"
+          value={kpis.pendingWorkRequests}
+          subtitle="Awaiting admin approval"
+          tone="beige"
+          icon={<IconTasks className="w-[18px] h-[18px]" />}
+          onClick={() => onNavigate('work-requests')}
         />
       </section>
 
