@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import pool from '../config/postgres.js';
 import { recordActivity } from '../services/activityLogService.js';
+import { notifyAdmins, notifyEmployeeCode } from '../services/notificationService.js';
 import { awardPerformancePoints } from '../services/performanceService.js';
 import { getTemporarySelfie, saveTemporarySelfie } from '../services/selfieStorageService.js';
 import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
@@ -679,7 +680,8 @@ export const listAuthorizedAttendance = async (req, res) => {
     } else if (role === 'team_lead') {
       params.push(req.user.id);
       conditions.push(`(e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $${params.length} LIMIT 1)
-        OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $${params.length}))`);
+        OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $${params.length})
+        OR e.team_id IN (SELECT lead.team_id FROM employees lead WHERE lead.user_id = $${params.length} AND lead.team_id IS NOT NULL))`);
     }
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -693,10 +695,18 @@ export const listAuthorizedAttendance = async (req, res) => {
       params,
     );
 
+    const leaveWhere = role === 'team_lead'
+      ? `WHERE (e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $1 LIMIT 1)
+          OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $1)
+          OR e.team_id IN (SELECT lead.team_id FROM employees lead WHERE lead.user_id = $1 AND lead.team_id IS NOT NULL))`
+      : role === 'admin'
+        ? `WHERE COALESCE(e.role, 'Employee') <> 'Super Admin'`
+        : '';
+
     const leavesRes = await pool.query(
       `SELECT l.* FROM leave_wfh_requests l
        LEFT JOIN employees e ON e.employee_code = l.employee_code
-       ${role === 'team_lead' ? 'WHERE e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $1 LIMIT 1) OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $1)' : ''}
+       ${leaveWhere}
        ORDER BY l.created_at DESC
        LIMIT 1000`,
       role === 'team_lead' ? [req.user.id] : [],
@@ -791,6 +801,37 @@ export const createLeaveRequest = async (req, res) => {
     );
 
     const createdLeave = mapLeaveRow(result.rows[0]);
+
+    notifyAdmins(
+      {
+        type: 'leave_requested',
+        title: `New ${type} request: ${createdLeave.id}`,
+        body: `${ctx.fullName} requested ${type} (${startDate} to ${endDate}).`,
+        module: 'Attendance & Leave',
+        entityId: createdLeave.id,
+        targetRoute: 'attendance',
+        dedupeKey: `leave:${createdLeave.id}:created`,
+      },
+      ctx.userId,
+    );
+    const mgrRes = await pool.query(
+      'SELECT reporting_manager_id FROM employees WHERE employee_code = $1 LIMIT 1',
+      [ctx.employeeCode],
+    );
+    const managerCode = mgrRes.rows[0]?.reporting_manager_id;
+    if (managerCode && managerCode !== ctx.employeeCode) {
+      notifyEmployeeCode(managerCode, {
+        type: 'leave_requested',
+        title: `New ${type} request: ${createdLeave.id}`,
+        body: `${ctx.fullName} requested ${type} (${startDate} to ${endDate}).`,
+        module: 'Attendance & Leave',
+        entityId: createdLeave.id,
+        targetRoute: 'attendance',
+        excludeUserId: ctx.userId,
+        dedupeKey: `leave:${createdLeave.id}:manager:${managerCode}`,
+      });
+    }
+
     emitDomainEvent({
       eventType: SOCKET_EVENTS.LEAVE_REQUESTED,
       entityId: createdLeave.id,
@@ -849,13 +890,18 @@ export const updateLeaveRequestStatus = async (req, res) => {
         await client.query('ROLLBACK');
         return res.status(409).json({ success: false, message: 'This request has already been reviewed.' });
       }
+      if (existing.user_id === req.user.id) {
+        await client.query('ROLLBACK');
+        return res.status(403).json({ success: false, message: 'You cannot approve or reject your own leave/WFH request.' });
+      }
       if (req.user.role === 'team_lead') {
         const scopeRes = await client.query(
           `SELECT 1 FROM employees e WHERE e.employee_code = $1 AND (
             e.reporting_manager_id = (SELECT employee_code FROM employees WHERE user_id = $2 LIMIT 1)
-            OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $2)) LIMIT 1`,
+            OR e.team_id IN (SELECT t.id::text FROM teams t WHERE t."teamLeadId" = $2)
+            OR e.team_id IN (SELECT lead.team_id FROM employees lead WHERE lead.user_id = $2 AND lead.team_id IS NOT NULL)) LIMIT 1`,
           [existing.employee_code, req.user.id]);
-        if (!scopeRes.rowCount || existing.user_id === req.user.id) {
+        if (!scopeRes.rowCount) {
           await client.query('ROLLBACK');
           return res.status(403).json({ success: false, message: 'You may review requests only for employees in your team.' });
         }
