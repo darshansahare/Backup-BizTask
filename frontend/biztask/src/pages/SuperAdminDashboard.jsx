@@ -79,6 +79,7 @@ function getFormattedTodayDate() {
 
 export default function SuperAdminDashboard({
   user,
+  serverToday = null,
   meetings = [],
   employees = [],
   teams = [],
@@ -94,22 +95,17 @@ export default function SuperAdminDashboard({
 }) {
   const [dateRange, setDateRange] = useState('30d');
   const [chartPeriod, setChartPeriod] = useState('weekly');
+  const effectiveToday = serverToday || ATTENDANCE_REFERENCE_TODAY;
 
   const firstName = user?.name?.split(' ')[0] || 'Admin';
   const greeting = getTimeGreeting();
   const formattedDate = getFormattedTodayDate();
 
   const syncedAttendance = useMemo(() => {
-    if (employees.length === 0) {
-      return {
-        records: TODAY_ATTENDANCE_RECORDS,
-        summary: calculateAttendanceSummary(TODAY_ATTENDANCE_RECORDS),
-      };
-    }
     const derived = computeDailyAttendanceSummary(
       employees,
       attendanceRecords,
-      ATTENDANCE_REFERENCE_TODAY,
+      effectiveToday,
     );
     return {
       records: derived.dashboardDistribution,
@@ -119,7 +115,7 @@ export default function SuperAdminDashboard({
         attendancePercentage: derived.attendancePercentage,
       },
     };
-  }, [employees, attendanceRecords]);
+  }, [employees, attendanceRecords, effectiveToday]);
 
   // Unified live projects derived from shared tasks and clients
   const liveProjects = useMemo(() => {
@@ -150,7 +146,7 @@ export default function SuperAdminDashboard({
       .filter((p) => p.completed < p.total || p.total === 0)
       .map((p) => {
         const progress = p.total > 0 ? Math.round((p.completed / p.total) * 100) : 0;
-        const daysLeft = p.deadline ? getDaysDiff(ATTENDANCE_REFERENCE_TODAY, p.deadline) : 999;
+        const daysLeft = p.deadline ? getDaysDiff(effectiveToday, p.deadline) : 999;
         return {
           id: p.id,
           name: p.name,
@@ -163,15 +159,15 @@ export default function SuperAdminDashboard({
           approachingDeadline: daysLeft >= 0 && daysLeft <= 7,
         };
       });
-  }, [clients, tasks]);
+  }, [clients, tasks, effectiveToday]);
 
   // Filter shared tasks by selected dashboard window (`7d` = due within 7 days, `30d` = all recent, `90d` = all)
   const rangedTasks = useMemo(() => {
     if (dateRange === '7d') {
-      return tasks.filter((t) => Math.abs(getDaysDiff(ATTENDANCE_REFERENCE_TODAY, t.dueDate)) <= 7);
+      return tasks.filter((t) => Math.abs(getDaysDiff(effectiveToday, t.dueDate)) <= 7);
     }
     return tasks;
-  }, [tasks, dateRange]);
+  }, [tasks, dateRange, effectiveToday]);
 
   // Shared KPI values computed directly from single-source-of-truth records
   const kpiMetrics = useMemo(() => {

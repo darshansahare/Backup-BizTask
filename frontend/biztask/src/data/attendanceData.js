@@ -367,11 +367,11 @@ export function computeDailyAttendanceSummary(
 
   employees.forEach((emp) => {
     const rec = resolveAttendanceRecord(emp, dateStr, attendanceRecords);
-    if (rec.status === 'Present') counts.present += 1;
+    if (rec.status === 'Present' || rec.status === 'Late') counts.present += 1;
     else if (rec.status === 'Absent') counts.absent += 1;
     else if (rec.status === 'Leave') counts.leave += 1;
     else if (rec.status === 'WFH') counts.wfh += 1;
-    else if (rec.status === 'Half-Day') counts.halfDay += 1;
+    else if (rec.status === 'Half-Day' || rec.status === 'Half Day') counts.halfDay += 1;
     else if (rec.status === 'Weekly Off') counts.weeklyOff += 1;
     else counts.notCheckedIn += 1;
   });

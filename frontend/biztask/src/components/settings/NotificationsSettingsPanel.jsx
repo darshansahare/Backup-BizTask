@@ -20,7 +20,7 @@ export default function NotificationsSettingsPanel({
   const [prefSavedNotice, setPrefSavedNotice] = useState('');
 
   const categories = useMemo(
-    () => Array.from(new Set(notifications.map((n) => n.category))),
+    () => Array.from(new Set(notifications.map((n) => n.category).filter(Boolean))),
     [notifications],
   );
 

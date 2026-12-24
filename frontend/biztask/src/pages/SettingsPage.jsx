@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import NotificationsSettingsPanel from '../components/settings/NotificationsSettingsPanel';
 import OrganizationSettingsPanel from '../components/settings/OrganizationSettingsPanel';
 import PermissionsOverviewPanel from '../components/settings/PermissionsOverviewPanel';
@@ -46,6 +46,10 @@ export default function SettingsPage({
     : 'profile';
 
   const [activeSection, setActiveSection] = useState(safeInitialSection);
+
+  useEffect(() => {
+    setActiveSection(safeInitialSection);
+  }, [safeInitialSection]);
 
   const canEditOrganization = role === 'super_admin' || role === 'admin';
   const unreadCount = Number.isFinite(unreadNotificationCount) ? unreadNotificationCount : notifications.filter((n) => n.unread).length;
