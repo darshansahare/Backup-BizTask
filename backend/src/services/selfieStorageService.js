@@ -1,39 +1,63 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { connectCassandra, getCassandraClient, isCassandraConfigured } from '../config/cassandra.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SELFIE_DIR = path.resolve(__dirname, '../../uploads/attendance-selfies');
-const SELFIE_TTL_SECONDS = 86400; // 24 hours
-const CLEANUP_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
+export const SELFIE_TTL_SECONDS = 86400; // 24 hours
+export const MAX_SELFIE_BYTES = 4 * 1024 * 1024; // 4 MB
 
 let cassandraTableReady = false;
-let cleanupTimer = null;
 
-async function ensureSelfieDir() {
-  await fs.mkdir(SELFIE_DIR, { recursive: true });
+function createStorageError(message, statusCode = 503) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  return err;
 }
 
-async function ensureCassandraSelfieTable() {
-  if (!isCassandraConfigured()) return null;
-  const client = getCassandraClient() || (await connectCassandra());
-  if (!cassandraTableReady) {
-    await client.execute(`
-      CREATE TABLE IF NOT EXISTS attendance_selfies (
-        selfie_id text PRIMARY KEY,
-        employee_code text,
-        user_id text,
-        attendance_date text,
-        file_name text,
-        mime_type text,
-        created_at timestamp,
-        expires_at timestamp
-      ) WITH default_time_to_live = 86400
-    `);
-    cassandraTableReady = true;
+export async function ensureCassandraSelfieTable() {
+  if (!isCassandraConfigured()) {
+    throw createStorageError(
+      'Selfie storage service (Cassandra) is not configured. Check-in cannot be completed.',
+      503,
+    );
   }
+
+  let client;
+  try {
+    client = getCassandraClient() || (await connectCassandra());
+  } catch {
+    throw createStorageError(
+      'Selfie storage service (Cassandra) is currently unavailable. Check-in cannot be completed.',
+      503,
+    );
+  }
+
+  if (!cassandraTableReady) {
+    try {
+      await client.execute(`
+        CREATE TABLE IF NOT EXISTS attendance_selfies (
+          selfie_id text PRIMARY KEY,
+          employee_code text,
+          user_id text,
+          attendance_date text,
+          file_name text,
+          mime_type text,
+          image_data blob,
+          created_at timestamp,
+          expires_at timestamp
+        ) WITH default_time_to_live = 86400
+      `);
+      // Backfill image_data column if table existed from earlier metadata-only schema
+      await client
+        .execute(`ALTER TABLE attendance_selfies ADD image_data blob`)
+        .catch(() => {});
+      cassandraTableReady = true;
+    } catch {
+      throw createStorageError(
+        'Selfie storage table initialization failed in Cassandra. Check-in cannot be completed.',
+        503,
+      );
+    }
+  }
+
   return client;
 }
 
@@ -42,93 +66,64 @@ function parseDataUrl(dataUrl) {
     String(dataUrl || '').trim(),
   );
   if (!match) return null;
-  const mimeType = match[1].toLowerCase();
+  const rawMime = match[1].toLowerCase();
+  const mimeType = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
   const ext = mimeType.includes('png') ? 'png' : mimeType.includes('webp') ? 'webp' : 'jpg';
   const buffer = Buffer.from(match[2], 'base64');
+  if (!buffer.length) return null;
   return { mimeType, ext, buffer };
 }
 
 export async function saveTemporarySelfie({ employeeCode, userId, attendanceDate, dataUrl }) {
   const parsed = parseDataUrl(dataUrl);
   if (!parsed) {
-    throw new Error('A valid captured selfie image (PNG, JPEG, or WebP) is required.');
+    throw createStorageError(
+      'A valid captured selfie image (PNG, JPEG, or WebP) is required.',
+      400,
+    );
   }
-  if (parsed.buffer.length > 4 * 1024 * 1024) {
-    throw new Error('Selfie image exceeds 4MB limit.');
+  if (parsed.buffer.length > MAX_SELFIE_BYTES) {
+    throw createStorageError('Selfie image exceeds the 4MB maximum size limit.', 413);
   }
 
-  await ensureSelfieDir();
+  const client = await ensureCassandraSelfieTable();
   const selfieId = `selfie-${crypto.randomUUID()}`;
   const fileName = `${selfieId}.${parsed.ext}`;
-  const filePath = path.join(SELFIE_DIR, fileName);
-
-  await fs.writeFile(filePath, parsed.buffer);
-
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SELFIE_TTL_SECONDS * 1000);
-  let storedInCassandra = false;
 
-  if (isCassandraConfigured()) {
-    try {
-      const client = await ensureCassandraSelfieTable();
-      if (client) {
-        await client.execute(
-          `INSERT INTO attendance_selfies (
-            selfie_id, employee_code, user_id, attendance_date, file_name, mime_type, created_at, expires_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?) USING TTL ?`,
-          [
-            selfieId,
-            String(employeeCode),
-            String(userId || ''),
-            String(attendanceDate),
-            fileName,
-            parsed.mimeType,
-            now,
-            expiresAt,
-            SELFIE_TTL_SECONDS,
-          ],
-          { prepare: true },
-        );
-        storedInCassandra = true;
-      }
-    } catch (error) {
-      console.error('Cassandra selfie metadata insert failed (file saved locally for 24h cleanup):', error.message);
-    }
+  try {
+    await client.execute(
+      `INSERT INTO attendance_selfies (
+        selfie_id, employee_code, user_id, attendance_date, file_name, mime_type, image_data, created_at, expires_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) USING TTL ?`,
+      [
+        selfieId,
+        String(employeeCode),
+        String(userId || ''),
+        String(attendanceDate),
+        fileName,
+        parsed.mimeType,
+        parsed.buffer,
+        now,
+        expiresAt,
+        SELFIE_TTL_SECONDS,
+      ],
+      { prepare: true },
+    );
+  } catch {
+    throw createStorageError(
+      'Failed to store attendance selfie in Cassandra. Check-in was not recorded.',
+      503,
+    );
   }
 
   return {
     selfieId,
     fileName,
     expiresAt: expiresAt.toISOString(),
-    storedInCassandra,
+    storedInCassandra: true,
   };
-}
-
-export async function cleanupExpiredSelfieFiles() {
-  try {
-    await ensureSelfieDir();
-    const files = await fs.readdir(SELFIE_DIR);
-    const cutoffMs = Date.now() - SELFIE_TTL_SECONDS * 1000;
-    let deletedCount = 0;
-
-    for (const file of files) {
-      const filePath = path.join(SELFIE_DIR, file);
-      try {
-        const stats = await fs.stat(filePath);
-        if (stats.isFile() && stats.mtimeMs < cutoffMs) {
-          await fs.unlink(filePath);
-          deletedCount += 1;
-        }
-      } catch {
-        // Ignore transient file access errors
-      }
-    }
-
-    return deletedCount;
-  } catch (error) {
-    console.error('Selfie cleanup error:', error.message);
-    return 0;
-  }
 }
 
 export async function getTemporarySelfie(selfieId) {
@@ -137,81 +132,62 @@ export async function getTemporarySelfie(selfieId) {
     return { expired: true };
   }
 
-  let fileName = null;
-  let mimeType = null;
-  let expiresAt = null;
-
-  if (isCassandraConfigured()) {
-    try {
-      const client = await ensureCassandraSelfieTable();
-      if (client) {
-        const res = await client.execute(
-          `SELECT file_name, mime_type, expires_at FROM attendance_selfies WHERE selfie_id = ? LIMIT 1`,
-          [cleanId],
-          { prepare: true },
-        );
-        if (!res.rowLength) {
-          // Expired in Cassandra via 24h TTL
-          await ensureSelfieDir();
-          for (const ext of ['png', 'jpg', 'webp']) {
-            await fs.unlink(path.join(SELFIE_DIR, `${cleanId}.${ext}`)).catch(() => {});
-          }
-          return { expired: true };
-        }
-        const row = res.first();
-        fileName = row.file_name;
-        mimeType = row.mime_type;
-        expiresAt = row.expires_at ? new Date(row.expires_at) : null;
-        if (expiresAt && expiresAt.getTime() <= Date.now()) {
-          return { expired: true };
-        }
-      }
-    } catch (error) {
-      console.error('Cassandra selfie lookup failed:', error.message);
-    }
+  const client = await ensureCassandraSelfieTable();
+  let res;
+  try {
+    res = await client.execute(
+      `SELECT mime_type, image_data, expires_at FROM attendance_selfies WHERE selfie_id = ? LIMIT 1`,
+      [cleanId],
+      { prepare: true },
+    );
+  } catch {
+    throw createStorageError('Selfie storage service (Cassandra) is currently unavailable.', 503);
   }
 
-  await ensureSelfieDir();
-  const candidates = fileName
-    ? [{ file: fileName, mime: mimeType || 'image/png' }]
-    : [
-        { file: `${cleanId}.png`, mime: 'image/png' },
-        { file: `${cleanId}.jpg`, mime: 'image/jpeg' },
-        { file: `${cleanId}.webp`, mime: 'image/webp' },
-      ];
-
-  const cutoffMs = Date.now() - SELFIE_TTL_SECONDS * 1000;
-  for (const candidate of candidates) {
-    const filePath = path.join(SELFIE_DIR, candidate.file);
-    try {
-      const stats = await fs.stat(filePath);
-      if (stats.mtimeMs < cutoffMs) {
-        await fs.unlink(filePath).catch(() => {});
-        return { expired: true };
-      }
-      const buffer = await fs.readFile(filePath);
-      return {
-        expired: false,
-        mimeType: candidate.mime,
-        buffer,
-        expiresAt: expiresAt ? expiresAt.toISOString() : new Date(stats.mtimeMs + SELFIE_TTL_SECONDS * 1000).toISOString(),
-      };
-    } catch {
-      // Try next extension
-    }
+  if (!res.rowLength) {
+    return { expired: true };
   }
 
-  return { expired: true };
+  const row = res.first();
+  const expiresAt = row.expires_at ? new Date(row.expires_at) : null;
+  if (expiresAt && expiresAt.getTime() <= Date.now()) {
+    return { expired: true };
+  }
+
+  if (!row.image_data) {
+    return { expired: true };
+  }
+
+  const buffer = Buffer.isBuffer(row.image_data) ? row.image_data : Buffer.from(row.image_data);
+  if (!buffer.length) {
+    return { expired: true };
+  }
+
+  return {
+    expired: false,
+    mimeType: row.mime_type || 'image/jpeg',
+    buffer,
+    expiresAt: expiresAt ? expiresAt.toISOString() : null,
+  };
+}
+
+export async function deleteTemporarySelfie(selfieId) {
+  const cleanId = String(selfieId || '').trim();
+  if (!cleanId || !/^selfie-[a-f0-9-]+$/i.test(cleanId)) return false;
+  try {
+    const client = await ensureCassandraSelfieTable();
+    await client.execute(
+      `DELETE FROM attendance_selfies WHERE selfie_id = ?`,
+      [cleanId],
+      { prepare: true },
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function startSelfieCleanupWorker() {
-  cleanupExpiredSelfieFiles().catch(() => {});
-  if (cleanupTimer) return cleanupTimer;
-  cleanupTimer = setInterval(() => {
-    cleanupExpiredSelfieFiles().catch(() => {});
-  }, CLEANUP_INTERVAL_MS);
-  if (typeof cleanupTimer.unref === 'function') {
-    cleanupTimer.unref();
-  }
-  return cleanupTimer;
+  // Cassandra handles 24-hour selfie expiration automatically via USING TTL 86400.
+  return null;
 }

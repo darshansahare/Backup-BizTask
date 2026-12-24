@@ -33,6 +33,11 @@ function EmployeeCheckInModalContent({
 }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const [workMode, setWorkMode] = useState('Present'); // 'Present' | 'WFH'
   const [cameraStatus, setCameraStatus] = useState('idle'); // 'idle' | 'requesting' | 'live' | 'captured' | 'denied' | 'unavailable' | 'error'
@@ -59,7 +64,7 @@ function EmployeeCheckInModalContent({
     const handleEsc = (e) => {
       if (e.key === 'Escape') {
         stopCameraStream();
-        onClose();
+        onCloseRef.current?.();
       }
     };
     window.addEventListener('keydown', handleEsc);
@@ -67,7 +72,7 @@ function EmployeeCheckInModalContent({
       window.removeEventListener('keydown', handleEsc);
       stopCameraStream();
     };
-  }, [onClose, stopCameraStream]);
+  }, [stopCameraStream]);
 
   useEffect(() => {
     if (cameraStatus === 'live' && videoRef.current && streamRef.current) {
@@ -89,12 +94,16 @@ function EmployeeCheckInModalContent({
     }
 
     setCameraStatus('requesting');
+    stopCameraStream();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       });
       streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
       setCameraStatus('live');
     } catch (err) {
       stopCameraStream();
@@ -289,7 +298,7 @@ function EmployeeCheckInModalContent({
                   autoPlay
                   playsInline
                   muted
-                  className="w-full max-h-[200px] object-cover"
+                  className="w-full max-h-[200px] object-cover -scale-x-100"
                 />
               </div>
             )}
