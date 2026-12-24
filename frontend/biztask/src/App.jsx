@@ -55,7 +55,7 @@ import {
 } from './services/authService';
 import { fetchEmployees } from './services/employeeService';
 import { fetchClientRecords, saveClientRecord } from './services/clientService';
-import { fetchClientWorkRequests } from './services/clientWorkRequestService';
+import { fetchAdminClientWorkRequests, fetchClientWorkRequests } from './services/clientWorkRequestService';
 import { fetchLeads } from './services/leadService';
 import { fetchMeetings } from './services/meetingService';
 import { fetchContentItems } from './services/contentService';
@@ -634,6 +634,12 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             setSharedContentItems(items.filter((i) => !del.has(i.id)));
           })
           .catch(() => { });
+      } else if (type.startsWith('work_request:')) {
+        if (activeRole === PORTAL_ROLES.CLIENT) {
+          fetchClientWorkRequests(token).then(setSharedWorkRequests).catch(() => { });
+        } else if ([PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN].includes(activeRole)) {
+          fetchAdminClientWorkRequests(token).then(setSharedWorkRequests).catch(() => { });
+        }
       } else if (type.startsWith('invoice:')) {
         if ([PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.CLIENT].includes(activeRole)) {
           fetchInvoices(token).then(setSharedInvoices).catch(() => { });
@@ -661,19 +667,18 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   }, [backendSession?.token, backendSession?.mustChangePassword, activeRole]);
   useEffect(() => {
     const token = backendSession?.token;
-    if (!token || activeRole !== PORTAL_ROLES.CLIENT) return undefined;
+    const isClient = activeRole === PORTAL_ROLES.CLIENT;
+    const isAdmin = [PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN].includes(activeRole);
+    if (!token || (!isClient && !isAdmin)) return undefined;
     let cancelled = false;
-    fetchClientWorkRequests(token).then((requests) => {
-      if (cancelled) return;
-      setSharedWorkRequests((current) => {
-        const byId = new Map(requests.map((request) => [request.id, request]));
-        const merged = current.map((request) => byId.get(request.id) || request);
-        const known = new Set(merged.map((request) => request.id));
-        return [...requests.filter((request) => !known.has(request.id)), ...merged];
-      });
-    }).catch((error) => console.error('Failed to load client work requests:', error.message));
+    const loader = isClient ? fetchClientWorkRequests(token) : fetchAdminClientWorkRequests(token);
+    loader
+      .then((requests) => {
+        if (!cancelled) setSharedWorkRequests(requests);
+      })
+      .catch((error) => console.error('Failed to load client work requests:', error.message));
     return () => { cancelled = true; };
-  }, [backendSession?.token, activeRole]);
+  }, [backendSession?.token, activeRole, syncGeneration]);
   const [sharedUserAccounts, setSharedUserAccounts] = useState([]);
 
   const handleEmployeesSync = (updaterOrNext) => {
@@ -2195,6 +2200,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           role={activeRole}
           clients={sharedClients}
           onboardingRequests={sharedOnboardingRequests}
+          workRequests={sharedWorkRequests}
           teams={sharedTeams}
           employees={sharedEmployees}
           tasks={sharedTasks}
@@ -2204,6 +2210,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           apiToken={backendSession?.token}
           clientRecordsLoadError={clientRecordsLoadError}
           onOnboardingChange={setSharedOnboardingRequests}
+          onWorkRequestsChange={setSharedWorkRequests}
           onOpenTaskDetails={(taskId) => navigateTo('tasks', { openTaskId: taskId })}
         />
       ) : !isProfileView && activeItem.id === 'sales-pipeline' ? (
