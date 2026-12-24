@@ -166,6 +166,7 @@ export const ROLE_NAVIGATION_CONFIG = {
       { id: 'content-calendar', label: 'Content Calendar', icon: 'content-calendar', path: '/content-calendar', description: 'View scheduled and upcoming content.' },
       { id: 'growth', label: 'Growth Analytics', icon: 'growth-analytics', path: '/growth', description: 'Monitor business performance and growth.' },
       { id: 'meetings', label: 'Meetings', icon: 'meetings', path: '/meetings', description: 'View meetings and important updates.' },
+      { id: 'settings', label: 'Settings', icon: 'settings', path: '/settings', description: 'Manage your profile, security, and notification preferences.' },
     ],
   },
 };

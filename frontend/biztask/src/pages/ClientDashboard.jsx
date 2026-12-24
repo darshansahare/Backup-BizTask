@@ -12,7 +12,6 @@ import {
   IconGrowthAnalytics,
   IconInvoices,
   IconMeetings,
-  IconPlus,
   IconReviews,
   IconTasks,
 } from '../components/icons/NavIcons';
@@ -221,14 +220,6 @@ export default function ClientDashboard({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('work-requests')}
-          className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-auto"
-        >
-          <IconPlus className="w-[15px] h-[15px] text-[#F5D66F]" />
-          <span>New Work Request</span>
-        </button>
       </section>
 
       {normalizedQuery && (
