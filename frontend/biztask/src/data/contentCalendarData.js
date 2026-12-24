@@ -83,19 +83,20 @@ export { formatCalendarDate, formatFullDate, formatTime12h };
  * Presentation-only role permission matrix for the shared Content Calendar.
  */
 export function getContentPermissions(role, authenticatedClientId = null) {
-  const canAuthor =
+  const canCreateOrUpdate =
     role === 'super_admin' || role === 'admin' || role === 'team_lead';
+  const canDelete = role === 'super_admin' || role === 'admin';
   const isClientPortal = role === 'client';
 
   return {
     canView: true,
-    canCreate: canAuthor,
-    canEdit: canAuthor,
-    canReschedule: canAuthor,
-    canDelete: canAuthor,
+    canCreate: canCreateOrUpdate,
+    canEdit: canCreateOrUpdate,
+    canReschedule: canCreateOrUpdate,
+    canDelete,
     canViewInternalNotes: !isClientPortal,
     canViewEmployeeDetails: !isClientPortal,
-    isReadOnly: !canAuthor,
+    isReadOnly: !canCreateOrUpdate,
     isClientPortal,
     scopedClientId: isClientPortal ? authenticatedClientId : null,
   };

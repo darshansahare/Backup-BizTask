@@ -53,7 +53,8 @@ const initializeContentTable = () => (initialized ||= pool.query(`
 `));
 
 const ALLOWED_STATUSES = new Set(['Draft', 'In Progress', 'In Review', 'Approved', 'Rejected', 'Scheduled', 'Published']);
-const WRITE_ROLES = new Set(['super_admin', 'admin', 'team_lead']);
+const CREATE_UPDATE_ROLES = new Set(['super_admin', 'admin', 'team_lead']);
+const DELETE_ROLES = new Set(['super_admin', 'admin']);
 const getHashtags = (caption, explicit = []) => [...new Set([
   ...(Array.isArray(explicit) ? explicit.map((tag) => String(tag).trim()).filter(Boolean) : []),
   ...(String(caption || '').match(/#[\p{L}\p{N}_]+/gu) || []),
@@ -116,16 +117,40 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,CASE WHEN EXISTS (SELECT 1 FROM emplo
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title,client_id=EXCLUDED.client_id,client_name=EXCLUDED.client_name,project_id=EXCLUDED.project_id,project_name=EXCLUDED.project_name,platform=EXCLUDED.platform,platforms=EXCLUDED.platforms,content_type=EXCLUDED.content_type,team_id=EXCLUDED.team_id,team_name=EXCLUDED.team_name,assigned_employee_code=EXCLUDED.assigned_employee_code,linked_task_id=EXCLUDED.linked_task_id,publish_date=EXCLUDED.publish_date,publish_time=EXCLUDED.publish_time,caption=EXCLUDED.caption,hashtags=EXCLUDED.hashtags,attachments=EXCLUDED.attachments,status=EXCLUDED.status,internal_notes=EXCLUDED.internal_notes,activity_history=EXCLUDED.activity_history,content_data=EXCLUDED.content_data,is_deleted=FALSE,updated_at=NOW() RETURNING *`;
 const CREATE_SQL = INSERT_SQL.slice(0, INSERT_SQL.indexOf('\nON CONFLICT')) + ' RETURNING *';
 
-const requireWriter = (req, res) => {
-  if (WRITE_ROLES.has(req.user?.role)) return true;
-  res.status(403).json({ success: false, message: 'Only Super Admin, Admin, or Team Lead can modify content.' });
+const requireCreateOrUpdate = (req, res) => {
+  if (CREATE_UPDATE_ROLES.has(req.user?.role)) return true;
+  res.status(403).json({ success: false, message: 'Only Super Admin, Admin, or Team Lead can create or update content.' });
   return false;
 };
 
-const teamLeadContentScope = (userParam = '$1') => `(
-  item.team_id IN (SELECT lead.team_id FROM employees lead WHERE lead.user_id=${userParam} AND lead.team_id IS NOT NULL)
-  OR item.assigned_employee_code IN (SELECT member.employee_code FROM employees lead JOIN employees member ON member.team_id=lead.team_id WHERE lead.user_id=${userParam})
-  OR item.linked_task_id IN (SELECT task."taskId" FROM tasks task WHERE task."teamLeadId"=${userParam} UNION SELECT task.id::text FROM tasks task WHERE task."teamLeadId"=${userParam})
+const requireDelete = (req, res) => {
+  if (DELETE_ROLES.has(req.user?.role)) return true;
+  res.status(403).json({ success: false, message: 'Only Super Admin or Admin can delete content.' });
+  return false;
+};
+
+const employeeContentScope = (userParam = '$1') => `(
+  item.assigned_employee_code IN (SELECT employee.employee_code FROM employees employee WHERE employee.user_id=${userParam})
+  OR item.team_id IN (SELECT employee.team_id FROM employees employee WHERE employee.user_id=${userParam} AND employee.team_id IS NOT NULL)
+  OR item.team_id IN (SELECT team.id::text FROM teams team JOIN employees employee ON employee.team_id=team.id::text WHERE employee.user_id=${userParam})
+)`;
+
+const teamLeadContentScope = (userParam = '$1') => `EXISTS (
+  SELECT 1 FROM employees lead
+  WHERE lead.user_id=${userParam} AND lead.team_id IS NOT NULL
+    AND (
+      item.team_id=lead.team_id
+      OR item.assigned_employee_code IN (
+        SELECT member.employee_code FROM employees member WHERE member.team_id=lead.team_id
+      )
+      OR (item.team_id IS NULL AND item.linked_task_id IN (
+        SELECT task."taskId" FROM tasks task
+        WHERE task."teamLeadId"=${userParam} AND task."teamId"::text=lead.team_id
+        UNION
+        SELECT task.id::text FROM tasks task
+        WHERE task."teamLeadId"=${userParam} AND task."teamId"::text=lead.team_id
+      ))
+    )
 )`;
 const clientContentScope = (userParam = '$1') => `item.client_id IN (
   SELECT record.id FROM client_management_records record JOIN users scoped_user ON LOWER(record.payload->>'email')=LOWER(scoped_user.email)
@@ -135,10 +160,20 @@ const clientContentScope = (userParam = '$1') => `item.client_id IN (
 const canManageContent = async (user, item) => {
   if (user?.role !== 'team_lead') return true;
   const result = await pool.query(`SELECT EXISTS (
-    SELECT 1 FROM employees lead WHERE lead.user_id=$1 AND (
-      lead.team_id=$2 OR EXISTS (SELECT 1 FROM employees member WHERE member.team_id=lead.team_id AND member.employee_code=$3)
-    )
-  ) OR EXISTS (SELECT 1 FROM tasks task WHERE task."teamLeadId"=$1 AND (task."taskId"=$4 OR task.id::text=$4)) AS allowed`,
+    SELECT 1 FROM employees lead
+    WHERE lead.user_id=$1 AND lead.team_id IS NOT NULL
+      AND ($2<>'' OR $3<>'' OR $4<>'')
+      AND ($2='' OR lead.team_id=$2)
+      AND ($3='' OR EXISTS (
+        SELECT 1 FROM employees member
+        WHERE member.team_id=lead.team_id AND member.employee_code=$3
+      ))
+      AND ($4='' OR EXISTS (
+        SELECT 1 FROM tasks task
+        WHERE (task."taskId"=$4 OR task.id::text=$4)
+          AND task."teamId"::text=lead.team_id
+      ))
+  ) AS allowed`,
   [user.id, String(item?.teamId || ''), String(item?.assignedEmployeeId || ''), String(item?.linkedTaskId || '')]);
   return result.rows[0]?.allowed === true;
 };
@@ -148,9 +183,10 @@ export const listContent = async (req, res) => {
     await initializeContentTable();
     const scoped = req.user?.role === 'team_lead';
     const isClient = req.user?.role === 'client';
-    const scope = scoped ? teamLeadContentScope() : isClient ? clientContentScope() : '';
-    const result = await pool.query(`SELECT item.* FROM content_calendar_items item WHERE item.is_deleted=FALSE${scope ? ` AND ${scope}` : ''} ORDER BY item.publish_date,item.publish_time,item.id`, scoped || isClient ? [req.user.id] : []);
-    const deleted = scoped || isClient ? { rows: [] } : await pool.query('SELECT id FROM content_calendar_items WHERE is_deleted=TRUE');
+    const isEmployee = req.user?.role === 'employee';
+    const scope = scoped ? teamLeadContentScope() : isClient ? clientContentScope() : isEmployee ? employeeContentScope() : '';
+    const result = await pool.query(`SELECT item.* FROM content_calendar_items item WHERE item.is_deleted=FALSE${scope ? ` AND ${scope}` : ''} ORDER BY item.publish_date,item.publish_time,item.id`, scoped || isClient || isEmployee ? [req.user.id] : []);
+    const deleted = scoped || isClient || isEmployee ? { rows: [] } : await pool.query('SELECT id FROM content_calendar_items WHERE is_deleted=TRUE');
     return res.json({ success: true, items: result.rows.map((row) => isClient ? mapClientRow(row) : mapRow(row)), deletedIds: deleted.rows.map((row) => row.id) });
   } catch (error) {
     console.error('List content error:', error);
@@ -163,8 +199,9 @@ export const getContentById = async (req, res) => {
     await initializeContentTable();
     const scoped = req.user?.role === 'team_lead';
     const isClient = req.user?.role === 'client';
-    const scope = scoped ? teamLeadContentScope('$2') : isClient ? clientContentScope('$2') : '';
-    const result = await pool.query(`SELECT item.* FROM content_calendar_items item WHERE item.id=$1 AND item.is_deleted=FALSE${scope ? ` AND ${scope}` : ''}`, scoped || isClient ? [req.params.id, req.user.id] : [req.params.id]);
+    const isEmployee = req.user?.role === 'employee';
+    const scope = scoped ? teamLeadContentScope('$2') : isClient ? clientContentScope('$2') : isEmployee ? employeeContentScope('$2') : '';
+    const result = await pool.query(`SELECT item.* FROM content_calendar_items item WHERE item.id=$1 AND item.is_deleted=FALSE${scope ? ` AND ${scope}` : ''}`, scoped || isClient || isEmployee ? [req.params.id, req.user.id] : [req.params.id]);
     if (!result.rowCount) return res.status(404).json({ success: false, message: 'Content record not found.' });
     return res.json({ success: true, item: isClient ? mapClientRow(result.rows[0]) : mapRow(result.rows[0]) });
   } catch (error) {
@@ -174,7 +211,7 @@ export const getContentById = async (req, res) => {
 };
 
 export const createContent = async (req, res) => {
-  if (!requireWriter(req, res)) return;
+  if (!requireCreateOrUpdate(req, res)) return;
   const item = { ...req.body };
   const dateError = validateContentScheduleRules(item, null);
   if (dateError) return res.status(400).json({ success: false, message: dateError });
@@ -197,7 +234,7 @@ export const createContent = async (req, res) => {
       eventType: SOCKET_EVENTS.CONTENT_CREATED || 'content:created',
       entityId: saved.id,
       actorUserId: req.user?.id,
-      rooms: ['role:super_admin', 'role:admin', saved.teamId ? `team:${saved.teamId}` : null].filter(Boolean),
+      rooms: ['role:super_admin', 'role:admin', 'role:employee', 'role:client', saved.teamId ? `team:${saved.teamId}` : null].filter(Boolean),
       scope: { teamId: saved.teamId, clientId: saved.clientId },
       summary: { title: saved.title, publishDate: saved.publishDate, status: saved.status },
     });
@@ -210,7 +247,7 @@ export const createContent = async (req, res) => {
 };
 
 export const updateContent = async (req, res) => {
-  if (!requireWriter(req, res)) return;
+  if (!requireCreateOrUpdate(req, res)) return;
   const item = { ...req.body, id: req.params.id };
   if (!isValidContent(item)) return res.status(400).json({ success: false, message: 'Content record details are invalid.' });
   try {
@@ -244,7 +281,7 @@ export const updateContent = async (req, res) => {
           : 'content:updated',
       entityId: saved.id,
       actorUserId: req.user?.id,
-      rooms: ['role:super_admin', 'role:admin', saved.teamId ? `team:${saved.teamId}` : null].filter(Boolean),
+      rooms: ['role:super_admin', 'role:admin', 'role:employee', 'role:client', saved.teamId ? `team:${saved.teamId}` : null].filter(Boolean),
       scope: { teamId: saved.teamId, clientId: saved.clientId },
       summary: { title: saved.title, publishDate: saved.publishDate, status: saved.status },
     });
@@ -256,17 +293,25 @@ export const updateContent = async (req, res) => {
 };
 
 export const deleteContent = async (req, res) => {
-  if (!requireWriter(req, res)) return;
+  if (!requireDelete(req, res)) return;
   try {
     await initializeContentTable();
     const scoped = req.user?.role === 'team_lead';
-    const previous = await pool.query(`SELECT item.title, item.status FROM content_calendar_items item WHERE item.id=$1 AND item.is_deleted=FALSE${scoped ? ` AND ${teamLeadContentScope('$2')}` : ''}`, scoped ? [req.params.id, req.user.id] : [req.params.id]);
+    const previous = await pool.query(`SELECT item.title, item.status, item.team_id FROM content_calendar_items item WHERE item.id=$1 AND item.is_deleted=FALSE${scoped ? ` AND ${teamLeadContentScope('$2')}` : ''}`, scoped ? [req.params.id, req.user.id] : [req.params.id]);
     if (scoped && !previous.rowCount) return res.status(404).json({ success: false, message: 'Content record not found.' });
     await pool.query(`INSERT INTO content_calendar_items (id,is_deleted,content_data) VALUES ($1,TRUE,'{}'::jsonb)
       ON CONFLICT (id) DO UPDATE SET is_deleted=TRUE,updated_at=NOW()`, [req.params.id]);
     recordActivity(req, {
       module: 'Content Calendar', action: 'content_deleted', entityId: req.params.id,
       description: `Deleted content item ${previous.rows[0]?.title || req.params.id}.`, oldValue: previous.rows[0] || null,
+    });
+    const targetTeamId = previous.rows[0]?.team_id || '';
+    emitDomainEvent({
+      eventType: 'content:deleted',
+      entityId: req.params.id,
+      actorUserId: req.user?.id,
+      rooms: ['role:super_admin', 'role:admin', 'role:employee', 'role:client', targetTeamId ? `team:${targetTeamId}` : null].filter(Boolean),
+      scope: { teamId: targetTeamId },
     });
     return res.json({ success: true, message: 'Content deleted.' });
   } catch (error) {
@@ -276,7 +321,7 @@ export const deleteContent = async (req, res) => {
 };
 
 export const updateContentStatus = async (req, res) => {
-  if (!requireWriter(req, res)) return;
+  if (!requireCreateOrUpdate(req, res)) return;
   const status = String(req.body?.status || '');
   if (!ALLOWED_STATUSES.has(status)) return res.status(400).json({ success: false, message: 'Invalid content status.' });
   try {
@@ -292,6 +337,14 @@ export const updateContentStatus = async (req, res) => {
       oldValue: { status: current.rows[0].status }, newValue: { status },
     });
     notifyEmployeeCode(item.assignedEmployeeId, { type: 'content_status', title: 'Content status updated', body: `${item.title} is now ${status}.`, module: 'Content Calendar', entityId: item.id, targetRoute: 'content-calendar', excludeUserId: req.user?.id, dedupeKey: `content:${item.id}:status:${status}:${result.rows[0].updated_at}` });
+    emitDomainEvent({
+      eventType: 'content:updated',
+      entityId: item.id,
+      actorUserId: req.user?.id,
+      rooms: ['role:super_admin', 'role:admin', 'role:employee', 'role:client', item.teamId ? `team:${item.teamId}` : null].filter(Boolean),
+      scope: { teamId: item.teamId, clientId: item.clientId },
+      summary: { title: item.title, publishDate: item.publishDate, status },
+    });
     return res.json({ success: true, item: mapRow(result.rows[0]) });
   } catch (error) {
     console.error('Update content status error:', error);

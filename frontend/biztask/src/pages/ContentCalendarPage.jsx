@@ -223,11 +223,14 @@ export default function ContentCalendarPage({
   const scopedItems = useMemo(() => {
     const portalFiltered = filterContentForPortal(items, role, authenticatedClientId);
     if (isTeamLead && tlScope) {
+      const authorizedTaskIds = new Set(
+        visibleTasks.map((task) => task.id),
+      );
       return portalFiltered.filter(
         (item) =>
           (item.teamId && tlScope.authorizedTeamIds.has(item.teamId)) ||
-          (item.clientId && tlScope.authorizedClientIds.has(item.clientId)) ||
-          (item.assignedEmployeeId && tlScope.teamEmployeeIds.has(item.assignedEmployeeId)),
+          (item.assignedEmployeeId && tlScope.teamEmployeeIds.has(item.assignedEmployeeId)) ||
+          (item.linkedTaskId && authorizedTaskIds.has(item.linkedTaskId)),
       );
     }
     if (isEmployee) {
@@ -239,7 +242,7 @@ export default function ContentCalendarPage({
       );
     }
     return portalFiltered;
-  }, [items, role, authenticatedClientId, isTeamLead, isEmployee, tlScope, empTeamId, empId, empName]);
+  }, [items, role, authenticatedClientId, isTeamLead, isEmployee, tlScope, visibleTasks, empTeamId, empId, empName]);
 
   const metrics = useMemo(() => computeContentMetrics(scopedItems), [scopedItems]);
 
