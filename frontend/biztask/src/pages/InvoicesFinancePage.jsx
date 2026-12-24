@@ -18,6 +18,7 @@ import InvoiceFormDrawer from '../components/invoices/InvoiceFormDrawer';
 import InvoicePreviewModal from '../components/invoices/InvoicePreviewModal';
 import RecordPaymentModal from '../components/invoices/RecordPaymentModal';
 import { createInvoice, deleteInvoice, downloadInvoiceReport, queueInvoiceReminder, recordInvoicePayment, updateInvoice, updateInvoiceStatus } from '../services/invoiceService';
+import { fetchProjects } from '../services/projectService';
 import {
   computeFinanceKpis,
   FINANCE_REFERENCE_TODAY,
@@ -63,6 +64,28 @@ export default function InvoicesFinancePage({
   // Drawers & Modals
   const [formState, setFormState] = useState({ isOpen: false, editingInvoice: null });
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
+  const [projects, setProjects] = useState([]);
+  const [projectsError, setProjectsError] = useState('');
+
+  useEffect(() => {
+    if (!apiToken) {
+      setProjects([]);
+      return undefined;
+    }
+    let cancelled = false;
+    setProjectsError('');
+    fetchProjects(apiToken)
+      .then((rows) => {
+        if (!cancelled) setProjects(rows);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setProjects([]);
+          setProjectsError(err.message || 'Failed to load projects.');
+        }
+      });
+    return () => { cancelled = true; };
+  }, [apiToken]);
   useEffect(() => {
     if (openInvoiceIdSignal) setSelectedInvoiceId(openInvoiceIdSignal);
   }, [openInvoiceIdSignal]);
@@ -527,6 +550,7 @@ export default function InvoicesFinancePage({
         isOpen={formState.isOpen}
         editingInvoice={formState.editingInvoice}
         clients={clients}
+        projects={projects}
         onClose={() => setFormState({ isOpen: false, editingInvoice: null })}
         onSaveDraft={handleSaveDraft}
         onRequestIssue={(payload) =>

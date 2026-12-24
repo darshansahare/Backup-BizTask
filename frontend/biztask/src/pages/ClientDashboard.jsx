@@ -15,10 +15,6 @@ import {
   IconReviews,
   IconTasks,
 } from '../components/icons/NavIcons';
-import {
-  CLIENT_GROWTH_MOCK,
-  CLIENT_PROJECTS_MOCK,
-} from '../data/clientManagementData';
 import { formatCurrencyAmount } from '../data/invoicesFinanceData';
 import { fetchGrowthAnalytics } from '../services/growthAnalyticsService';
 import {
@@ -70,7 +66,7 @@ export default function ClientDashboard({
     () =>
       clients.find((c) => c.id === clientId) || {
         id: clientId,
-        companyName: user?.companyName || 'Northstar Retail',
+        companyName: user?.companyName || user?.name || 'Client Workspace',
         assignedTeamId: user?.teamId || 'team-1',
       },
     [clients, clientId, user],
@@ -81,12 +77,19 @@ export default function ClientDashboard({
 
   const [selectedProjectModal, setSelectedProjectModal] = useState(null);
   const [liveGrowth, setLiveGrowth] = useState(null);
+  const [growthError, setGrowthError] = useState('');
   useEffect(() => {
     if (!apiToken) return undefined;
     let cancelled = false;
+    setGrowthError('');
     fetchGrowthAnalytics(apiToken).then((analytics) => {
       if (!cancelled) setLiveGrowth(analytics);
-    }).catch(() => {});
+    }).catch((err) => {
+      if (!cancelled) {
+        setLiveGrowth(null);
+        setGrowthError(err.message || 'Unable to load client growth summary.');
+      }
+    });
     return () => { cancelled = true; };
   }, [apiToken]);
 
@@ -102,7 +105,7 @@ export default function ClientDashboard({
         projectMap.set(task.projectId, { id: task.projectId, name: task.projectName, clientId, status: 'In Progress', progress: 0 });
       }
     });
-    const base = projectMap.size ? [...projectMap.values()] : CLIENT_PROJECTS_MOCK.filter((p) => p.clientId === clientId);
+    const base = [...projectMap.values()];
     return base.map((p) => {
       const pTasks = clientTasks.filter((t) => t.projectId === p.id);
       const completed = pTasks.filter((t) => t.status === 'Completed').length;
@@ -173,7 +176,9 @@ export default function ClientDashboard({
 
   const growthSummary = liveGrowth
     ? { metricLabel: 'Task Completion', deltaLabel: `${liveGrowth.summary?.taskCompletionRate || 0}%`, afterValue: `${liveGrowth.summary?.completedTasks || 0} / ${liveGrowth.summary?.totalTasks || 0} tasks`, isLive: true }
-    : CLIENT_GROWTH_MOCK[clientId]?.summary || null;
+    : growthError
+      ? { error: growthError }
+      : null;
 
   const clientMeetings = useMemo(() => {
     const scoped = meetings.filter(
@@ -370,14 +375,14 @@ export default function ClientDashboard({
               <div className="mt-4 rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6] p-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <EmployeeAvatar
-                    name={teamLead?.fullName || 'Riya Kulkarni'}
-                    initials={teamLead?.initials || 'RK'}
+                    name={teamLead?.fullName || 'Team Lead'}
+                    initials={teamLead?.initials || 'TL'}
                     size="sm"
                   />
                   <div className="min-w-0">
                     <p className="text-[11px] text-[#6E6E6B]">Assigned Team</p>
                     <p className="truncate text-[13px] font-semibold text-[#292929]">
-                      {assignedTeam.name} · Lead: {teamLead?.fullName || 'Riya Kulkarni'}
+                      {assignedTeam.name} · Lead: {teamLead?.fullName || 'Unassigned'}
                     </p>
                   </div>
                 </div>

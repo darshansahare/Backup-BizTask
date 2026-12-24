@@ -18,7 +18,6 @@ import {
   computeDailyAttendanceSummary,
   resolveAttendanceRecord,
 } from '../data/attendanceData';
-import { CLIENT_GROWTH_MOCK, CLIENT_PROJECTS_MOCK } from '../data/clientManagementData';
 import { getEmployeeMonthAttendance } from '../data/employeeManagementData';
 import {
   computeEmployeePerformance,
@@ -122,18 +121,26 @@ export default function TeamAnalyticsPage({
   const [exportNotice, setExportNotice] = useState(null);
   const [exportingFormat, setExportingFormat] = useState('');
 
-  const scope = useMemo(
-    () =>
-      resolveTeamLeadScope({
-        user,
-        teams,
-        employees,
-        tasks,
-        clients,
-        projects: CLIENT_PROJECTS_MOCK,
-      }),
-    [user, teams, employees, tasks, clients],
-  );
+  const scope = useMemo(() => {
+    const projectMap = new Map();
+    tasks.forEach((task) => {
+      if (task.projectId && task.projectName && !projectMap.has(task.projectId)) {
+        projectMap.set(task.projectId, {
+          id: task.projectId,
+          name: task.projectName,
+          clientId: task.clientId || null,
+        });
+      }
+    });
+    return resolveTeamLeadScope({
+      user,
+      teams,
+      employees,
+      tasks,
+      clients,
+      projects: [...projectMap.values()],
+    });
+  }, [user, teams, employees, tasks, clients]);
 
   // Team task summary
   const taskMetrics = useMemo(() => {
@@ -248,22 +255,10 @@ export default function TeamAnalyticsPage({
   );
 
   const authorizedClientGrowth = useMemo(() => {
-    const manual = clientMetrics.filter((m) =>
+    return clientMetrics.filter((m) =>
       scope.authorizedClientIds.has(m.clientId),
     );
-    const mockCards = scope.authorizedClients
-      .map((cli) => {
-        const g = CLIENT_GROWTH_MOCK[cli.id];
-        if (!g?.summary) return null;
-        return {
-          clientId: cli.id,
-          clientName: cli.companyName,
-          ...g.summary,
-        };
-      })
-      .filter(Boolean);
-    return { manual, mockCards };
-  }, [clientMetrics, scope.authorizedClientIds, scope.authorizedClients]);
+  }, [clientMetrics, scope.authorizedClientIds]);
 
   const selectedEmployee = useMemo(
     () => scope.teamEmployees.find((e) => e.id === selectedEmployeeId) || null,
@@ -658,7 +653,7 @@ export default function TeamAnalyticsPage({
       </section>
 
       {/* Authorized Client Growth Metrics */}
-      {(authorizedClientGrowth.mockCards.length > 0 || authorizedClientGrowth.manual.length > 0) && (
+      {authorizedClientGrowth.length > 0 && (
         <section className="rounded-[16px] border border-[#E4E1E0] bg-white p-4 space-y-3">
           <div className="flex items-center gap-2">
             <IconGrowthAnalytics className="w-[16px] h-[16px] text-[#292929]" />
@@ -668,22 +663,22 @@ export default function TeamAnalyticsPage({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {authorizedClientGrowth.mockCards.map((item) => (
+            {authorizedClientGrowth.map((item) => (
               <div
-                key={item.clientId}
+                key={item.id}
                 className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6] p-3.5 space-y-2 text-[12px]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#292929]">{item.clientName}</span>
-                  <StatusBadge label={item.deltaLabel} variant="Approved" />
+                  <span className="font-semibold text-[#292929]">{item.clientName || item.clientId}</span>
+                  <StatusBadge label={item.metricName} variant="Approved" />
                 </div>
                 <p className="text-[#52524E]">
-                  {item.metricLabel}: <strong className="text-[#292929]">{item.beforeValue}</strong> →{' '}
-                  <strong className="text-[#1F4A2E]">{item.afterValue}</strong>
+                  Baseline: <strong className="text-[#292929]">{item.baselineValue} {item.unit}</strong> →{' '}
+                  Current: <strong className="text-[#1F4A2E]">{item.currentValue} {item.unit}</strong>
                 </p>
-                <p className="text-[11px] text-[#666662]">
-                  {item.secondaryLabel}: {item.secondaryBefore} → {item.secondaryAfter}
-                </p>
+                {item.dataSource && (
+                  <p className="text-[11px] text-[#666662]">Source: {item.dataSource}</p>
+                )}
               </div>
             ))}
           </div>

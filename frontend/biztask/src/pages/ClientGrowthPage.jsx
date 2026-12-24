@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import ClientGrowthChart from '../components/clients/ClientGrowthChart';
 import KpiCard from '../components/dashboard/KpiCard';
 import StatusBadge from '../components/dashboard/StatusBadge';
 import { IconGrowthAnalytics } from '../components/icons/NavIcons';
-import { CLIENT_GROWTH_MOCK } from '../data/clientManagementData';
 import { fetchGrowthAnalytics } from '../services/growthAnalyticsService';
 
 const PERIODS = [
@@ -35,25 +33,38 @@ export default function ClientGrowthPage({
   apiToken = '',
 }) {
   const clientId = user?.clientId || '';
-  const companyName = user?.companyName || 'Northstar Retail';
+  const companyName = user?.companyName || user?.name || 'Client Workspace';
   const [period, setPeriod] = useState('month');
   const [apiAnalytics, setApiAnalytics] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!apiToken) return undefined;
+    if (!apiToken) {
+      setApiAnalytics(null);
+      setAnalyticsError('Authentication is required to load client growth analytics.');
+      return undefined;
+    }
     let cancelled = false;
+    setAnalyticsLoading(true);
+    setAnalyticsError('');
     fetchGrowthAnalytics(apiToken).then((result) => {
       if (!cancelled) setApiAnalytics(result);
-    }).catch(() => {});
+    }).catch((err) => {
+      if (!cancelled) {
+        setApiAnalytics(null);
+        setAnalyticsError(err.message || 'Failed to load client growth analytics.');
+      }
+    }).finally(() => {
+      if (!cancelled) setAnalyticsLoading(false);
+    });
     return () => { cancelled = true; };
-  }, [apiToken]);
-
-  const baseMock = apiAnalytics ? null : CLIENT_GROWTH_MOCK[clientId] || null;
-  const periodChart = baseMock?.periods?.[period] || null;
+  }, [apiToken, attempt]);
 
   const recordedMetrics = useMemo(
-    () => apiAnalytics ? [] : clientMetrics.filter((m) => m.clientId === clientId),
-    [apiAnalytics, clientMetrics, clientId],
+    () => clientMetrics.filter((m) => m.clientId === clientId),
+    [clientMetrics, clientId],
   );
   const liveProjects = apiAnalytics?.projects || [];
   const liveSummary = apiAnalytics?.summary;
@@ -98,40 +109,28 @@ export default function ClientGrowthPage({
         </div>
       </section>
 
-      {/* Summary KPI Cards */}
-      {liveSummary && (
+      {/* Loading / Error / Live Summary KPI Cards */}
+      {analyticsLoading ? (
+        <div className="rounded-[14px] border border-[#E4E1E0] bg-white px-4 py-10 text-center text-[13px] text-[#52524E]" role="status">
+          Loading client growth analytics...
+        </div>
+      ) : analyticsError ? (
+        <div className="rounded-[14px] border border-[#E9C1C1] bg-[#FBE4E4]/50 px-5 py-8 text-center space-y-3" role="alert">
+          <p className="text-[14px] font-semibold text-[#8E2A2A]">Unable to load Growth Analytics</p>
+          <p className="text-[12px] text-[#52524E]">{analyticsError}</p>
+          <button
+            type="button"
+            onClick={() => setAttempt((n) => n + 1)}
+            className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      ) : liveSummary ? (
         <section aria-label="Live client project summary" className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-[16px]">
           <KpiCard title="Active Projects" value={liveProjects.filter((project) => project.status !== 'Completed').length} subtitle="From your current task records" tone="blue" icon={<IconGrowthAnalytics className="w-[18px] h-[18px]" />} />
           <KpiCard title="Completed Tasks" value={liveSummary.completedTasks || 0} subtitle={`${liveSummary.totalTasks || 0} total tasks`} tone="green" icon={<IconGrowthAnalytics className="w-[18px] h-[18px]" />} />
           <KpiCard title="Task Completion" value={`${liveSummary.taskCompletionRate || 0}%`} subtitle="Across your projects" tone="lavender" icon={<IconGrowthAnalytics className="w-[18px] h-[18px]" />} />
-        </section>
-      )}
-      {baseMock?.summary ? (
-        <section
-          aria-label="Client growth summary cards"
-          className="grid grid-cols-1 min-[360px]:grid-cols-2 xl:grid-cols-3 gap-[16px]"
-        >
-          <KpiCard
-            title={baseMock.summary.metricLabel}
-            value={baseMock.summary.afterValue}
-            subtitle={`Baseline: ${baseMock.summary.beforeValue} (${baseMock.summary.deltaLabel})`}
-            tone="green"
-            icon={<IconGrowthAnalytics className="w-[18px] h-[18px]" />}
-          />
-          <KpiCard
-            title={baseMock.summary.secondaryLabel}
-            value={baseMock.summary.secondaryAfter}
-            subtitle={`Baseline: ${baseMock.summary.secondaryBefore}`}
-            tone="blue"
-            icon={<IconGrowthAnalytics className="w-[18px] h-[18px]" />}
-          />
-          <KpiCard
-            title="Tracked Metrics"
-            value={recordedMetrics.length}
-            subtitle="Verified project KPIs"
-            tone="lavender"
-            icon={<IconGrowthAnalytics className="w-[18px] h-[18px]" />}
-          />
         </section>
       ) : null}
 
@@ -154,14 +153,7 @@ export default function ClientGrowthPage({
         </section>
       )}
 
-      {/* Native Canvas Chart for Selected Period */}
-      {periodChart && !apiAnalytics ? (
-        <ClientGrowthChart
-          title={periodChart.title}
-          rangeLabel={periodChart.rangeLabel}
-          series={periodChart.series}
-        />
-      ) : (
+      {!analyticsError && !analyticsLoading && (
         <div className="rounded-[14px] border border-[#E4E1E0] bg-white px-4 py-8 text-center">
           <p className="text-[13px] font-semibold text-[#292929]">
             No chart data recorded for {period} view

@@ -38,7 +38,7 @@ export default function ClientReviewsPage({
   apiToken = '',
 }) {
   const clientId = user?.clientId || '';
-  const companyName = user?.companyName || 'Northstar Retail';
+  const companyName = user?.companyName || user?.name || 'Client Workspace';
   const clientReviewerName = user?.name || 'Nikhil Malhotra';
 
   const [activeTab, setActiveTab] = useState('awaiting'); // 'awaiting' | 'approved' | 'changes' | 'all'

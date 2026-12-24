@@ -109,14 +109,14 @@ export default function TeamLeadDashboard({
   const [attendanceLoaded, setAttendanceLoaded] = useState(false);
   const [attendanceLoadFailed, setAttendanceLoadFailed] = useState(false);
 
-  const leadEmployeeId = user?.linkedEmployeeId || 'EMP-1011';
+  const leadEmployeeId = user?.linkedEmployeeId || '';
   const userTeamId = user?.teamId;
-  const leadName = user?.name || 'Riya Kulkarni';
+  const leadName = user?.name || 'Team Lead';
   const firstName = leadName.split(' ')[0] || 'Team Lead';
   const linkedLeadEmployee = useMemo(() => employees.find((employee) => employee.id === leadEmployeeId) || {
     id: leadEmployeeId,
     fullName: leadName,
-    department: user?.department || 'Creative & Content',
+    department: user?.department || '',
     teamId: user?.teamId,
     teamName: user?.teamName,
   }, [employees, leadEmployeeId, leadName, user]);

@@ -56,8 +56,8 @@ export default function EmployeeAttendanceHistoryPage({
   attendanceRecords = {},
   embedded = false,
 }) {
-  const employeeId = user?.linkedEmployeeId || 'EMP-1021';
-  const employeeName = user?.name || 'Karan Nair';
+  const employeeId = user?.linkedEmployeeId || '';
+  const employeeName = user?.name || 'Employee';
 
   const employeeObj = useMemo(
     () =>

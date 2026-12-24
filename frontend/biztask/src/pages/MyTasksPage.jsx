@@ -88,7 +88,7 @@ export default function MyTasksPage({
   onTasksChange,
   onLogActivity,
 }) {
-  const currentAssignee = user?.name || 'Riya Kulkarni';
+  const currentAssignee = user?.name || '';
 
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'today' | 'upcoming' | 'overdue'
   const [scopeFilter, setScopeFilter] = useState('all'); // 'all' | 'assigned' | 'personal'

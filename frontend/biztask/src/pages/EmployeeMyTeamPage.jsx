@@ -16,18 +16,25 @@ export default function EmployeeMyTeamPage({
   teams = [],
   employees = [],
 }) {
-  const employeeId = user?.linkedEmployeeId || 'EMP-1021';
+  const employeeId = user?.linkedEmployeeId || '';
   const teamId = user?.teamId || 'team-1';
   const [backendTeamData, setBackendTeamData] = useState(null);
+  const [teamLoadError, setTeamLoadError] = useState('');
 
   useEffect(() => {
     if (!authToken) return;
     let cancelled = false;
+    setTeamLoadError('');
     fetchMyTeam(authToken)
       .then((res) => {
         if (!cancelled && res) setBackendTeamData(res);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (!cancelled) {
+          console.error('Failed to load employee team:', err.message);
+          setTeamLoadError(err.message || 'Failed to load team details.');
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -49,7 +56,7 @@ export default function EmployeeMyTeamPage({
         status: 'Active',
         description:
           'Leads visual identity, campaign creative direction, and brand asset production.',
-        teamLeadId: 'EMP-1011',
+        teamLeadId: '',
       },
     [backendTeamData, resolvedTeams, teamId, user],
   );
@@ -107,7 +114,7 @@ export default function EmployeeMyTeamPage({
         />
         <KpiCard
           title="Team Lead"
-          value={teamLead?.fullName || 'Riya Kulkarni'}
+          value={teamLead?.fullName || 'Unassigned'}
           subtitle={teamLead?.designation || 'Team Lead'}
           tone="lavender"
           icon={<IconUser className="w-[18px] h-[18px]" />}

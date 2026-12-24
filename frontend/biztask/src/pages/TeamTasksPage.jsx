@@ -74,9 +74,9 @@ export default function TeamTasksPage({
   onNavigateReviews,
   onLogActivity,
 }) {
-  const leadEmployeeId = user?.linkedEmployeeId || 'EMP-1011';
+  const leadEmployeeId = user?.linkedEmployeeId || '';
   const userTeamId = user?.teamId;
-  const leadName = user?.name || 'Riya Kulkarni';
+  const leadName = user?.name || 'Team Lead';
 
   const [viewMode, setViewMode] = useState('list'); // 'list' | 'kanban'
   const [searchQuery, setSearchQuery] = useState('');

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getTodayDateStr } from '../../utils/dateTime';
-import { CLIENT_PROJECTS_MOCK } from '../../data/clientManagementData';
 import {
   findOverlappingMeetings,
   MEETING_MODES,
@@ -75,6 +74,7 @@ export default function MeetingFormDrawer({
   participantOptionsError = '',
   teams,
   clients,
+  projects = [],
   currentUser,
   onClose,
   onSubmit,
@@ -92,6 +92,7 @@ export default function MeetingFormDrawer({
       participantOptionsError={participantOptionsError}
       teams={teams}
       clients={clients}
+      projects={projects}
       currentUser={currentUser}
       onClose={onClose}
       onSubmit={onSubmit}
@@ -109,6 +110,7 @@ function MeetingFormDrawerContent({
   participantOptionsError = '',
   teams,
   clients,
+  projects = [],
   currentUser,
   onClose,
   onSubmit,
@@ -143,9 +145,9 @@ function MeetingFormDrawerContent({
   }, [participantOptions, activeEmployees]);
 
   const availableProjects = useMemo(() => {
-    if (!form.clientId) return CLIENT_PROJECTS_MOCK;
-    return CLIENT_PROJECTS_MOCK.filter((p) => p.clientId === form.clientId);
-  }, [form.clientId]);
+    if (!form.clientId) return projects;
+    return projects.filter((p) => p.clientId === form.clientId);
+  }, [projects, form.clientId]);
 
   const filteredCandidates = useMemo(() => {
     const q = participantSearch.trim().toLowerCase();
@@ -170,7 +172,7 @@ function MeetingFormDrawerContent({
     setForm((prev) => {
       const next = { ...prev, [field]: value };
       if (field === 'clientId') {
-        const validProjects = CLIENT_PROJECTS_MOCK.filter((p) => p.clientId === value);
+        const validProjects = projects.filter((p) => p.clientId === value);
         if (next.projectId && !validProjects.some((p) => p.id === next.projectId)) {
           next.projectId = '';
         }
@@ -239,7 +241,7 @@ function MeetingFormDrawerContent({
 
     const selectedClient = clients.find((c) => c.id === form.clientId) || null;
     const selectedProject =
-      CLIENT_PROJECTS_MOCK.find((p) => p.id === form.projectId) || null;
+      projects.find((p) => p.id === form.projectId) || null;
     const selectedTeam = teams.find((t) => t.id === form.teamId) || null;
 
     onSubmit({

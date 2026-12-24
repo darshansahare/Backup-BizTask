@@ -54,9 +54,9 @@ export default function MyTeamPage({
   onOpenTeamTask,
   onLogActivity,
 }) {
-  const leadEmployeeId = user?.linkedEmployeeId || 'EMP-1011';
+  const leadEmployeeId = user?.linkedEmployeeId || '';
   const userTeamId = user?.teamId;
-  const leadName = user?.name || 'Riya Kulkarni';
+  const leadName = user?.name || 'Team Lead';
 
   const [viewMode, setViewMode] = useState('cards'); // Card view selected by default
   const [searchQuery, setSearchQuery] = useState('');

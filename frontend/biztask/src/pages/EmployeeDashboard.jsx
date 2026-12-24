@@ -83,8 +83,8 @@ export default function EmployeeDashboard({
   onNavigate,
 }) {
   const effectiveToday = serverToday || ATTENDANCE_REFERENCE_TODAY;
-  const employeeId = user?.linkedEmployeeId || 'EMP-1021';
-  const employeeName = user?.name || 'Karan Nair';
+  const employeeId = user?.linkedEmployeeId || '';
+  const employeeName = user?.name || 'Employee';
   const firstName = employeeName.split(' ')[0] || 'Employee';
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
   const [attendanceNotice, setAttendanceNotice] = useState('');
@@ -92,15 +92,23 @@ export default function EmployeeDashboard({
   const [leaderboardData, setLeaderboardData] = useState([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
 
+  const [leaderboardError, setLeaderboardError] = useState('');
+
   useEffect(() => {
     if (!authToken) return;
     let cancelled = false;
     setLeaderboardLoading(true);
+    setLeaderboardError('');
     fetchLeaderboard(authToken, leaderboardPeriod)
       .then((res) => {
         if (!cancelled) setLeaderboardData(res.leaderboard || []);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!cancelled) {
+          console.error('Failed to load leaderboard:', err.message);
+          setLeaderboardError(err.message || 'Failed to load performance leaderboard.');
+        }
+      })
       .finally(() => {
         if (!cancelled) setLeaderboardLoading(false);
       });
@@ -227,7 +235,7 @@ export default function EmployeeDashboard({
       // Refresh leaderboard points after attendance check-in
       fetchLeaderboard(authToken, leaderboardPeriod)
         .then((lb) => setLeaderboardData(lb.leaderboard || []))
-        .catch(() => {});
+        .catch((err) => console.error('Leaderboard refresh failed:', err.message));
       return;
     }
     setIsCheckInOpen(false);

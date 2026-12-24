@@ -29,7 +29,7 @@ export default function ClientInvoicesPage({
   apiToken = '',
 }) {
   const clientId = user?.clientId || '';
-  const companyName = user?.companyName || 'Northstar Retail';
+  const companyName = user?.companyName || user?.name || 'Client Workspace';
 
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');

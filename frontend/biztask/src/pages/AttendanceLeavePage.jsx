@@ -213,7 +213,7 @@ export default function AttendanceLeavePage({
 
   const handleConfirmRequestDecision = async (request, action, decisionReason) => {
     const nowLabel = formatTimestampNow();
-    const reviewer = currentUser?.name || 'Aarav Mehta';
+    const reviewer = currentUser?.name || 'Administrator';
     const nextStatus = action === 'approve' ? 'Approved' : 'Rejected';
 
     if (authToken) {

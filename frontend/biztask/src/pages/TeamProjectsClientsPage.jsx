@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ClientProfileDrawer from '../components/clients/ClientProfileDrawer';
 import KpiCard from '../components/dashboard/KpiCard';
 import ProgressBar from '../components/dashboard/ProgressBar';
@@ -16,9 +16,8 @@ import {
   IconTasks,
 } from '../components/icons/NavIcons';
 import ProjectDetailsDrawer from '../components/projects/ProjectDetailsDrawer';
-import { CLIENT_PROJECTS_MOCK } from '../data/clientManagementData';
 import { formatMeetingDateShort, formatTime12h } from '../data/meetingsData';
-import { INITIAL_CLIENT_FEEDBACK } from '../data/reviewsReportsData';
+import { fetchClientFeedback } from '../services/clientFeedbackService';
 import { resolveTeamLeadScope } from '../data/teamManagementData';
 
 function formatShortDate(dateStr) {
@@ -45,9 +44,27 @@ export default function TeamProjectsClientsPage({
   tasks = [],
   clients = [],
   meetings = [],
+  authToken = '',
   onOpenTeamTask,
   onLogActivity,
 }) {
+  const [clientFeedbackList, setClientFeedbackList] = useState([]);
+
+  useEffect(() => {
+    if (!authToken) {
+      setClientFeedbackList([]);
+      return undefined;
+    }
+    let cancelled = false;
+    fetchClientFeedback(authToken)
+      .then((rows) => {
+        if (!cancelled) setClientFeedbackList(rows);
+      })
+      .catch((err) => {
+        console.error('Failed to load team client feedback:', err.message);
+      });
+    return () => { cancelled = true; };
+  }, [authToken]);
   const [activeTab, setActiveTab] = useState('projects'); // 'projects' | 'clients'
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'list'
   const [searchQuery, setSearchQuery] = useState('');
@@ -59,18 +76,26 @@ export default function TeamProjectsClientsPage({
   const [projectUpdatesMap, setProjectUpdatesMap] = useState({});
   const [notice, setNotice] = useState(null);
 
-  const scope = useMemo(
-    () =>
-      resolveTeamLeadScope({
-        user,
-        teams,
-        employees,
-        tasks,
-        clients,
-        projects: CLIENT_PROJECTS_MOCK,
-      }),
-    [user, teams, employees, tasks, clients],
-  );
+  const scope = useMemo(() => {
+    const projectMap = new Map();
+    tasks.forEach((task) => {
+      if (task.projectId && task.projectName && !projectMap.has(task.projectId)) {
+        projectMap.set(task.projectId, {
+          id: task.projectId,
+          name: task.projectName,
+          clientId: task.clientId || null,
+        });
+      }
+    });
+    return resolveTeamLeadScope({
+      user,
+      teams,
+      employees,
+      tasks,
+      clients,
+      projects: [...projectMap.values()],
+    });
+  }, [user, teams, employees, tasks, clients]);
 
   // Enrich authorized projects with real task counts, progress, and approval summary
   const enrichedProjects = useMemo(() => {
@@ -133,7 +158,7 @@ export default function TeamProjectsClientsPage({
       const cliMeetings = meetings.filter(
         (m) => m.clientId === cli.id && m.status !== 'Cancelled',
       );
-      const cliFeedback = INITIAL_CLIENT_FEEDBACK.filter(
+      const cliFeedback = clientFeedbackList.filter(
         (fb) => fb.clientId === cli.id,
       );
       const assignedTeam =

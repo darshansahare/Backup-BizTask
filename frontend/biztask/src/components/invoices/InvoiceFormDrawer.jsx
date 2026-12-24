@@ -1,23 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CLIENT_PROJECTS_MOCK } from '../../data/clientManagementData';
+import { addDaysToDateStr, getTodayDateStr } from '../../utils/dateTime';
 import {
   computeInvoiceTotals,
   CURRENCY_OPTIONS,
-  FINANCE_REFERENCE_TODAY,
   formatCurrencyAmount,
   PAYMENT_TERMS_OPTIONS,
   validateInvoiceForm,
 } from '../../data/invoicesFinanceData';
 import { IconClose, IconPlus, IconTrash } from '../icons/NavIcons';
 
-function buildInitialForm(editingInvoice, clients) {
+function buildInitialForm(editingInvoice, clients, projects = []) {
+  const defaultIssueDate = getTodayDateStr();
+  const defaultDueDate = addDaysToDateStr(defaultIssueDate, 15);
   if (editingInvoice) {
     return {
       clientId: editingInvoice.clientId || '',
       projectId: editingInvoice.projectId || '',
       currency: editingInvoice.currency || 'INR',
-      issueDate: editingInvoice.issueDate || FINANCE_REFERENCE_TODAY,
-      dueDate: editingInvoice.dueDate || '2027-01-02',
+      issueDate: editingInvoice.issueDate || defaultIssueDate,
+      dueDate: editingInvoice.dueDate || defaultDueDate,
       billingName: editingInvoice.billingName || '',
       billingEmail: editingInvoice.billingEmail || '',
       billingAddress: editingInvoice.billingAddress || '',
@@ -38,15 +39,15 @@ function buildInitialForm(editingInvoice, clients) {
 
   const firstClient = clients[0] || null;
   const firstProject = firstClient
-    ? CLIENT_PROJECTS_MOCK.find((p) => p.clientId === firstClient.id)
+    ? projects.find((p) => p.clientId === firstClient.id)
     : null;
 
   return {
     clientId: firstClient?.id || '',
     projectId: firstProject?.id || '',
     currency: 'INR',
-    issueDate: FINANCE_REFERENCE_TODAY,
-    dueDate: '2027-01-02',
+    issueDate: defaultIssueDate,
+    dueDate: defaultDueDate,
     billingName: firstClient?.companyName || '',
     billingEmail: firstClient?.email || '',
     billingAddress: firstClient?.address || '',
@@ -69,6 +70,7 @@ export default function InvoiceFormDrawer({
   isOpen,
   editingInvoice = null,
   clients,
+  projects = [],
   onClose,
   onSaveDraft,
   onRequestIssue,
@@ -80,6 +82,7 @@ export default function InvoiceFormDrawer({
       key={editingInvoice?.id || 'new-invoice'}
       editingInvoice={editingInvoice}
       clients={clients}
+      projects={projects}
       onClose={onClose}
       onSaveDraft={onSaveDraft}
       onRequestIssue={onRequestIssue}
@@ -91,12 +94,13 @@ export default function InvoiceFormDrawer({
 function InvoiceFormDrawerContent({
   editingInvoice,
   clients,
+  projects = [],
   onClose,
   onSaveDraft,
   onRequestIssue,
   onPreviewDraft,
 }) {
-  const [form, setForm] = useState(() => buildInitialForm(editingInvoice, clients));
+  const [form, setForm] = useState(() => buildInitialForm(editingInvoice, clients, projects));
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
@@ -108,9 +112,9 @@ function InvoiceFormDrawerContent({
   }, [onClose]);
 
   const filteredProjects = useMemo(() => {
-    if (!form.clientId) return CLIENT_PROJECTS_MOCK;
-    return CLIENT_PROJECTS_MOCK.filter((p) => p.clientId === form.clientId);
-  }, [form.clientId]);
+    if (!form.clientId) return projects;
+    return projects.filter((p) => p.clientId === form.clientId);
+  }, [projects, form.clientId]);
 
   const totals = useMemo(() => computeInvoiceTotals(form), [form]);
 
@@ -119,7 +123,7 @@ function InvoiceFormDrawerContent({
       const next = { ...prev, [field]: value };
       if (field === 'clientId') {
         const clientObj = clients.find((c) => c.id === value);
-        const validProjects = CLIENT_PROJECTS_MOCK.filter((p) => p.clientId === value);
+        const validProjects = projects.filter((p) => p.clientId === value);
         next.projectId = validProjects[0]?.id || '';
         if (clientObj) {
           next.billingName = clientObj.companyName || '';
@@ -175,7 +179,7 @@ function InvoiceFormDrawerContent({
 
   const buildComputedPayload = () => {
     const clientObj = clients.find((c) => c.id === form.clientId);
-    const projObj = CLIENT_PROJECTS_MOCK.find((p) => p.id === form.projectId);
+    const projObj = projects.find((p) => p.id === form.projectId);
     return {
       ...form,
       clientName: clientObj?.companyName || form.billingName,
