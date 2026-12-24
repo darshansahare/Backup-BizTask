@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getTodayDateStr } from '../../utils/dateTime';
-import { CLIENT_PROJECTS_MOCK } from '../../data/clientManagementData';
 import {
   CONTENT_PLATFORMS,
   CONTENT_REFERENCE_TODAY,
@@ -10,7 +9,7 @@ import {
 } from '../../data/contentCalendarData';
 import { IconClose, IconPaperclip, IconUpload } from '../icons/NavIcons';
 
-function buildInitialForm(item, initialDate, clients) {
+function buildInitialForm(item, initialDate, clients, projects) {
   if (item) {
     return {
       title: item.title || '',
@@ -30,8 +29,8 @@ function buildInitialForm(item, initialDate, clients) {
     };
   }
 
-  const defaultClientId = clients[0]?.id || 'cli-1';
-  const defaultProject = CLIENT_PROJECTS_MOCK.find((p) => p.clientId === defaultClientId);
+  const defaultClientId = clients[0]?.id || '';
+  const defaultProject = projects.find((project) => project.clientId === defaultClientId);
 
   return {
     title: '',
@@ -66,6 +65,7 @@ export default function ContentFormDrawer({
   item = null,
   initialDate = CONTENT_REFERENCE_TODAY,
   clients,
+  projects = [],
   teams,
   employees,
   tasks,
@@ -80,6 +80,7 @@ export default function ContentFormDrawer({
       item={item}
       initialDate={initialDate}
       clients={clients}
+      projects={projects}
       teams={teams}
       employees={employees}
       tasks={tasks}
@@ -94,13 +95,14 @@ function ContentFormDrawerContent({
   item,
   initialDate,
   clients,
+  projects,
   teams,
   employees,
   tasks,
   onClose,
   onSubmit,
 }) {
-  const [form, setForm] = useState(() => buildInitialForm(item, initialDate, clients));
+  const [form, setForm] = useState(() => buildInitialForm(item, initialDate, clients, projects));
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
@@ -112,9 +114,9 @@ function ContentFormDrawerContent({
   }, [onClose]);
 
   const filteredProjects = useMemo(() => {
-    if (!form.clientId) return CLIENT_PROJECTS_MOCK;
-    return CLIENT_PROJECTS_MOCK.filter((p) => p.clientId === form.clientId);
-  }, [form.clientId]);
+    if (!form.clientId) return projects;
+    return projects.filter((project) => project.clientId === form.clientId);
+  }, [form.clientId, projects]);
 
   const eligibleEmployees = useMemo(() => {
     const active = employees.filter(
@@ -142,7 +144,7 @@ function ContentFormDrawerContent({
     setForm((prev) => {
       const next = { ...prev, [field]: value };
       if (field === 'clientId') {
-        const validProjects = CLIENT_PROJECTS_MOCK.filter((p) => p.clientId === value);
+        const validProjects = projects.filter((project) => project.clientId === value);
         if (!validProjects.some((p) => p.id === next.projectId)) {
           next.projectId = validProjects[0]?.id || '';
         }
@@ -227,7 +229,7 @@ function ContentFormDrawerContent({
     }
 
     const clientObj = clients.find((c) => c.id === form.clientId) || null;
-    const projectObj = CLIENT_PROJECTS_MOCK.find((p) => p.id === form.projectId) || null;
+    const projectObj = projects.find((project) => project.id === form.projectId) || null;
     const teamObj = teams.find((t) => t.id === form.teamId) || null;
     const empObj = employees.find((emp) => emp.id === form.assignedEmployeeId) || null;
 
@@ -237,7 +239,7 @@ function ContentFormDrawerContent({
       caption: form.caption.trim(),
       internalNotes: form.internalNotes.trim(),
       clientName: clientObj?.companyName || '',
-      projectName: projectObj?.name || '',
+      projectName: projectObj?.name || projectObj?.projectName || '',
       teamName: teamObj?.name || '',
       assignedEmployeeName: empObj?.fullName || '',
       linkedTaskId: form.linkedTaskId || null,
@@ -334,7 +336,7 @@ function ContentFormDrawerContent({
                 <option value="">General client schedule</option>
                 {filteredProjects.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name}
+                    {p.name || p.projectName}
                   </option>
                 ))}
               </select>

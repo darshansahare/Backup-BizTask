@@ -64,7 +64,9 @@ const mapRow = (row) => ({ ...row.content_data, id: row.id, title: row.title,
   projectName: row.project_name, platform: row.platform,
   platforms: row.platforms || (row.platform ? [row.platform] : []), contentType: row.content_type,
   teamId: row.team_id || '', teamName: row.team_name,
-  assignedEmployeeId: row.content_data?.assignedEmployeeId || row.assigned_employee_code || '',
+  // The normalized employee foreign key is the canonical assignment identity.
+  // Ignore any stale employee ID retained in the legacy JSON payload.
+  assignedEmployeeId: row.assigned_employee_code || '',
   linkedTaskId: row.linked_task_id, publishDate: formatPgDate(row.publish_date),
   publishTime: row.publish_time ? String(row.publish_time).slice(0, 5) : '', caption: row.caption,
   hashtags: row.hashtags || [], attachments: row.attachments || [], status: row.status,
@@ -329,7 +331,7 @@ export const updateContentStatus = async (req, res) => {
     const scoped = req.user?.role === 'team_lead';
     const current = await pool.query(`SELECT item.* FROM content_calendar_items item WHERE item.id=$1 AND item.is_deleted=FALSE${scoped ? ` AND ${teamLeadContentScope('$2')}` : ''}`, scoped ? [req.params.id, req.user.id] : [req.params.id]);
     if (!current.rowCount) return res.status(404).json({ success: false, message: 'Content record not found.' });
-    const item = { ...mapRow(current.rows[0]), ...current.rows[0].content_data, status };
+    const item = { ...current.rows[0].content_data, ...mapRow(current.rows[0]), status };
     const result = await pool.query(INSERT_SQL, [...saveValues(item), req.user?.id || null]);
     recordActivity(req, {
       module: 'Content Calendar', action: 'content_status_changed', entityId: req.params.id,

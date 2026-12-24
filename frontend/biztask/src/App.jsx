@@ -69,6 +69,7 @@ import {
 } from './services/socketService';
 import { fetchTasks } from './services/taskService';
 import { fetchTeams } from './services/teamService';
+import { fetchProjects } from './services/projectService';
 import { deleteNotification as deleteNotificationApi, fetchMySettings, fetchNotifications, fetchUnreadNotificationCount, mapNotification, markNotificationsRead, saveMySettings, updateNotificationRead } from './services/settingsNotificationService';
 import MeetingsPage from './pages/MeetingsPage';
 import MyTasksPage from './pages/MyTasksPage';
@@ -393,7 +394,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   const [clientRecordsLoadError, setClientRecordsLoadError] = useState('');
   useEffect(() => {
     const token = backendSession?.token;
-    if (!token || ![PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.CLIENT].includes(activeRole)) return;
+    if (!token || ![PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.TEAM_LEAD, PORTAL_ROLES.CLIENT].includes(activeRole)) return;
     let cancelled = false;
     setClientRecordsLoadError('');
     fetchClientRecords(token).then(({ records }) => {
@@ -412,13 +413,31 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         return;
       }
       setSharedClients(activeClients);
-      const onboardingRecords = records
-        .filter((record) => record.type === 'onboarding' && !record.deleted)
-        .map((record) => record.payload);
-      setSharedOnboardingRequests(onboardingRecords);
+      if ([PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN].includes(activeRole)) {
+        const onboardingRecords = records
+          .filter((record) => record.type === 'onboarding' && !record.deleted)
+          .map((record) => record.payload);
+        setSharedOnboardingRequests(onboardingRecords);
+      }
     }).catch((error) => {
       if (!cancelled) setClientRecordsLoadError(error.message || 'Failed to load clients from backend.');
     });
+    return () => { cancelled = true; };
+  }, [backendSession?.token, activeRole, syncGeneration]);
+  const [sharedProjects, setSharedProjects] = useState([]);
+  const [projectsLoadError, setProjectsLoadError] = useState('');
+  useEffect(() => {
+    const token = backendSession?.token;
+    if (!token) return;
+    let cancelled = false;
+    setProjectsLoadError('');
+    fetchProjects(token)
+      .then((projects) => {
+        if (!cancelled) setSharedProjects(projects);
+      })
+      .catch((error) => {
+        if (!cancelled) setProjectsLoadError(error.message || 'Failed to load projects from Neon.');
+      });
     return () => { cancelled = true; };
   }, [backendSession?.token, activeRole, syncGeneration]);
   const [sharedLeads, setSharedLeads] = useState([]);
@@ -627,6 +646,8 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         }
       } else if (type.startsWith('meeting:')) {
         fetchMeetings(token).then(setSharedMeetings).catch(() => { });
+      } else if (type.startsWith('project:')) {
+        fetchProjects(token).then(setSharedProjects).catch(() => { });
       } else if (type.startsWith('calendar:') || type.startsWith('content:')) {
         fetchContentItems(token)
           .then(({ items, deletedIds = [] }) => {
@@ -1516,6 +1537,9 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             authenticatedClientId={currentUser.clientId}
             items={sharedContentItems}
             clients={sharedClients}
+            projects={sharedProjects}
+            projectsLoadError={projectsLoadError}
+            clientRecordsLoadError={clientRecordsLoadError}
             teams={sharedTeams}
             employees={sharedEmployees}
             tasks={sharedTasks}
@@ -1719,6 +1743,9 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             role={activeRole}
             items={sharedContentItems}
             clients={sharedClients}
+            projects={sharedProjects}
+            projectsLoadError={projectsLoadError}
+            clientRecordsLoadError={clientRecordsLoadError}
             teams={sharedTeams}
             employees={sharedEmployees}
             tasks={sharedTasks}
@@ -1935,6 +1962,9 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             role={activeRole}
             items={sharedContentItems}
             clients={sharedClients}
+            projects={sharedProjects}
+            projectsLoadError={projectsLoadError}
+            clientRecordsLoadError={clientRecordsLoadError}
             teams={sharedTeams}
             employees={sharedEmployees}
             tasks={sharedTasks}
@@ -2049,6 +2079,9 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             role={activeRole}
             items={sharedContentItems}
             clients={sharedClients}
+            projects={sharedProjects}
+            projectsLoadError={projectsLoadError}
+            clientRecordsLoadError={clientRecordsLoadError}
             teams={sharedTeams}
             employees={sharedEmployees}
             tasks={sharedTasks}
@@ -2280,6 +2313,9 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           role={activeRole}
           items={sharedContentItems}
           clients={sharedClients}
+          projects={sharedProjects}
+          projectsLoadError={projectsLoadError}
+          clientRecordsLoadError={clientRecordsLoadError}
           teams={sharedTeams}
           employees={sharedEmployees}
           tasks={sharedTasks}

@@ -18,8 +18,6 @@ import {
   IconPlus,
   IconSearch,
 } from '../components/icons/NavIcons';
-import { CLIENT_PROJECTS_MOCK } from '../data/clientManagementData';
-import { resolveTeamLeadScope } from '../data/teamManagementData';
 import { createContentItem, deleteContentItem, updateContentItem } from '../services/contentService';
 import {
   computeContentMetrics,
@@ -101,6 +99,9 @@ export default function ContentCalendarPage({
   authenticatedClientId = null,
   items,
   clients,
+  projects = [],
+  projectsLoadError = '',
+  clientRecordsLoadError = '',
   teams,
   employees,
   tasks,
@@ -112,24 +113,79 @@ export default function ContentCalendarPage({
 }) {
   const isTeamLead = role === 'team_lead';
   const isEmployee = role === 'employee';
-  const empId = currentUser?.linkedEmployeeId || 'EMP-1021';
-  const empTeamId = currentUser?.teamId || 'team-1';
-  const empName = currentUser?.name || 'Karan Nair';
+  const linkedEmployee = employees.find((employee) => employee.id === currentUser?.linkedEmployeeId);
+  const empId = currentUser?.linkedEmployeeId || linkedEmployee?.id || '';
+  const empTeamId = currentUser?.teamId || linkedEmployee?.teamId || '';
+  const empName = currentUser?.name || linkedEmployee?.fullName || '';
+
+  const contentProjects = useMemo(() => {
+    const projectMap = new Map(projects.map((project) => [String(project.id), project]));
+    for (const item of items) {
+      if (!item.projectId || projectMap.has(String(item.projectId))) continue;
+      projectMap.set(String(item.projectId), {
+        id: item.projectId,
+        name: item.projectName || String(item.projectId),
+        projectName: item.projectName || String(item.projectId),
+        clientId: item.clientId || null,
+        teamId: item.teamId || '',
+      });
+    }
+    return [...projectMap.values()];
+  }, [projects, items]);
 
   const tlScope = useMemo(
-    () =>
-      isTeamLead
-        ? resolveTeamLeadScope({
-            user: currentUser,
-            teams,
-            employees,
-            tasks,
-            clients,
-            projects: CLIENT_PROJECTS_MOCK,
-          })
-        : null,
-    [isTeamLead, currentUser, teams, employees, tasks, clients],
+    () => {
+      if (!isTeamLead) return null;
+      const authorizedTeamIds = new Set([empTeamId].filter(Boolean));
+      const teamEmployees = employees.filter((employee) =>
+        authorizedTeamIds.has(employee.teamId) || employee.id === empId,
+      );
+      const teamEmployeeIds = new Set(teamEmployees.map((employee) => employee.id));
+      const scopedTasks = tasks;
+      const authorizedProjects = contentProjects.filter((project) =>
+        authorizedTeamIds.has(project.teamId) || scopedTasks.some((task) => task.projectId === project.id),
+      );
+      const authorizedClientIds = new Set([
+        ...authorizedProjects.map((project) => project.clientId).filter(Boolean),
+        ...scopedTasks.map((task) => task.clientId).filter(Boolean),
+        ...items.map((item) => item.clientId).filter(Boolean),
+      ]);
+      const clientMap = new Map(
+        clients.filter((client) => authorizedClientIds.has(client.id)).map((client) => [client.id, client]),
+      );
+      for (const project of authorizedProjects) {
+        if (project.clientId && !clientMap.has(project.clientId) && project.clientName) {
+          clientMap.set(project.clientId, { id: project.clientId, companyName: project.clientName });
+        }
+      }
+      for (const item of items) {
+        if (item.clientId && !clientMap.has(item.clientId) && item.clientName) {
+          clientMap.set(item.clientId, { id: item.clientId, companyName: item.clientName });
+        }
+      }
+      const authorizedClients = [...clientMap.values()];
+      const canonicalTeamId = [...authorizedTeamIds][0] || '';
+      const ledTeams = teams
+        .filter((team) => authorizedTeamIds.has(team.id) || (empId && team.teamLeadId === empId))
+        .map((team) => authorizedTeamIds.has(team.id) || !canonicalTeamId ? team : { ...team, id: canonicalTeamId });
+      return {
+        authorizedTeamIds,
+        teamEmployees,
+        teamEmployeeIds,
+        scopedTasks,
+        authorizedProjects,
+        authorizedClients,
+        ledTeams,
+      };
+    },
+    [isTeamLead, empTeamId, empId, employees, tasks, contentProjects, clients, items, teams],
   );
+
+  const identityLinkError = authToken && isEmployee && !empId
+    ? 'Your account is not linked to an employee record. Ask an administrator to link your employee profile before viewing assigned content.'
+    : authToken && isTeamLead && (!empId || !empTeamId)
+      ? 'Your account is missing its employee or team link. Ask an administrator to link your Team Lead profile before viewing team content.'
+      : '';
 
   const visibleClients = useMemo(() => {
     if (isTeamLead && tlScope) return tlScope.authorizedClients;
@@ -159,9 +215,22 @@ export default function ContentCalendarPage({
 
   const visibleTasks = useMemo(() => {
     if (isTeamLead && tlScope) return tlScope.scopedTasks;
-    if (isEmployee) return tasks.filter((t) => t.assignedEmployee === empName);
+    if (isEmployee) return tasks;
     return tasks;
-  }, [isTeamLead, isEmployee, tlScope, tasks, empName]);
+  }, [isTeamLead, isEmployee, tlScope, tasks]);
+
+  const visibleProjects = useMemo(() => {
+    const linkedProjectIds = new Set(items.map((item) => item.projectId).filter(Boolean));
+    if (isTeamLead && tlScope) {
+      const taskProjectIds = new Set(tlScope.scopedTasks.map((task) => task.projectId).filter(Boolean));
+      return contentProjects.filter((project) =>
+        tlScope.authorizedTeamIds.has(project.teamId) ||
+        taskProjectIds.has(project.id) ||
+        linkedProjectIds.has(project.id),
+      );
+    }
+    return contentProjects;
+  }, [isTeamLead, tlScope, contentProjects, items]);
   const [viewMode, setViewMode] = useState('month'); // Month selected by default ('week' | 'month' | 'list')
   const [anchorDate, setAnchorDate] = useState(CONTENT_REFERENCE_TODAY);
   const [selectedDate, setSelectedDate] = useState(CONTENT_REFERENCE_TODAY);
@@ -247,20 +316,14 @@ export default function ContentCalendarPage({
   const metrics = useMemo(() => computeContentMetrics(scopedItems), [scopedItems]);
 
   const filterProjectOptions = useMemo(() => {
-    const baseProjects =
-      isTeamLead && tlScope
-        ? tlScope.authorizedProjects
-        : isEmployee
-          ? CLIENT_PROJECTS_MOCK.filter((p) => p.teamId === empTeamId)
-          : CLIENT_PROJECTS_MOCK;
     const activeClientId = permissions.isClientPortal
       ? authenticatedClientId
       : clientFilter !== 'all'
         ? clientFilter
         : null;
-    if (!activeClientId) return baseProjects;
-    return baseProjects.filter((p) => p.clientId === activeClientId);
-  }, [isTeamLead, isEmployee, empTeamId, tlScope, permissions.isClientPortal, authenticatedClientId, clientFilter]);
+    if (!activeClientId) return visibleProjects;
+    return visibleProjects.filter((project) => project.clientId === activeClientId);
+  }, [visibleProjects, permissions.isClientPortal, authenticatedClientId, clientFilter]);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -344,7 +407,7 @@ export default function ContentCalendarPage({
   const handleClientFilterChange = (val) => {
     setClientFilter(val);
     if (val !== 'all') {
-      const valid = CLIENT_PROJECTS_MOCK.some((p) => p.clientId === val && p.id === projectFilter);
+      const valid = visibleProjects.some((project) => project.clientId === val && project.id === projectFilter);
       if (!valid) setProjectFilter('all');
     }
   };
@@ -398,7 +461,7 @@ export default function ContentCalendarPage({
 
   const handleFormSubmit = (payload) => {
     const nowLabel = formatTimestampNow();
-    const actor = currentUser?.name || 'Aarav Mehta';
+    const actor = currentUser?.name || currentUser?.fullName || 'Current user';
 
     if (formState.mode === 'create') {
       const nextNum =
@@ -577,6 +640,21 @@ export default function ContentCalendarPage({
       {contentLoadError && (
         <div role="alert" className="rounded-[14px] border border-[#E6B8B8] bg-[#FBE4E4] px-4 py-3 text-[12px] text-[#8E2A2A]">
           Content API error: {contentLoadError}
+        </div>
+      )}
+      {projectsLoadError && (
+        <div role="alert" className="rounded-[14px] border border-[#E6B8B8] bg-[#FBE4E4] px-4 py-3 text-[12px] text-[#8E2A2A]">
+          Project options could not be loaded from the database: {projectsLoadError}
+        </div>
+      )}
+      {clientRecordsLoadError && (
+        <div role="alert" className="rounded-[14px] border border-[#E6B8B8] bg-[#FBE4E4] px-4 py-3 text-[12px] text-[#8E2A2A]">
+          Client options could not be loaded from the database: {clientRecordsLoadError}
+        </div>
+      )}
+      {identityLinkError && (
+        <div role="alert" className="rounded-[14px] border border-[#E6B8B8] bg-[#FBE4E4] px-4 py-3 text-[12px] text-[#8E2A2A]">
+          {identityLinkError}
         </div>
       )}
 
@@ -825,6 +903,7 @@ export default function ContentCalendarPage({
         item={formState.item}
         initialDate={formState.initialDate}
         clients={visibleClients}
+        projects={visibleProjects}
         teams={visibleTeams}
         employees={visibleEmployees}
         tasks={visibleTasks}
