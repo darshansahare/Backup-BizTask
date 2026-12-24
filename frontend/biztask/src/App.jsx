@@ -489,12 +489,14 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   const [serverToday, setServerToday] = useState(null);
   const [checkoutPromptNotice, setCheckoutPromptNotice] = useState('');
   const [sharedLeaveRequests, setSharedLeaveRequests] = useState([]);
+  const [attendanceLoadError, setAttendanceLoadError] = useState('');
 
   useEffect(() => {
     const token = backendSession?.token;
     if (!token) return;
 
     let cancelled = false;
+    setAttendanceLoadError('');
     const isEmployee = activeRole === PORTAL_ROLES.EMPLOYEE;
     const loader = isEmployee
       ? fetchMyAttendance(token)
@@ -520,7 +522,12 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           setSharedLeaveRequests(res.leaveRequests);
         }
       })
-      .catch(() => { });
+      .catch((err) => {
+        if (!cancelled) {
+          console.error('Failed to load attendance and leave requests:', err.message);
+          setAttendanceLoadError(err.message || 'Failed to load attendance and leave requests.');
+        }
+      });
 
     return () => {
       cancelled = true;

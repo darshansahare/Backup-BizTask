@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { getTodayDateStr } from '../utils/dateTime';
+import { submitLeaveRequest } from '../services/attendanceService';
 import KpiCard from '../components/dashboard/KpiCard';
 import StatusBadge from '../components/dashboard/StatusBadge';
 import {
@@ -9,10 +11,7 @@ import {
   IconPaperclip,
   IconTrash,
 } from '../components/icons/NavIcons';
-import {
-  ATTENDANCE_REFERENCE_TODAY,
-  formatAttendanceDate,
-} from '../data/attendanceData';
+import { formatAttendanceDate } from '../data/attendanceData';
 
 function formatFileSize(bytes) {
   if (!bytes || bytes < 1024) return `${bytes || 0} B`;
@@ -31,6 +30,8 @@ function rangesOverlap(aStart, aEnd, bStart, bEnd) {
  */
 export default function EmployeeLeaveWfhPage({
   user,
+  authToken = '',
+  serverToday = null,
   leaveRequests = [],
   onLeaveRequestsChange,
   onLogActivity,
@@ -39,20 +40,22 @@ export default function EmployeeLeaveWfhPage({
 }) {
   const employeeId = user?.linkedEmployeeId || '';
   const employeeName = user?.name || 'Employee';
-  const department = user?.department || 'Creative & Content';
+  const effectiveToday = serverToday || getTodayDateStr();
 
   const [requestType, setRequestType] = useState('Leave'); // 'Leave' | 'WFH'
   const [isHalfDay, setIsHalfDay] = useState(false);
-  const [startDate, setStartDate] = useState('2026-12-24');
-  const [endDate, setEndDate] = useState('2026-12-24');
+  const [startDate, setStartDate] = useState(effectiveToday);
+  const [endDate, setEndDate] = useState(effectiveToday);
   const [reason, setReason] = useState('');
   const [attachment, setAttachment] = useState(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const myRequests = useMemo(
-    () => leaveRequests.filter((r) => r.employeeId === employeeId),
+    () => (employeeId ? leaveRequests.filter((r) => r.employeeId === employeeId) : leaveRequests),
     [leaveRequests, employeeId],
   );
 
@@ -71,12 +74,18 @@ export default function EmployeeLeaveWfhPage({
     [myRequests],
   );
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setSubmitError('');
+    setNotice(null);
     const nextErrors = {};
     const effectiveEnd = isHalfDay ? startDate : endDate;
 
     if (!startDate) nextErrors.startDate = 'Select a start date.';
+    else if (startDate < effectiveToday) {
+      nextErrors.startDate = 'Start date cannot be in the past.';
+    }
     if (!effectiveEnd) nextErrors.endDate = 'Select an end date.';
     if (startDate && effectiveEnd && effectiveEnd < startDate) {
       nextErrors.endDate = 'End date cannot be earlier than start date.';
@@ -101,58 +110,56 @@ export default function EmployeeLeaveWfhPage({
       return;
     }
 
-    const nextNum =
-      leaveRequests.reduce((max, r) => {
-        const parsed = Number(String(r.id).replace('REQ-', ''));
-        return Number.isFinite(parsed) ? Math.max(max, parsed) : max;
-      }, 905) + 1;
+    if (!authToken) {
+      setSubmitError('Authentication is required to submit a Leave or WFH request.');
+      return;
+    }
 
     const resolvedType = requestType === 'Leave' && isHalfDay ? 'Half-Day' : requestType;
-    const newRequest = {
-      id: `REQ-${nextNum}`,
-      employeeId,
-      employeeName,
-      department,
-      requestType: resolvedType,
-      isHalfDay,
-      startDate,
-      endDate: effectiveEnd,
-      reason: reason.trim(),
-      attachmentName: attachment?.name || null,
-      submittedDate: ATTENDANCE_REFERENCE_TODAY,
-      status: 'Pending',
-      decisionReason: '',
-      reviewedBy: '',
-      reviewedAt: '',
-    };
+    setIsSubmitting(true);
+    try {
+      const savedRequest = await submitLeaveRequest(authToken, {
+        type: resolvedType,
+        startDate,
+        endDate: effectiveEnd,
+        reason: reason.trim(),
+      });
 
-    onLeaveRequestsChange((prev) => [newRequest, ...prev]);
+      onLeaveRequestsChange?.((prev) => [
+        savedRequest,
+        ...prev.filter((r) => r.id !== savedRequest.id),
+      ]);
 
-    onNotifyApprover?.({
-      category: 'Leave & WFH',
-      title: `New ${resolvedType} request: ${newRequest.id}`,
-      detail: `${employeeName} requested ${resolvedType} (${startDate} to ${effectiveEnd}).`,
-      moduleRouteId: 'attendance',
-      relatedRecordId: newRequest.id,
-      iconName: 'attendance',
-    });
+      onNotifyApprover?.({
+        category: 'Leave & WFH',
+        title: `New ${resolvedType} request: ${savedRequest.id}`,
+        detail: `${employeeName} requested ${resolvedType} (${startDate} to ${effectiveEnd}).`,
+        moduleRouteId: 'attendance',
+        relatedRecordId: savedRequest.id,
+        iconName: 'attendance',
+      });
 
-    onLogActivity?.({
-      module: 'Attendance & Leave',
-      moduleRouteId: 'attendance',
-      activityType: 'Attendance',
-      actionDescription: `${employeeName} submitted ${resolvedType} request ${newRequest.id} (${startDate} – ${effectiveEnd}).`,
-      relatedEntityId: newRequest.id,
-      outcome: 'Success',
-    });
+      onLogActivity?.({
+        module: 'Attendance & Leave',
+        moduleRouteId: 'attendance',
+        activityType: 'Attendance',
+        actionDescription: `${employeeName} submitted ${resolvedType} request ${savedRequest.id} (${startDate} – ${effectiveEnd}).`,
+        relatedEntityId: savedRequest.id,
+        outcome: 'Success',
+      });
 
-    setReason('');
-    setAttachment(null);
-    setIsHalfDay(false);
-    setErrors({});
-    setNotice(
-      `Submitted ${resolvedType} request ${newRequest.id}. Status is Pending until Team Lead or Admin approval.`,
-    );
+      setReason('');
+      setAttachment(null);
+      setIsHalfDay(false);
+      setErrors({});
+      setNotice(
+        `Submitted ${savedRequest.requestType || resolvedType} request ${savedRequest.id}. Status is Pending until Team Lead or Admin approval.`,
+      );
+    } catch (err) {
+      setSubmitError(err.message || 'Failed to submit leave/WFH request.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -381,11 +388,18 @@ export default function EmployeeLeaveWfhPage({
             )}
           </div>
 
+          {submitError && (
+            <p role="alert" className="rounded-[10px] border border-[#E9C1C1] bg-[#FBE4E4]/65 px-3 py-2 text-[11px] text-[#8E2A2A]">
+              {submitError}
+            </p>
+          )}
+
           <button
             type="submit"
-            className="w-full h-[38px] rounded-[24px] bg-[#292929] text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            disabled={isSubmitting}
+            className="w-full h-[38px] rounded-[24px] bg-[#292929] text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer disabled:opacity-60"
           >
-            Submit Request
+            {isSubmitting ? 'Submitting...' : 'Submit Request'}
           </button>
         </form>
 

@@ -477,6 +477,8 @@ export default function EmployeeAttendancePage({
       {activeTab === 'leave-wfh' && (
         <EmployeeLeaveWfhPage
           user={user}
+          authToken={authToken}
+          serverToday={effectiveToday}
           leaveRequests={leaveRequests}
           onLeaveRequestsChange={onLeaveRequestsChange}
           onLogActivity={onLogActivity}
