@@ -123,17 +123,17 @@ export default function GrowthAnalyticsPage({
         prev.map((m) =>
           m.id === editing.id
             ? {
-                ...m,
-                ...payload,
-                changeHistory: [
-                  ...(m.changeHistory || []),
-                  {
-                    timestamp: nowLabel,
-                    editor,
-                    summary: `Updated values (${editing.baselineValue} -> ${payload.baselineValue} baseline; ${editing.currentValue} -> ${payload.currentValue} current).`,
-                  },
-                ],
-              }
+              ...m,
+              ...payload,
+              changeHistory: [
+                ...(m.changeHistory || []),
+                {
+                  timestamp: nowLabel,
+                  editor,
+                  summary: `Updated values (${editing.baselineValue} -> ${payload.baselineValue} baseline; ${editing.currentValue} -> ${payload.currentValue} current).`,
+                },
+              ],
+            }
             : m,
         ),
       );

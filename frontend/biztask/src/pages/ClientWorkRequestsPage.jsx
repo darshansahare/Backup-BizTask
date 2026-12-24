@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { addDaysToDateStr, formatDisplayDate, formatTimestampInOrg, getTodayDateStr } from '../utils/dateTime';
 import KpiCard from '../components/dashboard/KpiCard';
 import StatusBadge from '../components/dashboard/StatusBadge';
 import {
@@ -55,7 +56,7 @@ export default function ClientWorkRequestsPage({
   const [title, setTitle] = useState('');
   const [projectId, setProjectId] = useState(() => clientProjects[0]?.id || '');
   const [description, setDescription] = useState('');
-  const [requestedDeadline, setRequestedDeadline] = useState('2026-12-28');
+  const [requestedDeadline, setRequestedDeadline] = useState(() => addDaysToDateStr(getTodayDateStr(), 7));
   const [priority, setPriority] = useState('Medium');
   const [attachments, setAttachments] = useState([]);
   const [errors, setErrors] = useState({});
@@ -67,19 +68,28 @@ export default function ClientWorkRequestsPage({
     [workRequests, clientId],
   );
 
+  const normalizedMyRequests = useMemo(
+    () =>
+      myRequests.map((r) => ({
+        ...r,
+        status: r.status === 'Approved' ? 'Approved' : r.status === 'Rejected' ? 'Rejected' : 'Pending',
+      })),
+    [myRequests],
+  );
+
   const counts = useMemo(
     () => ({
-      total: myRequests.length,
-      pending: myRequests.filter((r) => r.status === 'Pending Approval').length,
-      approved: myRequests.filter((r) => r.status === 'Approved').length,
-      rejected: myRequests.filter((r) => r.status === 'Rejected').length,
+      total: normalizedMyRequests.length,
+      pending: normalizedMyRequests.filter((r) => r.status === 'Pending').length,
+      approved: normalizedMyRequests.filter((r) => r.status === 'Approved').length,
+      rejected: normalizedMyRequests.filter((r) => r.status === 'Rejected').length,
     }),
-    [myRequests],
+    [normalizedMyRequests],
   );
 
   const filteredRequests = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return myRequests.filter((req) => {
+    return normalizedMyRequests.filter((req) => {
       if (statusFilter !== 'all' && req.status !== statusFilter) return false;
       if (q) {
         const hay = `${req.id} ${req.title} ${req.projectName} ${req.description}`.toLowerCase();
@@ -87,7 +97,7 @@ export default function ClientWorkRequestsPage({
       }
       return true;
     });
-  }, [myRequests, statusFilter, searchQuery]);
+  }, [normalizedMyRequests, statusFilter, searchQuery]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -119,9 +129,10 @@ export default function ClientWorkRequestsPage({
       requestedDeadline,
       priority,
       attachments,
-      submittedAt: 'Dec 18, 2026 · Just now',
-      submittedDate: '2026-12-18',
-      status: 'Pending Approval',
+      submittedAt: new Date().toISOString(),
+      submittedDate: getTodayDateStr(),
+      status: 'Pending',
+      reviewNote: '',
       reviewerNote: '',
       linkedTaskId: null,
     };
@@ -223,12 +234,12 @@ export default function ClientWorkRequestsPage({
           onClick={() => setStatusFilter('all')}
         />
         <KpiCard
-          title="Pending Approval"
+          title="Pending"
           value={counts.pending}
           subtitle="Awaiting Admin review"
           tone="yellow"
           icon={<IconReviews className="w-[18px] h-[18px]" />}
-          onClick={() => setStatusFilter('Pending Approval')}
+          onClick={() => setStatusFilter('Pending')}
         />
         <KpiCard
           title="Approved"
@@ -251,7 +262,7 @@ export default function ClientWorkRequestsPage({
       {/* Search & Status Filters */}
       <section className="rounded-[14px] border border-[#E4E1E0] bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          {['all', 'Pending Approval', 'Approved', 'Rejected'].map((st) => (
+          {['all', 'Pending', 'Approved', 'Rejected'].map((st) => (
             <button
               key={st}
               type="button"
@@ -303,9 +314,7 @@ export default function ClientWorkRequestsPage({
                 </div>
                 <StatusBadge
                   label={req.status}
-                  variant={
-                    req.status === 'Pending Approval' ? 'Pending Internal Review' : req.status
-                  }
+                  variant={req.status === 'Pending' ? 'Pending Internal Review' : req.status}
                 />
               </div>
 
@@ -316,15 +325,18 @@ export default function ClientWorkRequestsPage({
 
               <p className="text-[#52524E]">{req.description}</p>
 
-              {req.reviewerNote && (
+              {(req.reviewNote || req.reviewerNote) && (
                 <div className="rounded-[10px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 py-2 text-[11px] text-[#52524E]">
-                  <strong className="text-[#292929]">Admin Decision Note:</strong> {req.reviewerNote}
+                  <strong className="text-[#292929]">
+                    {req.status === 'Rejected' ? 'Rejection Reason:' : 'Admin Decision Note:'}
+                  </strong>{' '}
+                  {req.reviewNote || req.reviewerNote}
                 </div>
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4E1E0]/80 pt-2.5 text-[11px] text-[#666662]">
-                <span>Target: {req.requestedDeadline}</span>
-                <span>Submitted {req.submittedAt}</span>
+                <span>Target: {formatDisplayDate(req.requestedDeadline)}</span>
+                <span>Submitted {req.submittedDate ? formatDisplayDate(req.submittedDate) : formatTimestampInOrg(req.createdAt || req.submittedAt)}</span>
               </div>
             </article>
           ))}

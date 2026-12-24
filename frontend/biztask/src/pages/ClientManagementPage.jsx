@@ -3,6 +3,7 @@ import { deleteClientRecord, saveClientRecord } from '../services/clientService'
 import ClientDirectoryTable from '../components/clients/ClientDirectoryTable';
 import ClientEditDrawer from '../components/clients/ClientEditDrawer';
 import ClientProfileDrawer from '../components/clients/ClientProfileDrawer';
+import ClientWorkRequestsAdminView from '../components/clients/ClientWorkRequestsAdminView';
 import OnboardingActionModal from '../components/clients/OnboardingActionModal';
 import OnboardingRequestsView from '../components/clients/OnboardingRequestsView';
 import OnboardingReviewDrawer from '../components/clients/OnboardingReviewDrawer';
@@ -30,6 +31,7 @@ export default function ClientManagementPage({
   role,
   clients,
   onboardingRequests,
+  workRequests = [],
   teams,
   employees,
   tasks,
@@ -37,6 +39,7 @@ export default function ClientManagementPage({
   initialTab = 'all',
   onClientsChange,
   onOnboardingChange,
+  onWorkRequestsChange,
   onOpenTaskDetails,
   apiToken,
   clientRecordsLoadError = '',
@@ -497,6 +500,24 @@ export default function ClientManagementPage({
             {kpis.pendingApprovals}
           </span>
         </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'work-requests'}
+          onClick={() => handleTabSwitch('work-requests')}
+          className={[
+            'inline-flex h-[36px] items-center gap-2 rounded-[24px] px-4 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+            activeTab === 'work-requests'
+              ? 'bg-[#292929] text-[#F5D66F]'
+              : 'border border-[#E4E1E0] bg-white text-[#52524E] hover:text-[#292929]',
+          ].join(' ')}
+        >
+          <span>Work Requests</span>
+          <span className="rounded-full bg-[#F5D66F] px-2 py-0.5 text-[10px] font-bold text-[#292929]">
+            {workRequests.filter((r) => r.status === 'Pending' || r.status === 'Pending Approval').length}
+          </span>
+        </button>
       </div>
 
       {/* 4. Search, Filters & Sort */}
@@ -645,6 +666,14 @@ export default function ClientManagementPage({
           }
           onDeleteClient={handleDeleteClient}
           onClearFilters={handleClearFilters}
+        />
+      ) : activeTab === 'work-requests' ? (
+        <ClientWorkRequestsAdminView
+          workRequests={workRequests}
+          searchQuery={searchQuery}
+          apiToken={apiToken}
+          onWorkRequestsChange={onWorkRequestsChange}
+          onFeedback={setFeedback}
         />
       ) : (
         <OnboardingRequestsView
