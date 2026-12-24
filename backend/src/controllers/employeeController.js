@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
+import { sendWelcomeEmail } from '../services/emailService.js';
 import pool from '../config/postgres.js';
 import { getOrgToday } from '../utils/orgDateTime.js';
 
@@ -321,6 +322,21 @@ export const createEmployee = async (req, res) => {
       scope: { teamId: teamId || null, department: trimmedDepartment },
       summary: { employeeCode, fullName: trimmedName, role: requestedRole },
     });
+
+    try {
+      await sendWelcomeEmail({
+        userId,
+        fullName: trimmedName,
+        email: normalizedEmail,
+        role: toUserRole(requestedRole),
+      });
+    } catch (emailError) {
+      console.error('Welcome email failed after account creation.', {
+        userId,
+        role: toUserRole(requestedRole),
+        error: emailError.message,
+      });
+    }
 
     return res.status(201).json({
       success: true,

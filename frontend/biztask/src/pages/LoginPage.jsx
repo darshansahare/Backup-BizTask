@@ -48,11 +48,18 @@ export default function LoginPage({
   onBackendLogin,
   onBackendForgotPassword,
   onBackendFirstLoginPasswordChange,
+  onBackendPasswordSetup,
   initialPendingSession = null,
 }) {
-  const [mode, setMode] = useState(initialPendingSession ? 'first-login' : 'login');
-  const [selectedRole, setSelectedRole] = useState(PORTAL_ROLES.SUPER_ADMIN);
-  const [email, setEmail] = useState(initialPendingSession?.user?.email || '');
+  const setupParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+  const initialSetupToken = setupParams.get('setupToken') || '';
+  const setupRole = setupParams.get('role');
+  const initialRole = Object.values(PORTAL_ROLES).includes(setupRole) ? setupRole : PORTAL_ROLES.SUPER_ADMIN;
+  const [mode, setMode] = useState(initialPendingSession ? 'first-login' : initialSetupToken ? 'setup-password' : 'login');
+  const [selectedRole, setSelectedRole] = useState(initialRole);
+  const [email, setEmail] = useState(initialPendingSession?.user?.email || setupParams.get('email') || '');
+  const [setupToken, setSetupToken] = useState(initialSetupToken);
+  const [setupComplete, setSetupComplete] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -198,6 +205,41 @@ export default function LoginPage({
     );
   };
 
+  const handlePasswordSetupSubmit = async (e) => {
+    e.preventDefault();
+    resetMessages();
+    if (!setupToken) {
+      setError('This password setup link is missing or invalid. Request a new invitation from your administrator.');
+      return;
+    }
+    if (newPw.length < 12) {
+      setError('New password must be at least 12 characters.');
+      return;
+    }
+    if (newPw !== confirmPw) {
+      setError('New password and confirmation do not match.');
+      return;
+    }
+    if (typeof onBackendPasswordSetup !== 'function') {
+      setError('Password setup requires the BizTask backend.');
+      return;
+    }
+    try {
+      setSubmitting(true);
+      await onBackendPasswordSetup({ token: setupToken, newPassword: newPw });
+      setSetupToken('');
+      setSetupComplete(true);
+      setNewPw('');
+      setConfirmPw('');
+      setMode('login');
+      if (typeof window !== 'undefined') window.history.replaceState({}, '', '/login');
+    } catch (err) {
+      setError(err?.message || 'Unable to set your password. Request a new invitation if this link has expired.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="login-root">
       <div className="split">
@@ -290,6 +332,10 @@ export default function LoginPage({
                   <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                 </svg>
               </div>
+
+              {setupComplete && (
+                <p className="status-ok" role="status">Your password is set. Sign in to continue.</p>
+              )}
 
               <div className="fl">
                 <label htmlFor="login-password">Password</label>
@@ -487,6 +533,49 @@ export default function LoginPage({
                   Back to Sign In
                 </button>
               </div>
+            </form>
+          )}
+
+          {mode === 'setup-password' && (
+            <form className="split-form" onSubmit={handlePasswordSetupSubmit} noValidate>
+              <p className="eyebrow">Account Setup</p>
+              <h1>Set your password</h1>
+              <p className="sub">Choose a password to activate your BizTask account. This secure link can be used once and expires in 24 hours.</p>
+
+              <div className="fl">
+                <label htmlFor="setup-new-pw">New password</label>
+                <input
+                  id="setup-new-pw"
+                  type={showNewPw ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder="At least 12 characters"
+                  value={newPw}
+                  onChange={(e) => setNewPw(e.target.value)}
+                />
+                <button type="button" className="eye" aria-label={showNewPw ? 'Hide new password' : 'Show new password'} onClick={() => setShowNewPw((p) => !p)}>
+                  <EyeIcon open={showNewPw} />
+                </button>
+              </div>
+
+              <div className="fl">
+                <label htmlFor="setup-confirm-pw">Confirm new password</label>
+                <input
+                  id="setup-confirm-pw"
+                  type={showConfirmPw ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder="Re-enter your password"
+                  value={confirmPw}
+                  onChange={(e) => setConfirmPw(e.target.value)}
+                />
+                <button type="button" className="eye" aria-label={showConfirmPw ? 'Hide confirm password' : 'Show confirm password'} onClick={() => setShowConfirmPw((p) => !p)}>
+                  <EyeIcon open={showConfirmPw} />
+                </button>
+              </div>
+
+              {error && <p className="err" role="alert">{error}</p>}
+              <button type="submit" className="btn big" disabled={submitting}>
+                {submitting ? 'Setting password...' : 'Set Password'}
+              </button>
             </form>
           )}
         </section>

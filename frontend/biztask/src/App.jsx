@@ -53,6 +53,7 @@ import {
   loginUser,
   fetchCurrentUser,
   changeUserPassword,
+  setupAccountPassword,
 } from './services/authService';
 import { fetchEmployees } from './services/employeeService';
 import { fetchClientRecords, saveClientRecord } from './services/clientService';
@@ -1389,6 +1390,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         onBackHome={pendingPasswordSession ? undefined : () => navigatePublic('/')}
         onBackendLogin={handleBackendLogin}
         onBackendFirstLoginPasswordChange={handleBackendFirstLoginPasswordChange}
+        onBackendPasswordSetup={setupAccountPassword}
         initialPendingSession={pendingPasswordSession}
       />
     );

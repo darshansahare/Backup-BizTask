@@ -64,3 +64,16 @@ export async function changeUserPassword({
 
   return data;
 }
+
+export async function setupAccountPassword({ token, newPassword }) {
+  const response = await fetch(`${API_BASE_URL}/auth/setup-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, newPassword }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || 'Password setup failed.');
+  }
+  return data;
+}
