@@ -12,8 +12,10 @@ import {
   IconFolder,
   IconMeetings,
   IconPlus,
+  IconReviews,
   IconTasks,
 } from '../components/icons/NavIcons';
+import { isPendingWorkRequest } from '../utils/workRequestUtils';
 import {
   ATTENDANCE_REFERENCE_TODAY,
   computeDailyAttendanceSummary,
@@ -83,6 +85,7 @@ export default function SuperAdminDashboard({
   tasks = [],
   clients = [],
   onboardingRequests = [],
+  workRequests = [],
   activityLogs = [],
   attendanceRecords = {},
   searchQuery,
@@ -184,6 +187,7 @@ export default function SuperAdminDashboard({
     const pendingOnboardingCount = onboardingRequests.filter(
       (r) => r.approvalStatus === 'Pending',
     ).length;
+    const pendingWorkRequestsCount = workRequests.filter((r) => isPendingWorkRequest(r)).length;
 
     return {
       totalEmployees: {
@@ -205,6 +209,13 @@ export default function SuperAdminDashboard({
         value: clients.length,
         note: `${activeClientsCount} active · ${pendingOnboardingCount} awaiting approval`,
       },
+      pendingWorkRequests: {
+        value: pendingWorkRequestsCount,
+        note:
+          pendingWorkRequestsCount > 0
+            ? 'Client requests awaiting approval'
+            : 'All client work requests reviewed',
+      },
     };
   }, [
     employees,
@@ -213,6 +224,7 @@ export default function SuperAdminDashboard({
     rangedTasks,
     clients,
     onboardingRequests,
+    workRequests,
     syncedAttendance.summary.workingCount,
   ]);
 
@@ -330,7 +342,7 @@ export default function SuperAdminDashboard({
       {/* 2. KPI Overview Cards */}
       <section
         aria-label="Key performance indicators"
-        className="grid grid-cols-1 min-[360px]:grid-cols-2 xl:grid-cols-4 gap-[16px]"
+        className="grid grid-cols-1 min-[360px]:grid-cols-2 xl:grid-cols-5 gap-[16px]"
       >
         <KpiCard
           title="Total Employees"
@@ -362,6 +374,14 @@ export default function SuperAdminDashboard({
           subtitle={kpiMetrics.totalClients.note}
           tone="beige"
           icon={<IconClients className="w-[18px] h-[18px]" />}
+          onClick={() => onNavigate('clients')}
+        />
+        <KpiCard
+          title="Pending Work Requests"
+          value={kpiMetrics.pendingWorkRequests.value}
+          subtitle={kpiMetrics.pendingWorkRequests.note}
+          tone="yellow"
+          icon={<IconReviews className="w-[18px] h-[18px]" />}
           onClick={() => onNavigate('clients')}
         />
       </section>

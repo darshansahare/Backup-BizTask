@@ -4,6 +4,7 @@ import ClientDirectoryTable from '../components/clients/ClientDirectoryTable';
 import ClientEditDrawer from '../components/clients/ClientEditDrawer';
 import ClientProfileDrawer from '../components/clients/ClientProfileDrawer';
 import ClientWorkRequestsAdminView from '../components/clients/ClientWorkRequestsAdminView';
+import { isPendingWorkRequest } from '../utils/workRequestUtils';
 import OnboardingActionModal from '../components/clients/OnboardingActionModal';
 import OnboardingRequestsView from '../components/clients/OnboardingRequestsView';
 import OnboardingReviewDrawer from '../components/clients/OnboardingReviewDrawer';
@@ -515,7 +516,7 @@ export default function ClientManagementPage({
         >
           <span>Work Requests</span>
           <span className="rounded-full bg-[#F5D66F] px-2 py-0.5 text-[10px] font-bold text-[#292929]">
-            {workRequests.filter((r) => r.status === 'Pending' || r.status === 'Pending Approval').length}
+            {workRequests.filter((r) => isPendingWorkRequest(r)).length}
           </span>
         </button>
       </div>

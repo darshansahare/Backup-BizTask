@@ -6,12 +6,11 @@ import {
   rejectClientWorkRequest,
 } from '../../services/clientWorkRequestService';
 import { formatDisplayDate, formatTimestampInOrg } from '../../utils/dateTime';
-
-const normalizeStatus = (status) => {
-  if (status === 'Approved') return 'Approved';
-  if (status === 'Rejected') return 'Rejected';
-  return 'Pending';
-};
+import {
+  isPendingWorkRequest,
+  normalizeWorkRequestStatus,
+  WORK_REQUEST_PENDING_STATUS,
+} from '../../utils/workRequestUtils';
 
 export default function ClientWorkRequestsAdminView({
   workRequests = [],
@@ -28,7 +27,7 @@ export default function ClientWorkRequestsAdminView({
   const [submitting, setSubmitting] = useState(false);
 
   const normalizedList = useMemo(
-    () => workRequests.map((r) => ({ ...r, status: normalizeStatus(r.status) })),
+    () => workRequests.map((r) => ({ ...r, status: normalizeWorkRequestStatus(r.status) })),
     [workRequests],
   );
 
@@ -47,7 +46,7 @@ export default function ClientWorkRequestsAdminView({
   const counts = useMemo(
     () => ({
       all: normalizedList.length,
-      Pending: normalizedList.filter((r) => r.status === 'Pending').length,
+      pending: normalizedList.filter((r) => isPendingWorkRequest(r)).length,
       Approved: normalizedList.filter((r) => r.status === 'Approved').length,
       Rejected: normalizedList.filter((r) => r.status === 'Rejected').length,
     }),
@@ -100,7 +99,7 @@ export default function ClientWorkRequestsAdminView({
       <div className="flex flex-wrap items-center gap-2">
         {[
           { id: 'all', label: `All (${counts.all})` },
-          { id: 'Pending', label: `Pending (${counts.Pending})` },
+          { id: WORK_REQUEST_PENDING_STATUS, label: `Pending Approval (${counts.pending})` },
           { id: 'Approved', label: `Approved (${counts.Approved})` },
           { id: 'Rejected', label: `Rejected (${counts.Rejected})` },
         ].map((pill) => (
@@ -172,7 +171,7 @@ export default function ClientWorkRequestsAdminView({
                   <td className="px-4 py-3">
                     <StatusBadge
                       label={req.status}
-                      variant={req.status === 'Pending' ? 'Pending Internal Review' : req.status}
+                      variant={isPendingWorkRequest(req) ? 'Pending Internal Review' : req.status}
                     />
                   </td>
                   <td className="px-4 py-3">
@@ -185,7 +184,7 @@ export default function ClientWorkRequestsAdminView({
                         <IconEye className="w-[13px] h-[13px]" />
                         <span>View</span>
                       </button>
-                      {req.status === 'Pending' && (
+                      {isPendingWorkRequest(req) && (
                         <>
                           <button
                             type="button"
@@ -287,7 +286,7 @@ export default function ClientWorkRequestsAdminView({
               </div>
             )}
 
-            {selectedRequest.status === 'Pending' && (
+            {isPendingWorkRequest(selectedRequest) && (
               <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E1E0]">
                 <button
                   type="button"

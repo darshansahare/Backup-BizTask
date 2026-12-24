@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import {
+  filterWorkRequestsForEmployee,
+  isPendingWorkRequest,
+} from '../utils/workRequestUtils';
 import EmployeeCheckInModal from '../components/attendance/EmployeeCheckInModal';
 import DashboardPanel from '../components/dashboard/DashboardPanel';
 import KpiCard from '../components/dashboard/KpiCard';
@@ -75,6 +79,7 @@ export default function EmployeeDashboard({
   serverToday = null,
   employees = [],
   tasks = [],
+  workRequests = [],
   meetings = [],
   attendanceRecords = {},
   onAttendanceRecordsChange,
@@ -142,8 +147,10 @@ export default function EmployeeDashboard({
     const pending = personalTasks.filter((t) => t.status === 'Pending').length;
     const completed = personalTasks.filter((t) => t.status === 'Completed').length;
     const overdue = personalTasks.filter((t) => isTaskOverdue(t)).length;
-    return { assigned, inProgress, pending, completed, overdue };
-  }, [personalTasks]);
+    const scopedRequests = filterWorkRequestsForEmployee({ workRequests, user, tasks });
+    const pendingWorkRequests = scopedRequests.filter((r) => isPendingWorkRequest(r)).length;
+    return { assigned, inProgress, pending, completed, overdue, pendingWorkRequests };
+  }, [personalTasks, workRequests, user, tasks]);
 
   const todayAttendance = useMemo(
     () =>
@@ -367,7 +374,7 @@ export default function EmployeeDashboard({
       {/* 2. Task Summary KPI Cards */}
       <section
         aria-label="Employee task summary cards"
-        className="grid grid-cols-1 min-[360px]:grid-cols-2 xl:grid-cols-4 gap-[16px]"
+        className="grid grid-cols-1 min-[360px]:grid-cols-2 xl:grid-cols-5 gap-[16px]"
       >
         <KpiCard
           title="Assigned Tasks"
@@ -400,6 +407,14 @@ export default function EmployeeDashboard({
           tone="green"
           icon={<IconCheckCircle className="w-[18px] h-[18px]" />}
           onClick={() => onNavigate('task-submissions')}
+        />
+        <KpiCard
+          title="Pending Work Requests"
+          value={kpis.pendingWorkRequests}
+          subtitle="Relevant to your assigned work"
+          tone="beige"
+          icon={<IconTasks className="w-[18px] h-[18px]" />}
+          onClick={() => onNavigate('my-tasks')}
         />
       </section>
 

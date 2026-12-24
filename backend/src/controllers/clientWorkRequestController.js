@@ -8,9 +8,15 @@ import { getOrgToday, isValidDateString } from '../utils/orgDateTime.js';
 const ADMIN_ROLES = new Set(['super_admin', 'admin']);
 
 const normalizeStatus = (raw) => {
-  if (raw === 'Approved') return 'Approved';
-  if (raw === 'Rejected') return 'Rejected';
-  return 'Pending';
+  const lower = String(raw || '').trim().toLowerCase();
+  if (lower === 'approved') return 'Approved';
+  if (lower === 'rejected') return 'Rejected';
+  return 'Pending Approval';
+};
+
+const isPendingStatusValue = (raw) => {
+  const lower = String(raw || '').trim().toLowerCase();
+  return lower === 'pending' || lower === 'pending approval' || lower === 'pending_approval';
 };
 
 const mapWorkRequestRow = (row) => {
@@ -79,21 +85,120 @@ export const listAdminClientWorkRequests = async (req, res) => {
   }
   try {
     const statusParam = String(req.query?.status || 'all').trim();
-    const hasFilter = ['Pending', 'Approved', 'Rejected'].includes(statusParam);
+    const lowerStatus = statusParam.toLowerCase();
+    let whereClause = '';
+    let params = [];
+    if (isPendingStatusValue(lowerStatus)) {
+      whereClause = `WHERE LOWER(wr.status) IN ('pending', 'pending approval', 'pending_approval')`;
+    } else if (lowerStatus === 'approved' || lowerStatus === 'rejected') {
+      whereClause = `WHERE LOWER(wr.status) = $1`;
+      params = [lowerStatus];
+    }
     const result = await pool.query(
       `SELECT wr.*,
               c.payload->>'companyName' AS client_name,
               c.payload->>'email' AS client_email
        FROM client_work_requests wr
        LEFT JOIN client_management_records c ON c.id = wr.client_id AND c.record_type = 'client'
-       ${hasFilter ? 'WHERE wr.status = $1' : ''}
+       ${whereClause}
        ORDER BY wr.created_at DESC`,
-      hasFilter ? [statusParam] : [],
+      params,
     );
     return res.json({ success: true, requests: result.rows.map(mapWorkRequestRow) });
   } catch (error) {
     console.error('List admin client work requests error:', error);
     return res.status(500).json({ success: false, message: 'Failed to load client work requests.' });
+  }
+};
+
+export const listScopedClientWorkRequests = async (req, res) => {
+  const role = req.user?.role;
+  if (ADMIN_ROLES.has(role)) {
+    return listAdminClientWorkRequests(req, res);
+  }
+  if (role === 'client') {
+    return listClientWorkRequests(req, res);
+  }
+  try {
+    if (role === 'team_lead') {
+      const result = await pool.query(
+        `WITH lead_info AS (
+           SELECT e.employee_code, e.team_id
+           FROM employees e
+           WHERE e.user_id = $1
+           LIMIT 1
+         ),
+         lead_teams AS (
+           SELECT team_id AS id FROM lead_info WHERE team_id IS NOT NULL
+           UNION
+           SELECT t.id::text AS id
+           FROM teams t, lead_info l
+           WHERE t."teamLeadId" = l.employee_code OR t."teamLeadId" = $1::text
+         )
+         SELECT DISTINCT wr.*,
+                c.payload->>'companyName' AS client_name,
+                c.payload->>'email' AS client_email
+         FROM client_work_requests wr
+         LEFT JOIN client_management_records c ON c.id = wr.client_id AND c.record_type = 'client'
+         WHERE (
+           c.payload->>'assignedTeamId' IN (SELECT id FROM lead_teams)
+           OR wr.payload->>'assignedTeamId' IN (SELECT id FROM lead_teams)
+           OR wr.payload->>'teamId' IN (SELECT id FROM lead_teams)
+           OR EXISTS (
+             SELECT 1 FROM tasks t
+             WHERE (t."teamLeadId" = $1::text OR t."teamId"::text IN (SELECT id FROM lead_teams))
+               AND (
+                 t."clientCode" = wr.client_id
+                 OR t."clientId"::text = wr.client_id
+                 OR (wr.payload->>'projectId' IS NOT NULL AND t."projectId"::text = wr.payload->>'projectId')
+                 OR (wr.payload->>'linkedTaskId' IS NOT NULL AND (t."taskId" = wr.payload->>'linkedTaskId' OR t.id::text = wr.payload->>'linkedTaskId'))
+               )
+           )
+         )
+         ORDER BY wr.created_at DESC`,
+        [req.user.id],
+      );
+      return res.json({ success: true, requests: result.rows.map(mapWorkRequestRow) });
+    }
+
+    if (role === 'employee') {
+      const result = await pool.query(
+        `WITH emp_info AS (
+           SELECT e.employee_code, e.full_name, e.team_id
+           FROM employees e
+           WHERE e.user_id = $1
+           LIMIT 1
+         )
+         SELECT DISTINCT wr.*,
+                c.payload->>'companyName' AS client_name,
+                c.payload->>'email' AS client_email
+         FROM client_work_requests wr
+         LEFT JOIN client_management_records c ON c.id = wr.client_id AND c.record_type = 'client'
+         CROSS JOIN emp_info emp
+         WHERE (
+           LOWER(COALESCE(wr.payload->>'assignedEmployee', '')) = LOWER(emp.full_name)
+           OR EXISTS (
+             SELECT 1 FROM tasks t
+             WHERE LOWER(COALESCE(t."assignedEmployee", '')) = LOWER(emp.full_name)
+               AND (
+                 (wr.payload->>'linkedTaskId' IS NOT NULL AND (t."taskId" = wr.payload->>'linkedTaskId' OR t.id::text = wr.payload->>'linkedTaskId'))
+                 OR (wr.payload->>'projectId' IS NOT NULL AND t."projectId"::text = wr.payload->>'projectId')
+                 OR t."clientCode" = wr.client_id
+                 OR t."clientId"::text = wr.client_id
+                 OR LOWER(COALESCE(t."clientName", '')) = LOWER(COALESCE(c.payload->>'companyName', ''))
+               )
+           )
+         )
+         ORDER BY wr.created_at DESC`,
+        [req.user.id],
+      );
+      return res.json({ success: true, requests: result.rows.map(mapWorkRequestRow) });
+    }
+
+    return res.status(403).json({ success: false, message: 'Not authorized to view work requests.' });
+  } catch (error) {
+    console.error('List scoped client work requests error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to load scoped work requests.' });
   }
 };
 
@@ -175,7 +280,7 @@ export const createClientWorkRequest = async (req, res) => {
       attachments: Array.isArray(body.attachments) ? body.attachments.slice(0, 20) : [],
       submittedAt: new Date().toISOString(),
       submittedDate: getOrgToday(),
-      status: 'Pending',
+      status: 'Pending Approval',
       reviewNote: '',
       reviewerNote: '',
       linkedTaskId: null,
@@ -183,7 +288,7 @@ export const createClientWorkRequest = async (req, res) => {
 
     const insertRes = await pool.query(
       `INSERT INTO client_work_requests (id, client_id, status, payload)
-       VALUES ($1, $2, 'Pending', $3::jsonb)
+       VALUES ($1, $2, 'Pending Approval', $3::jsonb)
        RETURNING *`,
       [id, client.id, JSON.stringify(payload)],
     );
@@ -198,7 +303,7 @@ export const createClientWorkRequest = async (req, res) => {
       action: 'client_work_request_created',
       entityId: id,
       description: `${client.company_name} submitted work request ${id}.`,
-      newValue: { title, status: 'Pending', clientId: client.id },
+      newValue: { title, status: 'Pending Approval', clientId: client.id },
     });
     notifyAdmins(
       {
@@ -216,9 +321,9 @@ export const createClientWorkRequest = async (req, res) => {
       eventType: 'work_request:created',
       entityId: id,
       actorUserId: req.user.id,
-      rooms: ['org:management', `client:${client.id}`],
+      rooms: ['org:management', 'role:team_lead', 'org:authenticated', `client:${client.id}`],
       scope: { clientId: client.id },
-      summary: { id, title, status: 'Pending', clientName: client.company_name },
+      summary: { id, title, status: 'Pending Approval', clientName: client.company_name },
     });
 
     return res.status(201).json({ success: true, request: saved });
@@ -256,7 +361,7 @@ export const updateClientWorkRequest = async (req, res) => {
     );
     if (!prior.rowCount) return res.status(404).json({ success: false, message: 'Work request not found.' });
     const currentStatus = normalizeStatus(prior.rows[0].status || prior.rows[0].payload?.status);
-    if (currentStatus !== 'Pending') {
+    if (currentStatus !== 'Pending Approval') {
       return res.status(409).json({ success: false, message: 'Only pending work requests can be edited.' });
     }
     const payload = {
@@ -343,7 +448,7 @@ async function reviewWorkRequest(req, res, targetStatus) {
 
     const existing = existingRes.rows[0];
     const currentStatus = normalizeStatus(existing.status || existing.payload?.status);
-    if (currentStatus !== 'Pending') {
+    if (currentStatus !== 'Pending Approval') {
       await db.query('ROLLBACK');
       return res.status(409).json({
         success: false,
@@ -372,7 +477,7 @@ async function reviewWorkRequest(req, res, targetStatus) {
            review_note = $5,
            payload = $6::jsonb,
            updated_at = NOW()
-       WHERE id = $7 AND status IN ('Pending', 'Pending Approval')
+       WHERE id = $7 AND LOWER(status) IN ('pending', 'pending approval', 'pending_approval')
        RETURNING *`,
       [targetStatus, req.user.id, reviewerName, reviewedAt, reviewNote, JSON.stringify(nextPayload), requestId],
     );
@@ -408,7 +513,7 @@ async function reviewWorkRequest(req, res, targetStatus) {
     action: targetStatus === 'Approved' ? 'client_work_request_approved' : 'client_work_request_rejected',
     entityId: mapped.id,
     description: `${targetStatus} work request ${mapped.id} (${mapped.title}).`,
-    oldValue: { status: 'Pending' },
+    oldValue: { status: 'Pending Approval' },
     newValue: { status: targetStatus, reviewNote: mapped.reviewNote },
   });
 
@@ -435,7 +540,7 @@ async function reviewWorkRequest(req, res, targetStatus) {
     eventType: targetStatus === 'Approved' ? 'work_request:approved' : 'work_request:rejected',
     entityId: mapped.id,
     actorUserId: req.user.id,
-    rooms: ['org:management', mapped.clientId ? `client:${mapped.clientId}` : null].filter(Boolean),
+    rooms: ['org:management', 'role:team_lead', 'org:authenticated', mapped.clientId ? `client:${mapped.clientId}` : null].filter(Boolean),
     scope: { clientId: mapped.clientId, status: targetStatus },
     summary: { id: mapped.id, title: mapped.title, status: targetStatus },
   });

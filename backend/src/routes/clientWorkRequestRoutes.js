@@ -7,6 +7,7 @@ import {
   getClientWorkRequest,
   listAdminClientWorkRequests,
   listClientWorkRequests,
+  listScopedClientWorkRequests,
   rejectClientWorkRequest,
   updateClientWorkRequest,
 } from '../controllers/clientWorkRequestController.js';
@@ -27,6 +28,7 @@ router.use(verifyToken);
 
 // Admin / Super Admin queue routes (registered before /:id)
 router.get('/admin', requireAdminOrSuperAdmin, listAdminClientWorkRequests);
+router.get('/scoped', listScopedClientWorkRequests);
 router.patch('/:id/approve', requireAdminOrSuperAdmin, approveClientWorkRequest);
 router.patch('/:id/reject', requireAdminOrSuperAdmin, rejectClientWorkRequest);
 

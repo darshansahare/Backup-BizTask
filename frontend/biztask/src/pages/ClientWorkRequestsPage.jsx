@@ -14,6 +14,11 @@ import {
   IconTrash,
 } from '../components/icons/NavIcons';
 import { createClientWorkRequest } from '../services/clientWorkRequestService';
+import {
+  isPendingWorkRequest,
+  normalizeWorkRequestStatus,
+  WORK_REQUEST_PENDING_STATUS,
+} from '../utils/workRequestUtils';
 
 function formatFileSize(bytes) {
   if (!bytes || bytes < 1024) return `${bytes || 0} B`;
@@ -71,7 +76,7 @@ export default function ClientWorkRequestsPage({
     () =>
       myRequests.map((r) => ({
         ...r,
-        status: r.status === 'Approved' ? 'Approved' : r.status === 'Rejected' ? 'Rejected' : 'Pending',
+        status: normalizeWorkRequestStatus(r.status),
       })),
     [myRequests],
   );
@@ -79,7 +84,7 @@ export default function ClientWorkRequestsPage({
   const counts = useMemo(
     () => ({
       total: normalizedMyRequests.length,
-      pending: normalizedMyRequests.filter((r) => r.status === 'Pending').length,
+      pending: normalizedMyRequests.filter((r) => isPendingWorkRequest(r)).length,
       approved: normalizedMyRequests.filter((r) => r.status === 'Approved').length,
       rejected: normalizedMyRequests.filter((r) => r.status === 'Rejected').length,
     }),
@@ -233,12 +238,12 @@ export default function ClientWorkRequestsPage({
           onClick={() => setStatusFilter('all')}
         />
         <KpiCard
-          title="Pending"
+          title="Pending Approval"
           value={counts.pending}
           subtitle="Awaiting Admin review"
           tone="yellow"
           icon={<IconReviews className="w-[18px] h-[18px]" />}
-          onClick={() => setStatusFilter('Pending')}
+          onClick={() => setStatusFilter(WORK_REQUEST_PENDING_STATUS)}
         />
         <KpiCard
           title="Approved"
@@ -261,7 +266,7 @@ export default function ClientWorkRequestsPage({
       {/* Search & Status Filters */}
       <section className="rounded-[14px] border border-[#E4E1E0] bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          {['all', 'Pending', 'Approved', 'Rejected'].map((st) => (
+          {['all', WORK_REQUEST_PENDING_STATUS, 'Approved', 'Rejected'].map((st) => (
             <button
               key={st}
               type="button"

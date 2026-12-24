@@ -23,6 +23,9 @@ export const fetchAdminClientWorkRequests = async (token, status = 'all') => {
   return (await request(token, `/admin${qs}`)).requests || [];
 };
 
+export const fetchScopedClientWorkRequests = async (token) =>
+  (await request(token, '/scoped')).requests || [];
+
 export const createClientWorkRequest = async (token, payload) =>
   (await request(token, '', { method: 'POST', body: JSON.stringify(payload) })).request;
 
