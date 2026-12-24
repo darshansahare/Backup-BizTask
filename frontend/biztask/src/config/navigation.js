@@ -374,6 +374,16 @@ export function resolveAuthenticatedPortalRoute(pathname = '/', authenticatedRol
     ? authenticatedRole
     : PORTAL_ROLES.SUPER_ADMIN;
   const parsed = parsePortalPathname(pathname, verifiedRole);
+  if (parsed.viewType === 'not-found') {
+    return {
+      role: verifiedRole,
+      itemId: 'dashboard',
+      isProfileView: false,
+      attendanceInitialTab: undefined,
+      redirectPath: getPortalHomePath(verifiedRole),
+      unauthorizedRoute: false,
+    };
+  }
   const authorized = canAccessPortalRoute(verifiedRole, parsed.routePortalRole);
 
   if (!authorized) {
