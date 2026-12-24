@@ -145,9 +145,16 @@ export function canNavigateRelatedModule(role, moduleRouteId) {
     );
   }
   if (role === 'client') {
-    return ['dashboard', 'tasks', 'content-calendar', 'invoices-finance', 'growth-analytics'].includes(
-      moduleRouteId,
-    );
+    return [
+      'dashboard',
+      'work-requests',
+      'reviews-notes',
+      'invoices',
+      'content-calendar',
+      'growth',
+      'meetings',
+      'settings',
+    ].includes(moduleRouteId);
   }
   return false;
 }

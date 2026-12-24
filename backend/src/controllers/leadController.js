@@ -47,8 +47,6 @@ export const createLead = async (req, res) => {
   }
   try {
     await initializeLeadTable();
-    const previous = await pool.query('SELECT payload, stage FROM sales_leads WHERE id=$1', [id]);
-    if (!previous.rowCount) return res.status(404).json({ success: false, message: 'Lead not found.' });
     const result = await pool.query(`
       INSERT INTO sales_leads (id, assigned_rep_code, stage, payload)
       VALUES ($1, CASE WHEN EXISTS (SELECT 1 FROM employees WHERE employee_code = $2) THEN $2 ELSE NULL END, $3, $4::jsonb)

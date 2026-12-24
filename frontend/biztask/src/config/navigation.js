@@ -311,6 +311,14 @@ export function parsePortalPathname(pathname = '/', authenticatedRole = PORTAL_R
         isProfileView: false,
       };
     }
+    if (subPath === '/notifications') {
+      return {
+        routePortalRole: PORTAL_ROLES.CLIENT,
+        itemId: 'settings',
+        isProfileView: false,
+        settingsSection: 'notifications',
+      };
+    }
     const matched = cliNav.find((item) => item.path === subPath);
     return {
       routePortalRole: PORTAL_ROLES.CLIENT,
