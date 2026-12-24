@@ -1144,6 +1144,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
 
       setActiveRole(resolved.role);
       setActiveItemId(resolved.itemId);
+      setRouteGuardNotice(false);
       setViewType('portal');
       window.history.replaceState({ activeItemId: resolved.itemId, role: resolved.role }, '', resolved.redirectPath);
     }
@@ -1179,6 +1180,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
 
     setActiveRole(resolved.role);
     setActiveItemId(resolved.itemId);
+    setRouteGuardNotice(false);
     setViewType('portal');
     window.history.replaceState({ activeItemId: resolved.itemId, role: resolved.role }, '', resolved.redirectPath);
 
@@ -1402,7 +1404,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#E9C1C1] bg-[#FBE4E4]/65 px-4 py-3"
         >
           <p className="text-[12px] font-medium text-[#8E2A2A]">
-            Portal route protection active: backend authentication is required to switch portal contexts in production builds.
+            Portal route protection active: that route belongs to a different portal. You have been redirected to your authorized {portalLabel} workspace.
           </p>
           <button
             type="button"
@@ -1414,7 +1416,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             }}
             className="h-[32px] rounded-[24px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
-            Return to {currentUser.roleTitle} Home
+            Return to {portalLabel} Home
           </button>
         </div>
       )}
