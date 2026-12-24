@@ -55,7 +55,7 @@ import {
   changeUserPassword,
   setupAccountPassword,
 } from './services/authService';
-import { fetchEmployees } from './services/employeeService';
+import { createEmployee as createEmployeeApi, fetchEmployees, resendEmployeeInvite as resendEmployeeInviteApi } from './services/employeeService';
 import { fetchClientRecords, saveClientRecord } from './services/clientService';
 import {
   fetchAdminClientWorkRequests,
@@ -756,164 +756,112 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     );
   };
 
-  const handleCreateUserAccount = (formData) => {
+  const handleCreateUserAccount = async (formData) => {
     if (!getCreatablePortalRoles(activeRole).includes(formData.role)) {
-      return {
-        type: 'error',
-        message: 'Unauthorized: Account creation for this role is not permitted for the current portal.',
-      };
+      return { type: 'error', message: 'Unauthorized: account creation for this role is not permitted.' };
+    }
+    if (!['Employee', 'Team Lead'].includes(formData.role)) {
+      return { type: 'error', message: `Backend account creation is not available for ${formData.role}. No account was created.` };
+    }
+    if (!backendSession?.token) {
+      return { type: 'error', message: 'A verified backend session is required. No account was created.' };
+    }
+
+    const team = sharedTeams.find((item) => item.id === formData.teamId);
+    if (formData.role === 'Team Lead' && !team) {
+      return { type: 'error', message: 'Select a team for this Team Lead account.' };
+    }
+
+    let created;
+    try {
+      created = await createEmployeeApi(backendSession.token, {
+        ...formData,
+        teamName: team?.name || '',
+        reportingManagerId: '',
+        reportingManagerName: 'Leadership',
+        joiningDate: getTodayDateStr(),
+      });
+    } catch (error) {
+      return { type: 'error', message: error.message || 'Unable to create account.' };
     }
 
     const portalMeta = getPortalRedirectMetadata(formData.role);
-    const nextUsrId = getNextUserAccountId(sharedUserAccounts);
-    const isClient = formData.role === 'Client';
-    const pickedClient = isClient
-      ? sharedClients.find((c) => c.id === formData.clientId) || null
-      : null;
-
-    if (isClient && !pickedClient) {
-      return { message: 'Client account requires an approved client record.' };
-    }
-
-    const pickedTeam = !isClient
-      ? sharedTeams.find((t) => t.id === formData.teamId) || null
-      : null;
-    const linkedEmployeeId = !isClient
-      ? getNextLinkedEmployeeId(sharedEmployees)
-      : null;
-
-    if (!isClient) {
-      const teamLead = pickedTeam
-        ? sharedEmployees.find((e) => e.id === pickedTeam.teamLeadId)
-        : null;
-      const newEmp = {
-        id: linkedEmployeeId,
-        fullName: formData.fullName,
-        initials: buildInitials(formData.fullName),
-        avatarUrl: null,
-        email: formData.email,
-        contactNumber: formData.contactNumber,
-        designation:
-          formData.designation ||
-          (formData.role === 'Admin'
-            ? 'Operations Administrator'
-            : formData.role === 'Team Lead'
-              ? 'Team Lead'
-              : 'Team Member'),
-        department: formData.department,
-        teamId: pickedTeam?.id || '',
-        teamName: pickedTeam?.name || 'Cross-team',
-        role: formData.role,
-        reportingManagerId: teamLead?.id || 'EMP-1001',
-        reportingManagerName: teamLead?.fullName || 'Aarav Mehta',
-        joiningDate: getTodayDateStr(),
-        status: 'Active',
-        responsibilities: [
-          `Provisioned for ${portalMeta.portalLabel} portal access (first-login password change pending).`,
-        ],
-        taskMetrics: { totalAssigned: 0, completed: 0, pending: 0, overdue: 0 },
-        monthlyAttendance: {
-          monthLabel: 'December 2026',
-          present: 0,
-          absent: 0,
-          leave: 0,
-          halfDay: 0,
-          wfh: 0,
-        },
-        recentActivity: [
-          {
-            id: `ea-${Date.now()}`,
-            title: 'Portal account provisioned',
-            detail: 'Invitation pending backend temporary credential email.',
-            timestamp: 'Just now',
-          },
-        ],
-      };
-      setSharedEmployees((prev) => [newEmp, ...prev]);
-    }
-
-    const newAccount = {
-      id: nextUsrId,
-      fullName: formData.fullName,
-      initials: buildInitials(formData.fullName),
-      avatarUrl: null,
-      email: formData.email,
-      contactNumber: formData.contactNumber,
+    const account = {
+      id: created.userId,
+      fullName: created.fullName,
+      initials: created.initials || buildInitials(created.fullName),
+      avatarUrl: created.avatarUrl || null,
+      email: created.email,
+      contactNumber: created.contactNumber,
       role: formData.role,
       accountStatus: 'Invitation Pending',
       mustChangePassword: true,
       isInitialSuperAdmin: false,
-      isProtected: formData.role === 'Admin',
-      department: isClient ? '' : formData.department,
-      teamId: isClient ? pickedClient?.assignedTeamId || '' : pickedTeam?.id || '',
-      teamName: isClient ? '' : pickedTeam?.name || '',
-      designation: isClient
-        ? `Client Contact · ${pickedClient?.companyName}`
-        : formData.designation || formData.role,
-      linkedEmployeeId,
-      linkedClientId: pickedClient?.id || null,
-      clientCompanyName: pickedClient?.companyName || '',
+      isProtected: false,
+      department: created.department || formData.department,
+      teamId: created.teamId || '',
+      teamName: created.teamName || '',
+      designation: created.designation || formData.designation || formData.role,
+      linkedEmployeeId: created.id,
+      linkedClientId: null,
+      clientCompanyName: '',
       portalLabel: portalMeta.portalLabel,
       portalRedirectPath: portalMeta.redirectPath,
-      invitationState:
-        'Mock invitation queued (backend generates & emails temporary password)',
-      lastInviteSentAt: 'Just now (Dec 18, 2026)',
+      invitationState: created.emailDelivery?.sent
+        ? 'Invitation emailed; awaiting password setup'
+        : `Account created; email failed: ${created.emailDelivery?.error || 'delivery status unavailable'}`,
+      lastInviteSentAt: created.emailDelivery?.sent ? new Date().toISOString() : null,
       lastPasswordResetAt: null,
-      createdAt: getTodayDateStr(),
+      createdAt: created.joiningDate || getTodayDateStr(),
     };
-
-    setSharedUserAccounts((prev) => [newAccount, ...prev]);
+    setSharedEmployees((prev) => [created, ...prev.filter((employee) => employee.id !== created.id)]);
+    setSharedUserAccounts((prev) => [account, ...prev]);
     appendDemoActivity({
       module: 'Settings & Authorization',
       moduleRouteId: 'settings',
       activityType: 'Account & Role',
-      actionDescription: `Provisioned ${formData.role} portal account ${nextUsrId} for ${formData.fullName} (invitation pending; backend emails temporary credential).`,
-      relatedEntityId: nextUsrId,
-      outcome: 'Success',
-      updatedValues: {
-        role: formData.role,
-        accountStatus: 'Invitation Pending',
-        mustChangePassword: true,
-        targetPortal: portalMeta.portalLabel,
-      },
+      actionDescription: `Created ${formData.role} account ${created.id} for ${created.fullName}.`,
+      relatedEntityId: created.id,
+      outcome: created.emailDelivery?.sent ? 'Success' : 'Warning',
+      updatedValues: { role: formData.role, emailSent: Boolean(created.emailDelivery?.sent) },
     });
-
     return {
-      message: `Mock account ${nextUsrId} (${formData.role}) created with status "Invitation Pending". Backend API will generate temporary login credentials and require password change on first login.`,
+      created: true,
+      type: created.emailDelivery?.sent ? 'success' : 'error',
+      message: created.emailDelivery?.sent
+        ? `${created.fullName} was created and Brevo accepted the welcome email (ID: ${created.emailDelivery.messageId || 'not returned'}).`
+        : `${created.fullName} was created, but welcome email delivery failed: ${created.emailDelivery?.error || 'check backend logs and configuration'}`,
     };
   };
 
-  const handleUserAccountAction = ({ type, account }) => {
+  const handleUserAccountAction = async ({ type, account }) => {
+    if (!account || isProtectedPortalAccount(account)) {
+      return { type: 'error', message: 'Protected administrator accounts cannot be modified from this panel.' };
+    }
+    if (type === 'resend-invite') {
+      if (!backendSession?.token || !account.linkedEmployeeId) {
+        return { type: 'error', message: 'This account has no linked backend employee record. No invitation was sent.' };
+      }
+      try {
+        const delivery = await resendEmployeeInviteApi(backendSession.token, account.linkedEmployeeId);
+        setSharedUserAccounts((prev) => prev.map((item) => item.id === account.id
+          ? { ...item, lastInviteSentAt: new Date().toISOString(), invitationState: 'Invitation emailed; awaiting password setup' }
+          : item));
+        return { type: 'success', message: `Invitation accepted by Brevo (ID: ${delivery?.messageId || 'not returned'}).` };
+      } catch (error) {
+        return { type: 'error', message: error.message || 'Invitation email could not be sent.' };
+      }
+    }
+    return handleUserAccountActionMock({ type, account });
+  };
+
+  const handleUserAccountActionMock = ({ type, account }) => {
     if (!account || isProtectedPortalAccount(account)) {
       return {
         type: 'error',
         message:
           'Protected Super Admin and Admin accounts cannot be modified, deactivated, or reset from this panel.',
       };
-    }
-
-    if (type === 'resend-invite') {
-      setSharedUserAccounts((prev) =>
-        prev.map((acc) =>
-          acc.id === account.id
-            ? {
-              ...acc,
-              lastInviteSentAt: 'Just now (Dec 18, 2026)',
-              invitationState:
-                'Re-sent mock invitation (backend emails fresh temporary credential)',
-            }
-            : acc,
-        ),
-      );
-      appendDemoActivity({
-        module: 'Settings & Authorization',
-        moduleRouteId: 'settings',
-        activityType: 'Account & Role',
-        actionDescription: `Requested backend invitation resend for ${account.fullName} (${account.id}).`,
-        relatedEntityId: account.id,
-        outcome: 'Updated',
-      });
-      return `Mock invitation resend queued for ${account.email} (backend issues temporary password via email).`;
     }
 
     if (type === 'reset-password') {

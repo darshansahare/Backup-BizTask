@@ -208,8 +208,10 @@ export default function EmployeeManagementPage({
           const created = await createEmployeeApi(authToken, formData);
           setEmployees((prev) => [created, ...prev]);
           setFeedback({
-            type: 'success',
-            message: `${created.id} (${created.fullName}) added and saved to the database.`,
+            type: created.emailDelivery?.sent ? 'success' : 'error',
+            message: created.emailDelivery?.sent
+              ? `${created.id} (${created.fullName}) was saved and the welcome email was accepted by Brevo (ID: ${created.emailDelivery.messageId || 'not returned'}).`
+              : `${created.id} (${created.fullName}) was saved, but welcome email delivery failed: ${created.emailDelivery?.error || 'check backend logs and configuration'}`,
           });
           setIsFormOpen(false);
           setEditingEmployee(null);

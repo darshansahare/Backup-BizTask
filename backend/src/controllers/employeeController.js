@@ -323,24 +323,31 @@ export const createEmployee = async (req, res) => {
       summary: { employeeCode, fullName: trimmedName, role: requestedRole },
     });
 
+    let emailDelivery = { sent: false };
     try {
-      await sendWelcomeEmail({
+      const emailResult = await sendWelcomeEmail({
         userId,
         fullName: trimmedName,
         email: normalizedEmail,
         role: toUserRole(requestedRole),
       });
+      emailDelivery = { sent: true, messageId: emailResult.messageId };
     } catch (emailError) {
       console.error('Welcome email failed after account creation.', {
         userId,
         role: toUserRole(requestedRole),
         error: emailError.message,
+        details: emailError.details || null,
       });
+      emailDelivery = { sent: false, error: emailError.message };
     }
 
     return res.status(201).json({
       success: true,
-      message: 'Employee added successfully.',
+      message: emailDelivery.sent
+        ? 'Employee added successfully and welcome email sent.'
+        : `Employee added successfully, but welcome email failed: ${emailDelivery.error}`,
+      emailDelivery,
       employee: mapEmployeeRow(insertResult.rows[0]),
     });
   } catch (error) {
@@ -352,6 +359,58 @@ export const createEmployee = async (req, res) => {
     });
   } finally {
     client.release();
+  }
+};
+
+export const resendEmployeeInvite = async (req, res) => {
+  const employeeCode = String(req.params.id || '').trim();
+  if (!employeeCode) {
+    return res.status(400).json({ success: false, message: 'Employee ID is required.' });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT u.id AS user_id, u."fullName" AS full_name, u.email, u.role,
+              u."accountStatus" AS account_status, u."mustChangePassword" AS must_change_password
+       FROM employees e
+       JOIN users u ON u.id = e.user_id
+       WHERE e.employee_code = $1
+       LIMIT 1`,
+      [employeeCode],
+    );
+    const account = result.rows[0];
+    if (!account) {
+      return res.status(404).json({ success: false, message: 'Employee account was not found.' });
+    }
+    if (account.account_status !== 'Active' || !account.must_change_password) {
+      return res.status(409).json({
+        success: false,
+        message: 'An invitation can only be resent while the active account is awaiting password setup.',
+      });
+    }
+
+    const emailResult = await sendWelcomeEmail({
+      userId: account.user_id,
+      fullName: account.full_name,
+      email: account.email,
+      role: account.role,
+    });
+    return res.json({
+      success: true,
+      message: 'Invitation email sent successfully.',
+      emailDelivery: { sent: true, messageId: emailResult.messageId },
+    });
+  } catch (error) {
+    console.error('Employee invitation resend failed.', {
+      employeeCode,
+      userId: error?.details?.userId || null,
+      error: error.message,
+      details: error.details || null,
+    });
+    return res.status(502).json({
+      success: false,
+      message: `Invitation email failed: ${error.message}`,
+    });
   }
 };
 

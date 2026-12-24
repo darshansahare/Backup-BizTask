@@ -35,7 +35,19 @@ export const createEmployee = async (token, payload) => {
   if (!response.ok || !data.success) {
     throw new Error(data.message || 'Unable to create employee.');
   }
-  return data.employee;
+  return { ...data.employee, emailDelivery: data.emailDelivery || { sent: false } };
+};
+
+export const resendEmployeeInvite = async (token, employeeId) => {
+  const response = await fetch(
+    `${API_BASE_URL}/employees/${encodeURIComponent(employeeId)}/resend-invite`,
+    { method: 'POST', headers: buildAuthHeaders(token, true), body: JSON.stringify({}) },
+  );
+  const data = await parseJsonSafe(response);
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || 'Unable to resend invitation email.');
+  }
+  return data.emailDelivery;
 };
 
 export const updateEmployee = async (token, employeeId, payload) => {

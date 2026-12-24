@@ -430,11 +430,11 @@ function UserAccountFormDrawerContent({
 
           {/* Backend Credential Generation Notice (No frontend passwords) */}
           <div className="rounded-[12px] border border-[#D7CCB1] bg-[#E7DDC5]/45 px-3.5 py-2.5 text-[11px] text-[#3F3522] space-y-1">
-            <p className="font-semibold text-[#292929]">Backend Credential Delivery Workflow</p>
+            <p className="font-semibold text-[#292929]">Secure Account Setup Email</p>
             <p>
-              No passwords are generated or stored in the frontend. On creation, the backend
-              generates a temporary password, emails it to the registered address, and enforces a
-              mandatory password change on first login.
+              No password is generated or stored in the frontend. After the backend creates an
+              Employee or Team Lead account, it emails a one-time password setup link. Delivery
+              status is reported after the backend responds.
             </p>
           </div>
         </form>

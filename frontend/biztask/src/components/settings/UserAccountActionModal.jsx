@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 /**
- * Confirmation modal for mock Resend Invitation, Password Reset, and Account Activation/Deactivation.
+ * Confirmation modal for Resend Invitation, Password Reset, and Account Activation/Deactivation.
  */
 export default function UserAccountActionModal({ modalState, onCancel, onConfirm }) {
   useEffect(() => {
@@ -29,7 +29,7 @@ export default function UserAccountActionModal({ modalState, onCancel, onConfirm
         : 'Activate User Account?';
 
   const body = isResend
-    ? `Request the backend to generate a fresh temporary login credential and resend the onboarding email to ${account.email}.`
+    ? `Send a new secure password setup link to ${account.email}. This works for active accounts that have not completed password setup.`
     : isReset
       ? `Mark ${account.fullName} (${account.email}) as Password Change Required and dispatch a secure backend reset link. No password is displayed in this interface.`
       : isDeactivating

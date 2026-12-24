@@ -49,12 +49,14 @@ export const sendWelcomeEmail = async ({ fullName, email, role, userId }) => {
   const apiKey = String(process.env.BREVO_API_KEY || '').trim();
   if (!apiKey) throw new Error('BREVO_API_KEY is not configured.');
   const sender = parseSender(process.env.EMAIL_FROM);
+  const frontendUrl = String(process.env.FRONTEND_URL || '').trim();
+  if (!frontendUrl) throw new Error('FRONTEND_URL is not configured.');
   const recipientEmail = String(email || '').trim();
   if (!recipientEmail) throw new Error('A recipient email is required to send a welcome email.');
 
   const name = String(fullName || 'there').trim() || 'there';
   const roleName = portalRoleName(role);
-  const loginUrl = `${String(process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '')}/login`;
+  const loginUrl = `${frontendUrl.replace(/\/+$/, '')}/login`;
   const setupUrl = createPasswordSetupUrl({ userId, email: recipientEmail, role });
   const safeName = escapeHtml(name);
   const safeRole = escapeHtml(roleName);
@@ -62,7 +64,8 @@ export const sendWelcomeEmail = async ({ fullName, email, role, userId }) => {
   const safeSetupUrl = escapeHtml(setupUrl);
 
   const client = new BrevoClient({ apiKey });
-  return client.transactionalEmails.sendTransacEmail({
+  try {
+    const response = await client.transactionalEmails.sendTransacEmail({
     sender,
     to: [{ email: recipientEmail, name }],
     subject: 'Welcome to BizTask — set up your account',
@@ -76,5 +79,20 @@ export const sendWelcomeEmail = async ({ fullName, email, role, userId }) => {
       'If you were not expecting this invitation, contact your BizTask administrator.',
     ].join('\n'),
     htmlContent: `<html><body style="font-family:Arial,sans-serif;color:#292929;line-height:1.55"><h2>Welcome to BizTask, ${safeName}</h2><p>Your <strong>${safeRole}</strong> account is ready.</p><p><a href="${safeSetupUrl}" style="display:inline-block;padding:12px 18px;background:#292929;color:#fff;text-decoration:none;border-radius:24px">Set up your password</a></p><p>This secure link expires in 24 hours and can be used once.</p><p>You can sign in at <a href="${safeLoginUrl}">${safeLoginUrl}</a> after setting your password.</p><p>If you were not expecting this invitation, contact your BizTask administrator.</p></body></html>`,
-  });
+    });
+    const messageId = response?.messageId || response?.messageIds?.[0] || null;
+    console.info('Brevo welcome email accepted.', { userId, messageId });
+    return { response, messageId };
+  } catch (error) {
+    const details = {
+      userId,
+      status: error?.status || error?.response?.status || null,
+      message: error?.message || 'Brevo request failed.',
+      response: error?.response?.body || error?.body || error?.response?.data || null,
+    };
+    console.error('Brevo welcome email request failed.', details);
+    const deliveryError = new Error(details.message);
+    deliveryError.details = details;
+    throw deliveryError;
+  }
 };

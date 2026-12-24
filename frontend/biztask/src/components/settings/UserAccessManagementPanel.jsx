@@ -24,7 +24,7 @@ import UserAccountFormDrawer from './UserAccountFormDrawer';
 
 /**
  * User & Access Management section inside Settings (Super Admin & Admin portals).
- * Manages unified portal user accounts, mock backend invitation/reset dispatches,
+ * Manages unified portal user accounts and account access actions,
  * RBAC account creation limits, and mutual Super Admin / Admin account protection.
  */
 export default function UserAccessManagementPanel({
@@ -102,21 +102,27 @@ export default function UserAccessManagementPanel({
     );
   }
 
-  const handleConfirmAction = (modalState) => {
-    const result = onAccountAction(modalState);
-    setConfirmModal(null);
-    if (typeof result === 'string') {
-      setFeedback({ type: 'success', message: result });
-    } else if (result?.message) {
-      setFeedback({ type: result.type || 'success', message: result.message });
+  const handleConfirmAction = async (modalState) => {
+    try {
+      const result = await onAccountAction(modalState);
+      setConfirmModal(null);
+      if (typeof result === 'string') {
+        setFeedback({ type: 'success', message: result });
+      } else if (result?.message) {
+        setFeedback({ type: result.type || 'success', message: result.message });
+      }
+    } catch (error) {
+      setFeedback({ type: 'error', message: error.message || 'The account action failed.' });
     }
   };
 
-  const handleCreateSubmit = (formData) => {
-    const result = onCreateAccount(formData);
-    setIsCreateOpen(false);
-    if (result?.message) {
-      setFeedback({ type: result.type || 'success', message: result.message });
+  const handleCreateSubmit = async (formData) => {
+    try {
+      const result = await onCreateAccount(formData);
+      if (result?.created) setIsCreateOpen(false);
+      if (result?.message) setFeedback({ type: result.type || 'success', message: result.message });
+    } catch (error) {
+      setFeedback({ type: 'error', message: error.message || 'Account creation failed.' });
     }
   };
 
@@ -133,7 +139,7 @@ export default function UserAccessManagementPanel({
               User & Access Management
             </h3>
             <p className="mt-0.5 text-[12px] text-[#666662]">
-              Provision portal accounts, dispatch backend invitation credentials, and monitor account states.
+              Provision Employee and Team Lead accounts, send secure setup emails, and monitor account states.
             </p>
           </div>
 
@@ -166,7 +172,7 @@ export default function UserAccessManagementPanel({
           <KpiCard
             title="Pending Invitations"
             value={metrics.pendingInvites}
-            subtitle="Backend temp credential emailed"
+            subtitle="Awaiting account activation"
             tone="yellow"
             icon={<IconUser className="w-[18px] h-[18px]" />}
           />

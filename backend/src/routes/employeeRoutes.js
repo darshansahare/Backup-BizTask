@@ -2,6 +2,7 @@ import express from 'express';
 import {
   listEmployees,
   createEmployee,
+  resendEmployeeInvite,
   updateEmployee,
   updateEmployeeStatus,
   updateEmployeeRole,
@@ -20,6 +21,7 @@ router.get('/', (req, res, next) => {
   return res.status(403).json({ success: false, message: 'Not authorized to view employees.' });
 }, listEmployees);
 router.post('/', requireAdminOrSuperAdmin, createEmployee);
+router.post('/:id/resend-invite', requireAdminOrSuperAdmin, resendEmployeeInvite);
 router.patch('/:id', requireAdminOrSuperAdmin, updateEmployee);
 router.patch('/:id/status', requireAdminOrSuperAdmin, updateEmployeeStatus);
 router.patch('/:id/role', requireAdminOrSuperAdmin, updateEmployeeRole);
