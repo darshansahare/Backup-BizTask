@@ -55,9 +55,9 @@ export default function TeamDailyReportsPage({
   apiToken = '',
   authToken = '',
 }) {
-  const leadEmployeeId = user?.linkedEmployeeId || 'EMP-1011';
+  const leadEmployeeId = user?.linkedEmployeeId || '';
   const userTeamId = user?.teamId;
-  const leadName = user?.name || 'Riya Kulkarni';
+  const leadName = user?.name || 'Team Lead';
 
   const [reportDate, setReportDate] = useState(ATTENDANCE_REFERENCE_TODAY);
   const [dateRange, setDateRange] = useState('selected'); // 'selected' | '7d' | '30d'

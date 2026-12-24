@@ -18,7 +18,6 @@ import {
   canModifyEmployeeAccount,
   DIRECTORY_ROLE_FILTERS,
   EMPLOYEE_DEPARTMENTS,
-  INITIAL_EMPLOYEES,
 } from '../data/employeeManagementData';
 import {
   createEmployee as createEmployeeApi,
@@ -39,7 +38,7 @@ export default function EmployeeManagementPage({
   teams,
   sharedTasks = [],
 }) {
-  const [localEmployees, setLocalEmployees] = useState(INITIAL_EMPLOYEES);
+  const [localEmployees, setLocalEmployees] = useState([]);
   const employees = externalEmployees ?? localEmployees;
   const setEmployees = onEmployeesChange ?? setLocalEmployees;
   const [isMutating, setIsMutating] = useState(false);
@@ -362,7 +361,7 @@ export default function EmployeeManagementPage({
               ...emp,
               role: nextRole,
               reportingManagerName:
-                nextRole === 'Team Lead' ? 'Aarav Mehta' : emp.reportingManagerName,
+                nextRole === 'Team Lead' ? 'Organization Admin' : emp.reportingManagerName,
               recentActivity: [
                 {
                   id: `ea-${Date.now()}`,

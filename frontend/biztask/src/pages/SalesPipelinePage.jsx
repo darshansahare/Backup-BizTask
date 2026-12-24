@@ -16,7 +16,6 @@ import LeadKanbanBoard from '../components/sales/LeadKanbanBoard';
 import LeadListView from '../components/sales/LeadListView';
 import LeadStageConfirmModal from '../components/sales/LeadStageConfirmModal';
 import { createLead as createLeadRequest, updateLead as updateLeadRequest } from '../services/leadService';
-import { INITIAL_EMPLOYEES } from '../data/employeeManagementData';
 import {
   computePipelineMetrics,
   getEligibleSalesReps,
@@ -76,11 +75,7 @@ export default function SalesPipelinePage({
     else await updateLeadRequest(apiToken, lead);
   };
 
-  const salesEmployees = useMemo(() => {
-    const byId = new Map(INITIAL_EMPLOYEES.map((employee) => [employee.id, employee]));
-    employees.forEach((employee) => byId.set(employee.id, employee));
-    return [...byId.values()];
-  }, [employees]);
+  const salesEmployees = employees;
   const reps = useMemo(() => getEligibleSalesReps(salesEmployees), [salesEmployees]);
   const metrics = useMemo(() => computePipelineMetrics(leads), [leads]);
 

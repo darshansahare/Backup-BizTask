@@ -218,3 +218,301 @@ export const getGrowthAnalytics = async (req, res) => {
     return res.status(500).json({ success: false, message: 'Failed to load growth analytics from Neon.' });
   }
 };
+
+import crypto from 'node:crypto';
+import { formatPgDate, isValidDateString } from '../utils/orgDateTime.js';
+
+const METRIC_WRITE_ROLES = new Set(['super_admin', 'admin', 'team_lead']);
+
+const mapMetricRow = (row) => ({
+  id: row.id,
+  clientId: row.client_id,
+  clientName: row.client_name,
+  projectId: row.project_id || '',
+  projectName: row.project_name || '',
+  metricName: row.metric_name,
+  category: row.category,
+  unit: row.unit,
+  baselineValue: Number(row.baseline_value),
+  baselineStart: row.baseline_start ? formatPgDate(row.baseline_start) : '',
+  baselineEnd: row.baseline_end ? formatPgDate(row.baseline_end) : '',
+  baselinePeriodLabel: row.baseline_period_label || '',
+  currentValue: Number(row.current_value),
+  currentStart: row.current_start ? formatPgDate(row.current_start) : '',
+  currentEnd: row.current_end ? formatPgDate(row.current_end) : '',
+  currentPeriodLabel: row.current_period_label || '',
+  dataSource: row.data_source || '',
+  notes: row.notes || '',
+  changeHistory: Array.isArray(row.change_history) ? row.change_history : [],
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
+async function resolveScopedClientIdForUser(user) {
+  if (user?.role !== 'client') return null;
+  const res = await pool.query(
+    `SELECT record.id
+     FROM client_management_records record
+     JOIN users u ON LOWER(record.payload->>'email') = LOWER(u.email)
+     WHERE u.id = $1 AND record.record_type = 'client' AND record.deleted = FALSE
+     LIMIT 1`,
+    [user.id],
+  );
+  return res.rows[0]?.id || null;
+}
+
+async function getTeamLeadClientIds(userId) {
+  const res = await pool.query(
+    `SELECT DISTINCT record.id
+     FROM client_management_records record
+     WHERE record.record_type = 'client' AND record.deleted = FALSE
+       AND (
+         record.payload->>'assignedTeamId' IN (SELECT team_id FROM employees WHERE user_id = $1 AND team_id IS NOT NULL)
+         OR EXISTS (
+           SELECT 1 FROM tasks t
+           WHERE (t."teamLeadId" = $1 OR EXISTS (
+             SELECT 1 FROM employees lead JOIN employees member ON member.team_id = lead.team_id
+             WHERE lead.user_id = $1 AND LOWER(member.full_name) = LOWER(t."assignedEmployee")
+           ))
+           AND (t."clientCode" = record.id OR t."clientId"::text = record.id OR LOWER(t."clientName") = LOWER(record.payload->>'companyName'))
+         )
+       )`,
+    [userId],
+  );
+  return new Set(res.rows.map((r) => r.id));
+}
+
+export const listClientGrowthMetrics = async (req, res) => {
+  const role = req.user?.role;
+  if (!['super_admin', 'admin', 'team_lead', 'client'].includes(role)) {
+    return res.status(403).json({ success: false, message: 'Not authorized to view client growth metrics.' });
+  }
+  try {
+    if (role === 'client') {
+      const clientId = await resolveScopedClientIdForUser(req.user);
+      if (!clientId) return res.json({ success: true, metrics: [] });
+      const result = await pool.query(
+        'SELECT * FROM client_growth_metrics WHERE client_id = $1 ORDER BY updated_at DESC',
+        [clientId],
+      );
+      return res.json({ success: true, metrics: result.rows.map(mapMetricRow) });
+    }
+
+    if (role === 'team_lead') {
+      const allowedIds = [...(await getTeamLeadClientIds(req.user.id))];
+      if (!allowedIds.length) return res.json({ success: true, metrics: [] });
+      const result = await pool.query(
+        'SELECT * FROM client_growth_metrics WHERE client_id = ANY($1::text[]) ORDER BY updated_at DESC',
+        [allowedIds],
+      );
+      return res.json({ success: true, metrics: result.rows.map(mapMetricRow) });
+    }
+
+    const clientFilter = String(req.query?.clientId || '').trim();
+    const result = clientFilter
+      ? await pool.query('SELECT * FROM client_growth_metrics WHERE client_id = $1 ORDER BY updated_at DESC', [clientFilter])
+      : await pool.query('SELECT * FROM client_growth_metrics ORDER BY updated_at DESC');
+    return res.json({ success: true, metrics: result.rows.map(mapMetricRow) });
+  } catch (error) {
+    console.error('List client growth metrics error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to load client growth metrics.' });
+  }
+};
+
+function validateMetricBody(body) {
+  const clientId = String(body?.clientId || '').trim();
+  const metricName = String(body?.metricName || '').trim();
+  const category = String(body?.category || '').trim();
+  const unit = String(body?.unit || '').trim();
+  const baselineValue = Number(body?.baselineValue);
+  const currentValue = Number(body?.currentValue);
+  const baselineStart = String(body?.baselineStart || '').trim();
+  const baselineEnd = String(body?.baselineEnd || '').trim();
+  const currentStart = String(body?.currentStart || '').trim();
+  const currentEnd = String(body?.currentEnd || '').trim();
+
+  if (!clientId || !metricName || !category || !unit) {
+    return 'Client, metric name, category, and unit are required.';
+  }
+  if (!Number.isFinite(baselineValue) || !Number.isFinite(currentValue)) {
+    return 'Baseline and current values must be valid numbers.';
+  }
+  if ((baselineStart && !isValidDateString(baselineStart)) || (baselineEnd && !isValidDateString(baselineEnd))) {
+    return 'Baseline dates are invalid.';
+  }
+  if ((currentStart && !isValidDateString(currentStart)) || (currentEnd && !isValidDateString(currentEnd))) {
+    return 'Current period dates are invalid.';
+  }
+  if (baselineStart && baselineEnd && baselineStart > baselineEnd) {
+    return 'Baseline start date cannot be after baseline end date.';
+  }
+  if (currentStart && currentEnd && currentStart > currentEnd) {
+    return 'Current start date cannot be after current end date.';
+  }
+  return null;
+}
+
+export const createClientGrowthMetric = async (req, res) => {
+  if (!METRIC_WRITE_ROLES.has(req.user?.role)) {
+    return res.status(403).json({ success: false, message: 'Not authorized to record client growth metrics.' });
+  }
+  const body = req.body || {};
+  const errMsg = validateMetricBody(body);
+  if (errMsg) return res.status(400).json({ success: false, message: errMsg });
+
+  try {
+    const clientId = String(body.clientId).trim();
+    if (req.user.role === 'team_lead') {
+      const allowed = await getTeamLeadClientIds(req.user.id);
+      if (!allowed.has(clientId)) {
+        return res.status(403).json({ success: false, message: 'Client is outside your assigned team scope.' });
+      }
+    }
+
+    const clientRes = await pool.query(
+      `SELECT payload->>'companyName' AS company_name FROM client_management_records WHERE id = $1 AND record_type = 'client' AND deleted = FALSE LIMIT 1`,
+      [clientId],
+    );
+    const clientName = clientRes.rows[0]?.company_name || String(body.clientName || '').trim();
+    if (!clientRes.rowCount) {
+      return res.status(404).json({ success: false, message: 'Selected client was not found.' });
+    }
+
+    const id = `GRM-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const editor = req.user.username || req.user.email || 'Admin';
+    const history = [
+      {
+        timestamp: new Date().toISOString(),
+        editor,
+        summary: `Created metric (${Number(body.baselineValue)} -> ${Number(body.currentValue)} ${String(body.unit).trim()}).`,
+      },
+    ];
+
+    const result = await pool.query(
+      `INSERT INTO client_growth_metrics (
+        id, client_id, client_name, project_id, project_name, metric_name, category, unit,
+        baseline_value, baseline_start, baseline_end, baseline_period_label,
+        current_value, current_start, current_end, current_period_label,
+        data_source, notes, change_history, created_by
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8,
+        $9, $10::date, $11::date, $12,
+        $13, $14::date, $15::date, $16,
+        $17, $18, $19::jsonb, $20
+      ) RETURNING *`,
+      [
+        id,
+        clientId,
+        clientName,
+        body.projectId ? String(body.projectId).trim() : null,
+        String(body.projectName || '').trim(),
+        String(body.metricName).trim(),
+        String(body.category).trim(),
+        String(body.unit).trim(),
+        Number(body.baselineValue),
+        body.baselineStart || null,
+        body.baselineEnd || null,
+        String(body.baselinePeriodLabel || '').trim(),
+        Number(body.currentValue),
+        body.currentStart || null,
+        body.currentEnd || null,
+        String(body.currentPeriodLabel || '').trim(),
+        String(body.dataSource || '').trim(),
+        String(body.notes || '').trim(),
+        JSON.stringify(history),
+        req.user.id,
+      ],
+    );
+
+    return res.status(201).json({ success: true, metric: mapMetricRow(result.rows[0]) });
+  } catch (error) {
+    console.error('Create client growth metric error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to save client growth metric.' });
+  }
+};
+
+export const updateClientGrowthMetric = async (req, res) => {
+  if (!METRIC_WRITE_ROLES.has(req.user?.role)) {
+    return res.status(403).json({ success: false, message: 'Not authorized to update client growth metrics.' });
+  }
+  const body = req.body || {};
+  const errMsg = validateMetricBody(body);
+  if (errMsg) return res.status(400).json({ success: false, message: errMsg });
+
+  try {
+    const existingRes = await pool.query('SELECT * FROM client_growth_metrics WHERE id = $1 LIMIT 1', [req.params.id]);
+    if (!existingRes.rowCount) {
+      return res.status(404).json({ success: false, message: 'Growth metric not found.' });
+    }
+    const existing = mapMetricRow(existingRes.rows[0]);
+    const clientId = String(body.clientId).trim();
+
+    if (req.user.role === 'team_lead') {
+      const allowed = await getTeamLeadClientIds(req.user.id);
+      if (!allowed.has(existing.clientId) || !allowed.has(clientId)) {
+        return res.status(403).json({ success: false, message: 'Client is outside your assigned team scope.' });
+      }
+    }
+
+    const editor = req.user.username || req.user.email || 'Admin';
+    const nextHistory = [
+      ...(existing.changeHistory || []),
+      {
+        timestamp: new Date().toISOString(),
+        editor,
+        summary: `Updated values (${existing.baselineValue} -> ${Number(body.baselineValue)} baseline; ${existing.currentValue} -> ${Number(body.currentValue)} current).`,
+      },
+    ];
+
+    const result = await pool.query(
+      `UPDATE client_growth_metrics SET
+        client_id = $1,
+        client_name = $2,
+        project_id = $3,
+        project_name = $4,
+        metric_name = $5,
+        category = $6,
+        unit = $7,
+        baseline_value = $8,
+        baseline_start = $9::date,
+        baseline_end = $10::date,
+        baseline_period_label = $11,
+        current_value = $12,
+        current_start = $13::date,
+        current_end = $14::date,
+        current_period_label = $15,
+        data_source = $16,
+        notes = $17,
+        change_history = $18::jsonb,
+        updated_at = NOW()
+       WHERE id = $19
+       RETURNING *`,
+      [
+        clientId,
+        String(body.clientName || existing.clientName || '').trim(),
+        body.projectId ? String(body.projectId).trim() : null,
+        String(body.projectName || '').trim(),
+        String(body.metricName).trim(),
+        String(body.category).trim(),
+        String(body.unit).trim(),
+        Number(body.baselineValue),
+        body.baselineStart || null,
+        body.baselineEnd || null,
+        String(body.baselinePeriodLabel || '').trim(),
+        Number(body.currentValue),
+        body.currentStart || null,
+        body.currentEnd || null,
+        String(body.currentPeriodLabel || '').trim(),
+        String(body.dataSource || '').trim(),
+        String(body.notes || '').trim(),
+        JSON.stringify(nextHistory),
+        req.params.id,
+      ],
+    );
+
+    return res.json({ success: true, metric: mapMetricRow(result.rows[0]) });
+  } catch (error) {
+    console.error('Update client growth metric error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to update client growth metric.' });
+  }
+};

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CLIENT_PROJECTS_MOCK } from '../../data/clientManagementData';
 import { addDaysToDateStr, getMonthRange, getTodayDateStr } from '../../utils/dateTime';
 import {
   calculateGrowthMetrics,
@@ -9,7 +8,7 @@ import {
 } from '../../data/growthAnalyticsData';
 import { IconClose } from '../icons/NavIcons';
 
-function buildInitialForm(editingMetric, clients) {
+function buildInitialForm(editingMetric, clients, projects = []) {
   const today = getTodayDateStr();
   const currentMonth = getMonthRange(today);
   const prevMonthEnd = addDaysToDateStr(currentMonth.startDate, -1);
@@ -35,7 +34,7 @@ function buildInitialForm(editingMetric, clients) {
 
   const firstClient = clients[0] || null;
   const firstProj = firstClient
-    ? CLIENT_PROJECTS_MOCK.find((p) => p.clientId === firstClient.id)
+    ? projects.find((p) => p.clientId === firstClient.id)
     : null;
 
   return {
@@ -62,6 +61,7 @@ export default function AddMetricDrawer({
   isOpen,
   editingMetric = null,
   clients,
+  projects = [],
   onClose,
   onSubmit,
 }) {
@@ -71,14 +71,15 @@ export default function AddMetricDrawer({
       key={editingMetric?.id || 'new-metric'}
       editingMetric={editingMetric}
       clients={clients}
+      projects={projects}
       onClose={onClose}
       onSubmit={onSubmit}
     />
   );
 }
 
-function AddMetricDrawerContent({ editingMetric, clients, onClose, onSubmit }) {
-  const [form, setForm] = useState(() => buildInitialForm(editingMetric, clients));
+function AddMetricDrawerContent({ editingMetric, clients, projects = [], onClose, onSubmit }) {
+  const [form, setForm] = useState(() => buildInitialForm(editingMetric, clients, projects));
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
@@ -90,8 +91,8 @@ function AddMetricDrawerContent({ editingMetric, clients, onClose, onSubmit }) {
   }, [onClose]);
 
   const clientProjects = useMemo(
-    () => CLIENT_PROJECTS_MOCK.filter((p) => p.clientId === form.clientId),
-    [form.clientId],
+    () => projects.filter((p) => p.clientId === form.clientId),
+    [projects, form.clientId],
   );
 
   const liveGrowthPreview = useMemo(() => {
@@ -107,7 +108,7 @@ function AddMetricDrawerContent({ editingMetric, clients, onClose, onSubmit }) {
     setForm((prev) => {
       const next = { ...prev, [field]: value };
       if (field === 'clientId') {
-        const validProjects = CLIENT_PROJECTS_MOCK.filter((p) => p.clientId === value);
+        const validProjects = projects.filter((p) => p.clientId === value);
         next.projectId = validProjects[0]?.id || '';
       }
       if (field === 'category' && value === 'Engagement Rate') {
@@ -133,7 +134,7 @@ function AddMetricDrawerContent({ editingMetric, clients, onClose, onSubmit }) {
     }
 
     const clientObj = clients.find((c) => c.id === form.clientId);
-    const projObj = CLIENT_PROJECTS_MOCK.find((p) => p.id === form.projectId);
+    const projObj = projects.find((p) => p.id === form.projectId);
 
     onSubmit({
       ...form,

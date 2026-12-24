@@ -58,7 +58,7 @@ export default function EmployeeSubmissionsPage({
   onNotifyTeamLead,
   initialReviewTaskId = null,
 }) {
-  const employeeName = user?.name || 'Karan Nair';
+  const employeeName = user?.name || 'Employee';
   const [activeTab, setActiveTab] = useState('pending-submissions');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTaskToSubmitId, setSelectedTaskToSubmitId] = useState('');
@@ -224,7 +224,7 @@ export default function EmployeeSubmissionsPage({
         completedWorkDescription: payload.completedWorkDescription || '',
         deliverables: [newDeliverable],
         outcome: 'Submitted',
-        reviewer: task.teamLeadName || 'Riya Kulkarni',
+        reviewer: task.teamLeadName || 'Team Lead',
         reviewedAt: null,
         feedback: '',
       };

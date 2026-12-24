@@ -18,7 +18,6 @@ import {
   ATTENDANCE_REFERENCE_TODAY,
   computeDailyAttendanceSummary,
 } from '../data/attendanceData';
-import { CLIENT_PROJECTS_MOCK } from '../data/clientManagementData';
 import {
   formatMeetingDateShort,
   formatTime12h,
@@ -119,47 +118,48 @@ export default function SuperAdminDashboard({
     };
   }, [employees, attendanceRecords]);
 
-  // Unified live projects derived from shared CLIENT_PROJECTS_MOCK + task initiatives
+  // Unified live projects derived from shared tasks and clients
   const liveProjects = useMemo(() => {
     const clientNameMap = new Map(clients.map((c) => [c.id, c.companyName]));
-    const activeClientProjects = CLIENT_PROJECTS_MOCK.filter(
-      (p) => p.status !== 'Completed',
-    ).map((p) => {
-      const daysLeft = getDaysDiff(ATTENDANCE_REFERENCE_TODAY, p.deadline);
-      return {
-        id: p.id,
-        name: p.name,
-        client: clientNameMap.get(p.clientId) || 'Client Initiative',
-        team: p.teamName,
-        progress: p.progress,
-        deadline: p.deadline,
-        deadlineLabel: formatShortDate(p.deadline),
-        daysLeft,
-        approachingDeadline: daysLeft >= 0 && daysLeft <= 7,
-      };
-    });
-
-    // Include internal non-client initiatives from shared tasks (e.g. Annual Finance & Invoice Audit)
-    const seenIds = new Set(activeClientProjects.map((p) => p.id));
+    const projectMap = new Map();
     tasks.forEach((t) => {
-      if (t.projectId && !seenIds.has(t.projectId) && !t.clientId && t.status !== 'Completed') {
-        seenIds.add(t.projectId);
-        const daysLeft = getDaysDiff(ATTENDANCE_REFERENCE_TODAY, t.dueDate);
-        activeClientProjects.push({
+      if (!t.projectId || !t.projectName) return;
+      if (!projectMap.has(t.projectId)) {
+        projectMap.set(t.projectId, {
           id: t.projectId,
           name: t.projectName,
-          client: 'BizLeap Internal',
-          team: t.department,
-          progress: t.status === 'In Progress' ? 45 : 25,
-          deadline: t.dueDate,
-          deadlineLabel: formatShortDate(t.dueDate),
-          daysLeft,
-          approachingDeadline: daysLeft >= 0 && daysLeft <= 7,
+          client: t.clientId ? clientNameMap.get(t.clientId) || t.clientName || 'Client Initiative' : 'BizLeap Internal',
+          team: t.department || 'General',
+          total: 0,
+          completed: 0,
+          deadline: t.dueDate || '',
         });
+      }
+      const entry = projectMap.get(t.projectId);
+      entry.total += 1;
+      if (t.status === 'Completed') entry.completed += 1;
+      if (t.dueDate && (!entry.deadline || t.dueDate > entry.deadline)) {
+        entry.deadline = t.dueDate;
       }
     });
 
-    return activeClientProjects;
+    return [...projectMap.values()]
+      .filter((p) => p.completed < p.total || p.total === 0)
+      .map((p) => {
+        const progress = p.total > 0 ? Math.round((p.completed / p.total) * 100) : 0;
+        const daysLeft = p.deadline ? getDaysDiff(ATTENDANCE_REFERENCE_TODAY, p.deadline) : 999;
+        return {
+          id: p.id,
+          name: p.name,
+          client: p.client,
+          team: p.team,
+          progress,
+          deadline: p.deadline,
+          deadlineLabel: p.deadline ? formatShortDate(p.deadline) : '—',
+          daysLeft,
+          approachingDeadline: daysLeft >= 0 && daysLeft <= 7,
+        };
+      });
   }, [clients, tasks]);
 
   // Filter shared tasks by selected dashboard window (`7d` = due within 7 days, `30d` = all recent, `90d` = all)

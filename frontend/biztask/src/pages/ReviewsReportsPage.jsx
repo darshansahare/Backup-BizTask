@@ -21,13 +21,14 @@ import { ATTENDANCE_REFERENCE_TODAY } from '../data/attendanceData';
 import { EMPLOYEE_DEPARTMENTS } from '../data/employeeManagementData';
 import { updateTask } from '../services/taskService';
 import { downloadReviewReport, fetchDailyReportReviews, saveDailyReportReview } from '../services/reviewReportService';
+import { fetchClientFeedback } from '../services/clientFeedbackService';
+import { addDaysToDateStr, getTodayDateStr } from '../utils/dateTime';
 import {
   applyTaskReviewDecision,
   buildDailyWorkReports,
   buildTaskReviewRecords,
   DAILY_REPORT_STATUSES,
   FEEDBACK_OUTCOMES,
-  INITIAL_CLIENT_FEEDBACK,
   REVIEW_STATUS_LABELS,
 } from '../data/reviewsReportsData';
 
@@ -177,21 +178,44 @@ export default function ReviewsReportsPage({
     });
   }, [allDailyReports, departmentFilter, employeeFilter, statusFilter, searchQuery]);
 
+  const [clientFeedbackList, setClientFeedbackList] = useState([]);
+
+  useEffect(() => {
+    if (!apiToken) {
+      setClientFeedbackList([]);
+      return undefined;
+    }
+    let cancelled = false;
+    fetchClientFeedback(apiToken)
+      .then((rows) => {
+        if (!cancelled) setClientFeedbackList(rows);
+      })
+      .catch((err) => {
+        if (!cancelled) setReviewApiError(err.message || 'Failed to load client feedback.');
+      });
+    return () => { cancelled = true; };
+  }, [apiToken]);
+
   const filteredClientFeedback = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return INITIAL_CLIENT_FEEDBACK.filter((fb) => {
+    const today = getTodayDateStr();
+    const sevenDaysAgo = addDaysToDateStr(today, -6);
+    const thirtyDaysAgo = addDaysToDateStr(today, -29);
+    return clientFeedbackList.filter((fb) => {
+      const fbDate = fb.submittedDate || fb.feedbackDate || '';
+      const outcome = fb.outcome || (fb.acknowledged ? 'Approved' : 'Pending');
       if (clientFilter !== 'all' && fb.clientId !== clientFilter) return false;
-      if (statusFilter !== 'all' && fb.outcome !== statusFilter) return false;
-      if (dateRangeFilter === '7d' && fb.feedbackDate < '2026-12-12') return false;
-      if (dateRangeFilter === '30d' && fb.feedbackDate < '2026-11-18') return false;
+      if (statusFilter !== 'all' && outcome !== statusFilter) return false;
+      if (dateRangeFilter === '7d' && fbDate < sevenDaysAgo) return false;
+      if (dateRangeFilter === '30d' && fbDate < thirtyDaysAgo) return false;
 
       if (q) {
-        const hay = `${fb.id} ${fb.clientName} ${fb.projectName} ${fb.taskId} ${fb.deliverableName} ${fb.summary} ${fb.assignedTeam}`.toLowerCase();
+        const hay = `${fb.id} ${fb.clientName} ${fb.projectName} ${fb.taskId} ${fb.comment || fb.summary || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [clientFilter, statusFilter, dateRangeFilter, searchQuery]);
+  }, [clientFeedbackList, clientFilter, statusFilter, dateRangeFilter, searchQuery]);
 
   const selectedReview = useMemo(
     () => allTaskReviews.find((r) => r.taskId === selectedReviewTaskId) || null,
@@ -202,8 +226,8 @@ export default function ReviewsReportsPage({
     [allDailyReports, selectedReportId],
   );
   const selectedFeedback = useMemo(
-    () => INITIAL_CLIENT_FEEDBACK.find((f) => f.id === selectedFeedbackId) || null,
-    [selectedFeedbackId],
+    () => clientFeedbackList.find((f) => f.id === selectedFeedbackId) || null,
+    [clientFeedbackList, selectedFeedbackId],
   );
 
   const hasActiveFilters =
@@ -244,7 +268,7 @@ export default function ReviewsReportsPage({
       task,
       decisionType,
       comment,
-      reviewerName: currentUser?.name || 'Aarav Mehta',
+      reviewerName: currentUser?.name || 'Reviewer',
       reviewerRoleLabel: actorRoleLabel,
       timestampLabel: formatTimestampNow(),
     });
@@ -273,7 +297,7 @@ export default function ReviewsReportsPage({
         await saveDailyReportReview(apiToken, reportId, {
           employeeId: report.employeeId,
           reportDate: report.reportDate,
-          reviewerName: currentUser?.name || 'Aarav Mehta',
+          reviewerName: currentUser?.name || 'Reviewer',
           note: noteText,
         });
       }
@@ -411,7 +435,7 @@ export default function ReviewsReportsPage({
             {[
               { id: 'task-reviews', label: 'Task Reviews', count: allTaskReviews.length },
               { id: 'daily-reports', label: 'Daily Reports', count: allDailyReports.length },
-              { id: 'client-feedback', label: 'Client Feedback', count: INITIAL_CLIENT_FEEDBACK.length },
+              { id: 'client-feedback', label: 'Client Feedback', count: clientFeedbackList.length },
             ].map((tab) => {
               const active = activeTab === tab.id;
               return (

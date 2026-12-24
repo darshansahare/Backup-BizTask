@@ -18,6 +18,7 @@ import {
   INITIAL_NOTIFICATION_PREFERENCES,
   INITIAL_ORGANIZATION_SETTINGS,
 } from './data/settingsNotificationsData';
+import { fetchClientGrowthMetrics } from './services/growthAnalyticsService';
 import { fetchInvoices } from './services/invoiceService';
 import { buildInitials } from './data/employeeManagementData';
 import {
@@ -538,6 +539,21 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     return () => { cancelled = true; };
   }, [backendSession?.token, activeRole, syncGeneration]);
   const [sharedClientMetrics, setSharedClientMetrics] = useState([]);
+  useEffect(() => {
+    const token = backendSession?.token;
+    if (!token || ![PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN, PORTAL_ROLES.TEAM_LEAD, PORTAL_ROLES.CLIENT].includes(activeRole)) {
+      return undefined;
+    }
+    let cancelled = false;
+    fetchClientGrowthMetrics(token)
+      .then((metrics) => {
+        if (!cancelled) setSharedClientMetrics(metrics);
+      })
+      .catch((err) => {
+        console.error('Failed to load client growth metrics:', err.message);
+      });
+    return () => { cancelled = true; };
+  }, [backendSession?.token, activeRole, syncGeneration]);
   const [sharedActivityLogs, setSharedActivityLogs] = useState([]);
   const [sharedDailyReportReviews, setSharedDailyReportReviews] = useState({});
   const [sharedEmployeeDailyReports, setSharedEmployeeDailyReports] = useState({});
@@ -1982,6 +1998,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             tasks={sharedTasks}
             clients={sharedClients}
             meetings={sharedMeetings}
+            authToken={backendSession?.token || ''}
             onOpenTeamTask={(taskId) => navigateTo('tasks', { openTaskId: taskId })}
             onLogActivity={appendDemoActivity}
           />

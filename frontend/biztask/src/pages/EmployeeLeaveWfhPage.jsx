@@ -37,8 +37,8 @@ export default function EmployeeLeaveWfhPage({
   onNotifyApprover,
   embedded = false,
 }) {
-  const employeeId = user?.linkedEmployeeId || 'EMP-1021';
-  const employeeName = user?.name || 'Karan Nair';
+  const employeeId = user?.linkedEmployeeId || '';
+  const employeeName = user?.name || 'Employee';
   const department = user?.department || 'Creative & Content';
 
   const [requestType, setRequestType] = useState('Leave'); // 'Leave' | 'WFH'

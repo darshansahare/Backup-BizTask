@@ -25,9 +25,9 @@ import {
   MEETING_TYPES,
   MEETINGS_REFERENCE_TODAY,
 } from '../data/meetingsData';
-import { CLIENT_PROJECTS_MOCK } from '../data/clientManagementData';
 import { resolveTeamLeadScope } from '../data/teamManagementData';
 import { createMeeting as createMeetingRequest, fetchMeetingParticipants, updateMeeting as updateMeetingRequest } from '../services/meetingService';
+import { fetchProjects } from '../services/projectService';
 
 function formatTimestampNow() {
   return new Intl.DateTimeFormat('en-US', {
@@ -62,23 +62,33 @@ export default function MeetingsPage({
   const isTeamLead = role === 'team_lead';
   const isEmployee = role === 'employee';
   const isClient = role === 'client';
-  const empId = currentUser?.linkedEmployeeId || 'EMP-1021';
-  const empName = currentUser?.name || 'Karan Nair';
-  const empTeamId = currentUser?.teamId || 'team-1';
+  const empId = currentUser?.linkedEmployeeId || '';
+  const empName = currentUser?.name || '';
+  const empTeamId = currentUser?.teamId || '';
   const clientId = currentUser?.clientId || '';
 
   const tlScope = useMemo(
-    () =>
-      isTeamLead
-        ? resolveTeamLeadScope({
-            user: currentUser,
-            teams,
-            employees,
-            tasks,
-            clients,
-            projects: CLIENT_PROJECTS_MOCK,
-          })
-        : null,
+    () => {
+      if (!isTeamLead) return null;
+      const projectMap = new Map();
+      tasks.forEach((task) => {
+        if (task.projectId && task.projectName && !projectMap.has(task.projectId)) {
+          projectMap.set(task.projectId, {
+            id: task.projectId,
+            name: task.projectName,
+            clientId: task.clientId || null,
+          });
+        }
+      });
+      return resolveTeamLeadScope({
+        user: currentUser,
+        teams,
+        employees,
+        tasks,
+        clients,
+        projects: [...projectMap.values()],
+      });
+    },
     [isTeamLead, currentUser, teams, employees, tasks, clients],
   );
 
@@ -165,6 +175,28 @@ export default function MeetingsPage({
   const [feedback, setFeedback] = useState(null);
   const [meetingParticipantOptions, setMeetingParticipantOptions] = useState([]);
   const [participantOptionsError, setParticipantOptionsError] = useState('');
+  const [projects, setProjects] = useState([]);
+  const [projectsLoadError, setProjectsLoadError] = useState('');
+
+  useEffect(() => {
+    if (!authToken) {
+      setProjects([]);
+      return undefined;
+    }
+    let cancelled = false;
+    setProjectsLoadError('');
+    fetchProjects(authToken)
+      .then((rows) => {
+        if (!cancelled) setProjects(rows);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setProjects([]);
+          setProjectsLoadError(err.message || 'Failed to load projects.');
+        }
+      });
+    return () => { cancelled = true; };
+  }, [authToken]);
 
   useEffect(() => {
     if (!isTeamLead || !authToken) {
@@ -363,7 +395,7 @@ export default function MeetingsPage({
         meetingLink: payload.meetingLink,
         location: payload.location,
         organizerId: currentUser?.linkedEmployeeId || currentUser?.id || 'EMP-1001',
-        organizerName: currentUser?.name || 'Aarav Mehta',
+        organizerName: currentUser?.name || 'Organizer',
         teamId: payload.teamId || '',
         teamName: payload.teamName || '',
         clientId: payload.clientId || null,
@@ -379,7 +411,7 @@ export default function MeetingsPage({
         activityHistory: [
           {
             timestamp: nowLabel,
-            text: `Meeting scheduled by ${currentUser?.name || 'Aarav Mehta'} (Reminder: ${payload.reminder}).`,
+            text: `Meeting scheduled by ${currentUser?.name || 'Organizer'} (Reminder: ${payload.reminder}).`,
           },
         ],
       };
@@ -411,7 +443,7 @@ export default function MeetingsPage({
         if (m.id !== target.id) return m;
         const historyText = isReschedule
           ? `Rescheduled to ${formatFullDate(payload.date)} (${formatTime12h(payload.startTime)} – ${formatTime12h(payload.endTime)})${payload.rescheduleReason ? `: ${payload.rescheduleReason}` : '.'}`
-          : `Meeting details updated by ${currentUser?.name || 'Aarav Mehta'}.`;
+          : `Meeting details updated by ${currentUser?.name || 'Organizer'}.`;
 
         return {
           ...m,
@@ -461,7 +493,7 @@ export default function MeetingsPage({
                 ...(m.activityHistory || []),
                 {
                   timestamp: nowLabel,
-                  text: `Marked as Completed by ${currentUser?.name || 'Aarav Mehta'}.`,
+                  text: `Marked as Completed by ${currentUser?.name || 'Organizer'}.`,
                 },
               ],
             }
@@ -484,7 +516,7 @@ export default function MeetingsPage({
                 ...(m.activityHistory || []),
                 {
                   timestamp: nowLabel,
-                  text: `Cancelled by ${currentUser?.name || 'Aarav Mehta'}${reason ? `: ${reason}` : '.'}`,
+                  text: `Cancelled by ${currentUser?.name || 'Organizer'}${reason ? `: ${reason}` : '.'}`,
                 },
               ],
             }
@@ -507,7 +539,7 @@ export default function MeetingsPage({
                 ...(m.activityHistory || []),
                 {
                   timestamp: nowLabel,
-                  text: `Meeting notes updated by ${currentUser?.name || 'Aarav Mehta'}.`,
+                  text: `Meeting notes updated by ${currentUser?.name || 'Organizer'}.`,
                 },
               ],
             }
@@ -913,6 +945,7 @@ export default function MeetingsPage({
         participantOptionsError={isTeamLead ? participantOptionsError : ''}
         teams={visibleTeams}
         clients={visibleClients}
+        projects={projects}
         currentUser={currentUser}
         onClose={() => setFormState((prev) => ({ ...prev, isOpen: false }))}
         onSubmit={handleSaveMeetingForm}

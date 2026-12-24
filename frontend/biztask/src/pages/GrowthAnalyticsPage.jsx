@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
+import { addDaysToDateStr, getTodayDateStr } from '../utils/dateTime';
 import AddMetricDrawer from '../components/growth/AddMetricDrawer';
 import BusinessGrowthView from '../components/growth/BusinessGrowthView';
 import ClientGrowthView from '../components/growth/ClientGrowthView';
 import { IconClose, IconPlus } from '../components/icons/NavIcons';
-import { CLIENT_PROJECTS_MOCK } from '../data/clientManagementData';
-import { INITIAL_TEAMS } from '../data/teamManagementData';
 import {
   getGrowthAnalyticsPermissions,
   GROWTH_DATE_RANGES,
   GROWTH_REFERENCE_TODAY,
 } from '../data/growthAnalyticsData';
-import { fetchGrowthAnalytics } from '../services/growthAnalyticsService';
+import {
+  createClientGrowthMetric,
+  fetchGrowthAnalytics,
+  updateClientGrowthMetric,
+} from '../services/growthAnalyticsService';
 
 function formatTimestampNow() {
   return new Intl.DateTimeFormat('en-US', {
@@ -49,54 +52,39 @@ export default function GrowthAnalyticsPage({
     permissions.canViewBusinessGrowth ? 'business' : 'client',
   );
   const [rangeId, setRangeId] = useState('month'); // 'month' | 'quarter' | 'year' | 'custom'
-  const [customStart, setCustomStart] = useState('2026-11-18');
-  const [customEnd, setCustomEnd] = useState(GROWTH_REFERENCE_TODAY);
+  const [customStart, setCustomStart] = useState(() => addDaysToDateStr(getTodayDateStr(), -30));
+  const [customEnd, setCustomEnd] = useState(() => getTodayDateStr());
 
   const [drawerState, setDrawerState] = useState({ isOpen: false, editingMetric: null });
   const [notice, setNotice] = useState(null);
   const [liveAnalytics, setLiveAnalytics] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [analyticsError, setAnalyticsError] = useState('');
+  const [analyticsAttempt, setAnalyticsAttempt] = useState(0);
 
   useEffect(() => {
     if (!apiToken || !permissions.canViewBusinessGrowth) {
       setLiveAnalytics(null);
       setAnalyticsError('');
+      setAnalyticsLoading(false);
       return undefined;
     }
     let cancelled = false;
+    setAnalyticsLoading(true);
     setAnalyticsError('');
     fetchGrowthAnalytics(apiToken).then((data) => {
       if (!cancelled) setLiveAnalytics(data);
     }).catch((error) => {
       if (cancelled) return;
       setLiveAnalytics(null);
-      setAnalyticsError(error.message || 'Could not load Growth Analytics from Neon.');
+      setAnalyticsError(error.message || 'Could not load Growth Analytics from the backend.');
+    }).finally(() => {
+      if (!cancelled) setAnalyticsLoading(false);
     });
     return () => { cancelled = true; };
-  }, [apiToken, permissions.canViewBusinessGrowth]);
+  }, [apiToken, permissions.canViewBusinessGrowth, analyticsAttempt]);
 
-  const businessData = useMemo(() => liveAnalytics || {
-    clients,
-    invoices,
-    leads,
-    tasks,
-    projects: CLIENT_PROJECTS_MOCK.map((project) => {
-      const projectTasks = tasks.filter((task) => task.projectId === project.id || task.projectName === project.name);
-      return {
-        ...project,
-        projectName: project.name,
-        clientName: clients.find((client) => client.id === project.clientId)?.companyName || '',
-        taskCount: projectTasks.length,
-        completedTasks: projectTasks.filter((task) => task.status === 'Completed').length,
-        billedRevenue: invoices.filter((invoice) => invoice.projectId === project.id).reduce((sum, invoice) => sum + (Number(invoice.totalAmount) || 0), 0),
-      };
-    }),
-    teams: INITIAL_TEAMS.map((team) => {
-      const teamTasks = tasks.filter((task) => task.teamId === team.id);
-      const completedTasks = teamTasks.filter((task) => task.status === 'Completed').length;
-      return { ...team, taskCount: teamTasks.length, completedTasks, completionRate: teamTasks.length ? Math.round(completedTasks * 1000 / teamTasks.length) / 10 : 0, overdueTasks: teamTasks.filter((task) => task.status !== 'Completed' && task.dueDate < GROWTH_REFERENCE_TODAY).length };
-    }),
-  }, [liveAnalytics, clients, invoices, leads, tasks]);
+  const businessData = liveAnalytics;
 
   const scopedClients = useMemo(() => {
     if (permissions.isClientPortal) {
@@ -113,55 +101,29 @@ export default function GrowthAnalyticsPage({
     return clientMetrics.filter((m) => allowedIds.has(m.clientId));
   }, [clientMetrics, scopedClients]);
 
-  const handleSaveMetric = (payload) => {
-    const nowLabel = formatTimestampNow();
-    const editor = currentUser?.name || 'Aarav Mehta';
+  const handleSaveMetric = async (payload) => {
     const editing = drawerState.editingMetric;
 
-    if (editing) {
-      onClientMetricsChange((prev) =>
-        prev.map((m) =>
-          m.id === editing.id
-            ? {
-              ...m,
-              ...payload,
-              changeHistory: [
-                ...(m.changeHistory || []),
-                {
-                  timestamp: nowLabel,
-                  editor,
-                  summary: `Updated values (${editing.baselineValue} -> ${payload.baselineValue} baseline; ${editing.currentValue} -> ${payload.currentValue} current).`,
-                },
-              ],
-            }
-            : m,
-        ),
-      );
-      setNotice(`Updated metric "${payload.metricName}" and appended change history.`);
-    } else {
-      const nextNum =
-        clientMetrics.reduce((max, entry) => {
-          const n = Number(String(entry.id).replace('GRM-', ''));
-          return Number.isFinite(n) ? Math.max(max, n) : max;
-        }, 105) + 1;
-
-      const newMetric = {
-        id: `GRM-${nextNum}`,
-        ...payload,
-        changeHistory: [
-          {
-            timestamp: nowLabel,
-            editor,
-            summary: `Created manual metric (${payload.baselineValue} -> ${payload.currentValue} ${payload.unit}).`,
-          },
-        ],
-      };
-      onClientMetricsChange((prev) => [newMetric, ...prev]);
-      setActiveTab('client');
-      setNotice(`Recorded "${newMetric.metricName}" for ${newMetric.clientName}.`);
+    if (!apiToken) {
+      setNotice('Authentication is required to save client growth metrics.');
+      return;
     }
 
-    setDrawerState({ isOpen: false, editingMetric: null });
+    try {
+      if (editing) {
+        const saved = await updateClientGrowthMetric(apiToken, editing.id, payload);
+        onClientMetricsChange((prev) => prev.map((m) => (m.id === saved.id ? saved : m)));
+        setNotice(`Updated metric "${saved.metricName}" in PostgreSQL.`);
+      } else {
+        const saved = await createClientGrowthMetric(apiToken, payload);
+        onClientMetricsChange((prev) => [saved, ...prev.filter((m) => m.id !== saved.id)]);
+        setActiveTab('client');
+        setNotice(`Recorded "${saved.metricName}" for ${saved.clientName}.`);
+      }
+      setDrawerState({ isOpen: false, editingMetric: null });
+    } catch (err) {
+      setNotice(err.message || 'Failed to save client growth metric.');
+    }
   };
 
   return (
@@ -211,8 +173,24 @@ export default function GrowthAnalyticsPage({
 
       {permissions.canViewBusinessGrowth && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#E4E1E0] bg-white px-4 py-2.5 text-[11px]" aria-live="polite">
-          <span className="font-medium text-[#52524E]">Analytics source: <strong className="text-[#292929]">{liveAnalytics ? 'Neon PostgreSQL' : 'Local sample data'}</strong></span>
-          {analyticsError && <span role="status" className="text-[#8E2A2A]">{analyticsError} Sample data remains available.</span>}
+          <span className="font-medium text-[#52524E]">
+            Analytics source:{' '}
+            <strong className="text-[#292929]">
+              {analyticsLoading ? 'Loading from PostgreSQL...' : liveAnalytics ? 'Neon PostgreSQL' : 'Unavailable'}
+            </strong>
+          </span>
+          {analyticsError && (
+            <div className="flex items-center gap-2">
+              <span role="alert" className="text-[#8E2A2A]">{analyticsError}</span>
+              <button
+                type="button"
+                onClick={() => setAnalyticsAttempt((n) => n + 1)}
+                className="rounded-full border border-[#E4E1E0] bg-[#F8F8F6] px-2.5 py-0.5 text-[11px] font-medium text-[#292929] hover:bg-[#E4E1E0]/50 cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -315,21 +293,40 @@ export default function GrowthAnalyticsPage({
 
       {/* Active Tab Content */}
       {activeTab === 'business' && permissions.canViewBusinessGrowth ? (
-        <BusinessGrowthView
-          invoices={businessData.invoices}
-          clients={businessData.clients}
-          leads={businessData.leads}
-          tasks={businessData.tasks}
-          projects={businessData.projects}
-          teams={businessData.teams}
-          rangeId={rangeId}
-          customStart={customStart}
-          customEnd={customEnd}
-        />
+        analyticsLoading ? (
+          <div className="rounded-[14px] border border-[#E4E1E0] bg-white px-4 py-12 text-center text-[13px] text-[#52524E]" role="status">
+            Loading live business growth analytics...
+          </div>
+        ) : analyticsError || !businessData ? (
+          <div className="rounded-[14px] border border-[#E9C1C1] bg-[#FBE4E4]/50 px-5 py-10 text-center space-y-3" role="alert">
+            <p className="text-[14px] font-semibold text-[#8E2A2A]">Unable to load Business Growth Analytics</p>
+            <p className="text-[12px] text-[#52524E]">{analyticsError || 'Backend analytics data is currently unavailable.'}</p>
+            <button
+              type="button"
+              onClick={() => setAnalyticsAttempt((n) => n + 1)}
+              className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          <BusinessGrowthView
+            invoices={businessData.invoices || []}
+            clients={businessData.clients || []}
+            leads={businessData.leads || []}
+            tasks={businessData.tasks || []}
+            projects={businessData.projects || []}
+            teams={businessData.teams || []}
+            rangeId={rangeId}
+            customStart={customStart}
+            customEnd={customEnd}
+          />
+        )
       ) : (
         <ClientGrowthView
           clients={scopedClients}
           metrics={scopedMetrics}
+          projects={liveAnalytics?.projects || []}
           permissions={permissions}
           onEditMetric={(metric) =>
             setDrawerState({ isOpen: true, editingMetric: metric })
@@ -342,6 +339,7 @@ export default function GrowthAnalyticsPage({
         isOpen={drawerState.isOpen}
         editingMetric={drawerState.editingMetric}
         clients={scopedClients}
+        projects={liveAnalytics?.projects || []}
         onClose={() => setDrawerState({ isOpen: false, editingMetric: null })}
         onSubmit={handleSaveMetric}
       />

@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CLIENT_GROWTH_MOCK,
-  CLIENT_INVOICES_MOCK,
   getClientProjects,
   getClientTasks,
 } from '../../data/clientManagementData';
@@ -128,9 +126,9 @@ function ClientProfileDrawerContent({
           status: inv.status,
         }));
     }
-    return CLIENT_INVOICES_MOCK[client.id] || [];
+    return [];
   }, [sharedInvoices, client.id]);
-  const growthData = CLIENT_GROWTH_MOCK[client.id] || null;
+  const growthData = null;
   const activeGrowthPeriodData =
     selectedGrowthPeriod && growthData?.periods?.[selectedGrowthPeriod]
       ? growthData.periods[selectedGrowthPeriod]

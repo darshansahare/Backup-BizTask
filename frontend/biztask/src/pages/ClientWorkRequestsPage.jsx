@@ -13,7 +13,6 @@ import {
   IconTasks,
   IconTrash,
 } from '../components/icons/NavIcons';
-import { CLIENT_PROJECTS_MOCK } from '../data/clientManagementData';
 import { createClientWorkRequest } from '../services/clientWorkRequestService';
 
 function formatFileSize(bytes) {
@@ -37,7 +36,7 @@ export default function ClientWorkRequestsPage({
   apiToken = '',
 }) {
   const clientId = user?.clientId || '';
-  const companyName = user?.companyName || 'Northstar Retail';
+  const companyName = user?.companyName || user?.name || 'Client Workspace';
 
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -49,7 +48,7 @@ export default function ClientWorkRequestsPage({
       const projectMap = new Map();
       tasks.filter((task) => task.clientId === clientId && task.projectId && task.projectName)
         .forEach((task) => projectMap.set(task.projectId, { id: task.projectId, name: task.projectName, clientId }));
-      return projectMap.size ? [...projectMap.values()] : CLIENT_PROJECTS_MOCK.filter((project) => project.clientId === clientId);
+      return [...projectMap.values()];
     },
     [clientId, tasks],
   );

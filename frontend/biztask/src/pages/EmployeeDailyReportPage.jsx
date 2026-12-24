@@ -68,8 +68,8 @@ export default function EmployeeDailyReportPage({
   onLogActivity,
 }) {
   const effectiveToday = serverToday || getIndiaDate();
-  const employeeId = user?.linkedEmployeeId || 'EMP-1021';
-  const employeeName = user?.name || 'Karan Nair';
+  const employeeId = user?.linkedEmployeeId || '';
+  const employeeName = user?.name || 'Employee';
 
   const employeeObj = useMemo(
     () =>
@@ -118,7 +118,12 @@ export default function EmployeeDailyReportPage({
           });
         });
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (!cancelled) {
+          console.error('Failed to load daily reports:', err.message);
+          setFeedback?.({ tone: 'error', message: err.message || 'Failed to load daily reports.' });
+        }
+      });
     return () => {
       cancelled = true;
     };

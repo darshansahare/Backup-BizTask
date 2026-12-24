@@ -187,3 +187,164 @@ export const exportReviewReport = async (req, res) => {
     res.end();
   }
 };
+
+import crypto from 'node:crypto';
+import { getOrgToday } from '../utils/orgDateTime.js';
+
+const mapFeedbackRow = (row) => ({
+  id: row.id,
+  clientId: row.client_id,
+  clientName: row.client_name,
+  projectId: row.project_id || '',
+  projectName: row.project_name || '',
+  taskId: row.task_id || '',
+  rating: row.rating !== null && row.rating !== undefined ? Number(row.rating) : null,
+  comment: row.comment,
+  submittedBy: row.submitted_by_name || '',
+  submittedDate: formatPgDate(row.submitted_date),
+  acknowledged: Boolean(row.acknowledged),
+  acknowledgedBy: row.acknowledged_by_name || '',
+  acknowledgedAt: row.acknowledged_at || null,
+  internalNote: row.internal_note || '',
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
+export const listClientFeedback = async (req, res) => {
+  const role = req.user?.role;
+  if (!['super_admin', 'admin', 'team_lead', 'client'].includes(role)) {
+    return res.status(403).json({ success: false, message: 'Not authorized to view client feedback.' });
+  }
+  try {
+    if (role === 'client') {
+      const clientRes = await pool.query(
+        `SELECT record.id FROM client_management_records record
+         JOIN users u ON LOWER(record.payload->>'email') = LOWER(u.email)
+         WHERE u.id = $1 AND record.record_type = 'client' AND record.deleted = FALSE LIMIT 1`,
+        [req.user.id],
+      );
+      if (!clientRes.rowCount) return res.json({ success: true, feedback: [] });
+      const result = await pool.query(
+        'SELECT * FROM client_feedback WHERE client_id = $1 ORDER BY created_at DESC',
+        [clientRes.rows[0].id],
+      );
+      return res.json({ success: true, feedback: result.rows.map(mapFeedbackRow) });
+    }
+
+    if (role === 'team_lead') {
+      const result = await pool.query(
+        `SELECT DISTINCT fb.*
+         FROM client_feedback fb
+         JOIN client_management_records record ON record.id = fb.client_id AND record.record_type = 'client' AND record.deleted = FALSE
+         WHERE record.payload->>'assignedTeamId' IN (SELECT team_id FROM employees WHERE user_id = $1 AND team_id IS NOT NULL)
+            OR EXISTS (
+              SELECT 1 FROM tasks t
+              WHERE (t."teamLeadId" = $1 OR EXISTS (
+                SELECT 1 FROM employees lead JOIN employees member ON member.team_id = lead.team_id
+                WHERE lead.user_id = $1 AND LOWER(member.full_name) = LOWER(t."assignedEmployee")
+              ))
+              AND (t."clientCode" = fb.client_id OR t."clientId"::text = fb.client_id OR LOWER(t."clientName") = LOWER(fb.client_name))
+            )
+         ORDER BY fb.created_at DESC`,
+        [req.user.id],
+      );
+      return res.json({ success: true, feedback: result.rows.map(mapFeedbackRow) });
+    }
+
+    const result = await pool.query('SELECT * FROM client_feedback ORDER BY created_at DESC');
+    return res.json({ success: true, feedback: result.rows.map(mapFeedbackRow) });
+  } catch (error) {
+    console.error('List client feedback error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to load client feedback.' });
+  }
+};
+
+export const createClientFeedback = async (req, res) => {
+  const role = req.user?.role;
+  if (!['super_admin', 'admin', 'client'].includes(role)) {
+    return res.status(403).json({ success: false, message: 'Not authorized to submit client feedback.' });
+  }
+  const body = req.body || {};
+  const comment = String(body.comment || '').trim();
+  const rating = body.rating !== undefined && body.rating !== null && body.rating !== '' ? Number(body.rating) : null;
+  if (!comment || comment.length > 5000) {
+    return res.status(400).json({ success: false, message: 'Feedback comment is required.' });
+  }
+  if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
+    return res.status(400).json({ success: false, message: 'Rating must be between 1 and 5.' });
+  }
+
+  try {
+    let clientId = String(body.clientId || '').trim();
+    let clientName = String(body.clientName || '').trim();
+    if (role === 'client') {
+      const clientRes = await pool.query(
+        `SELECT record.id, record.payload->>'companyName' AS company_name
+         FROM client_management_records record
+         JOIN users u ON LOWER(record.payload->>'email') = LOWER(u.email)
+         WHERE u.id = $1 AND record.record_type = 'client' AND record.deleted = FALSE LIMIT 1`,
+        [req.user.id],
+      );
+      if (!clientRes.rowCount) {
+        return res.status(403).json({ success: false, message: 'No client account is linked to this user.' });
+      }
+      clientId = clientRes.rows[0].id;
+      clientName = clientRes.rows[0].company_name || clientName;
+    } else if (!clientId) {
+      return res.status(400).json({ success: false, message: 'Client ID is required.' });
+    }
+
+    const id = `FB-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const result = await pool.query(
+      `INSERT INTO client_feedback (
+        id, client_id, client_name, project_id, project_name, task_id,
+        rating, comment, submitted_by, submitted_by_name, submitted_date
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::date)
+      RETURNING *`,
+      [
+        id,
+        clientId,
+        clientName,
+        body.projectId ? String(body.projectId).trim() : null,
+        String(body.projectName || '').trim(),
+        body.taskId ? String(body.taskId).trim() : null,
+        rating,
+        comment,
+        req.user.id,
+        req.user.username || req.user.email || clientName,
+        getOrgToday(),
+      ],
+    );
+    return res.status(201).json({ success: true, feedback: mapFeedbackRow(result.rows[0]) });
+  } catch (error) {
+    console.error('Create client feedback error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to submit client feedback.' });
+  }
+};
+
+export const acknowledgeClientFeedback = async (req, res) => {
+  if (!['super_admin', 'admin', 'team_lead'].includes(req.user?.role)) {
+    return res.status(403).json({ success: false, message: 'Not authorized to acknowledge feedback.' });
+  }
+  try {
+    const internalNote = String(req.body?.internalNote || '').trim();
+    const reviewerName = req.user.username || req.user.email || 'Reviewer';
+    const result = await pool.query(
+      `UPDATE client_feedback
+       SET acknowledged = TRUE,
+           acknowledged_by = $1,
+           acknowledged_by_name = $2,
+           acknowledged_at = NOW(),
+           internal_note = CASE WHEN $3 <> '' THEN $3 ELSE internal_note END,
+           updated_at = NOW()
+       WHERE id = $4
+       RETURNING *`,
+      [req.user.id, reviewerName, internalNote, req.params.id],
+    );
+    if (!result.rowCount) return res.status(404).json({ success: false, message: 'Feedback record not found.' });
+    return res.json({ success: true, feedback: mapFeedbackRow(result.rows[0]) });
+  } catch (error) {
+    console.error('Acknowledge client feedback error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to acknowledge feedback.' });
+  }
+};

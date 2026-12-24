@@ -173,7 +173,7 @@ function EmployeeFormDrawerContent({ editingEmployee, employees, teams, onClose,
       reportingManagerName:
         form.role === 'Employee' && selectedLead
           ? selectedLead.fullName
-          : 'Aarav Mehta',
+          : 'Organization Admin',
       joiningDate: form.joiningDate,
     });
   };

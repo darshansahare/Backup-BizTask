@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { CLIENT_PROJECTS_MOCK } from '../../data/clientManagementData';
 import {
   calculateGrowthMetrics,
   formatMetricValue,
@@ -14,6 +13,7 @@ import { IconEdit, IconSearch } from '../icons/NavIcons';
 export default function ClientGrowthView({
   clients,
   metrics,
+  projects = [],
   permissions,
   onEditMetric,
 }) {
@@ -46,8 +46,8 @@ export default function ClientGrowthView({
   }, [permissions.isClientPortal, permissions.scopedClientId, visibleClients, selectedClientId]);
 
   const clientProjects = useMemo(
-    () => CLIENT_PROJECTS_MOCK.filter((p) => p.clientId === activeClientId),
-    [activeClientId],
+    () => projects.filter((p) => p.clientId === activeClientId),
+    [projects, activeClientId],
   );
 
   const clientMetrics = useMemo(() => {
