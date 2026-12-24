@@ -44,6 +44,7 @@ function formatTimestampNow() {
 export default function AttendanceLeavePage({
   role = 'super_admin',
   initialTab = 'daily',
+  serverToday = null,
   initialRecordId = null,
   initialLeaveRequestId = null,
   employees,
@@ -85,8 +86,11 @@ export default function AttendanceLeavePage({
     );
   }, [isTeamLead, tlScope, leaveRequests]);
 
+  const effectiveToday = serverToday || ATTENDANCE_REFERENCE_TODAY;
   const [activeTab, setActiveTab] = useState(initialTab); // 'daily' | 'monthly' | 'requests'
-  const [selectedDate, setSelectedDate] = useState(ATTENDANCE_REFERENCE_TODAY);
+  const [customSelectedDate, setCustomSelectedDate] = useState('');
+  const selectedDate = customSelectedDate || effectiveToday;
+  const setSelectedDate = (next) => setCustomSelectedDate(next || '');
 
   // Shared Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -99,7 +103,10 @@ export default function AttendanceLeavePage({
   const [selectedDetail, setSelectedDetail] = useState(null); // { employee, record }
   useEffect(() => {
     if (!initialRecordId) return;
-    const record = attendanceRecords.find((item) =>
+    const recordsList = Array.isArray(attendanceRecords)
+      ? attendanceRecords
+      : Object.values(attendanceRecords || {});
+    const record = recordsList.find((item) =>
       [item.id, item.attendanceCode].some((id) => id != null && String(id) === String(initialRecordId)),
     );
     if (!record) return;
@@ -145,8 +152,10 @@ export default function AttendanceLeavePage({
         record: resolveAttendanceRecord(employee, selectedDate, attendanceRecords),
       }))
       .filter(({ record }) => {
-        if (statusFilter !== 'all' && record.status !== statusFilter) return false;
-        return true;
+        if (statusFilter === 'all') return true;
+        if (statusFilter === 'Present') return record.status === 'Present' || record.status === 'Late';
+        if (statusFilter === 'Half-Day') return record.status === 'Half-Day' || record.status === 'Half Day';
+        return record.status === statusFilter;
       });
   }, [filteredEmployees, selectedDate, attendanceRecords, statusFilter]);
 
@@ -167,13 +176,13 @@ export default function AttendanceLeavePage({
     departmentFilter !== 'all' ||
     teamFilter !== 'all' ||
     statusFilter !== 'all' ||
-    selectedDate !== ATTENDANCE_REFERENCE_TODAY;
+    selectedDate !== effectiveToday;
 
   const activeFilterCount = [
     departmentFilter !== 'all',
     teamFilter !== 'all',
     statusFilter !== 'all',
-    selectedDate !== ATTENDANCE_REFERENCE_TODAY,
+    selectedDate !== effectiveToday,
   ].filter(Boolean).length;
 
   const clearFilters = () => {
@@ -181,7 +190,7 @@ export default function AttendanceLeavePage({
     setDepartmentFilter('all');
     setTeamFilter('all');
     setStatusFilter('all');
-    setSelectedDate(ATTENDANCE_REFERENCE_TODAY);
+    setCustomSelectedDate('');
   };
 
   const handleOpenCellRecord = (employee, dateStr) => {

@@ -210,7 +210,10 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     [PORTAL_ROLES.EMPLOYEE]: INITIAL_NOTIFICATION_PREFERENCES,
     [PORTAL_ROLES.CLIENT]: INITIAL_NOTIFICATION_PREFERENCES,
   });
-  const [settingsInitialSection, setSettingsInitialSection] = useState('profile');
+  const [settingsInitialSection, setSettingsInitialSection] = useState(
+    () => initialPortal.settingsSection || 'profile',
+  );
+  const [settingsNavNonce, setSettingsNavNonce] = useState(0);
   const [notificationsByRole, setNotificationsByRole] = useState({
     [PORTAL_ROLES.SUPER_ADMIN]: [],
     [PORTAL_ROLES.ADMIN]: [],
@@ -1069,8 +1072,10 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     }
     if (resolvedTargetId === 'settings') {
       setSettingsInitialSection(options.section || 'profile');
+      setSettingsNavNonce((n) => n + 1);
     } else if (resolvedTargetId === PROFILE_VIEW_ID) {
       setSettingsInitialSection('profile');
+      setSettingsNavNonce((n) => n + 1);
     }
     const targetPath = buildPortalPath(nextRole, resolvedTargetId, nextNavItems);
 
@@ -1555,7 +1560,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           />
         ) : isProfileView || isSettingsView ? (
           <SettingsPage
-            key={`${activeRole}-${isProfileView ? 'profile-view' : `settings-${settingsInitialSection}`}`}
+            key={`${activeRole}-${isProfileView ? 'profile-view' : `settings-${settingsInitialSection}-${settingsNavNonce}`}`}
             role={activeRole}
             initialSection={isProfileView ? 'profile' : settingsInitialSection}
             user={currentUser}
@@ -1751,7 +1756,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           />
         ) : isProfileView || isSettingsView ? (
           <SettingsPage
-            key={`${activeRole}-${isProfileView ? 'profile-view' : `settings-${settingsInitialSection}`}`}
+            key={`${activeRole}-${isProfileView ? 'profile-view' : `settings-${settingsInitialSection}-${settingsNavNonce}`}`}
             role={activeRole}
             initialSection={isProfileView ? 'profile' : settingsInitialSection}
             user={currentUser}
@@ -1990,7 +1995,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           />
         ) : isProfileView || isSettingsView ? (
           <SettingsPage
-            key={`${activeRole}-${isProfileView ? 'profile-view' : `settings-${settingsInitialSection}`}`}
+            key={`${activeRole}-${isProfileView ? 'profile-view' : `settings-${settingsInitialSection}-${settingsNavNonce}`}`}
             role={activeRole}
             initialSection={isProfileView ? 'profile' : settingsInitialSection}
             user={currentUser}
@@ -2090,7 +2095,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           />
         ) : isProfileView || isSettingsView ? (
           <SettingsPage
-            key={`${activeRole}-${isProfileView ? 'profile-view' : `settings-${settingsInitialSection}`}`}
+            key={`${activeRole}-${isProfileView ? 'profile-view' : `settings-${settingsInitialSection}-${settingsNavNonce}`}`}
             role={activeRole}
             initialSection={isProfileView ? 'profile' : settingsInitialSection}
             user={currentUser}
@@ -2166,6 +2171,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       ) : !isProfileView && activeItem.id === 'dashboard' ? (
         <SuperAdminDashboard
           user={currentUser}
+          serverToday={serverToday}
           meetings={sharedMeetings}
           employees={sharedEmployees}
           teams={sharedTeams}
@@ -2318,6 +2324,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       ) : !isProfileView && activeItem.id === 'attendance' ? (
         <AttendanceLeavePage
           initialTab={attendanceModuleTab}
+          serverToday={serverToday}
           initialRecordId={attendanceRecordIdSignal}
           initialLeaveRequestId={leaveRequestIdSignal}
           employees={sharedEmployees}
@@ -2371,7 +2378,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         />
       ) : isProfileView || activeItem.id === 'settings' ? (
         <SettingsPage
-          key={`${activeRole}-${isProfileView ? 'profile-view' : `settings-${settingsInitialSection}`}`}
+          key={`${activeRole}-${isProfileView ? 'profile-view' : `settings-${settingsInitialSection}-${settingsNavNonce}`}`}
           role={activeRole}
           initialSection={isProfileView ? 'profile' : settingsInitialSection}
           user={currentUser}
