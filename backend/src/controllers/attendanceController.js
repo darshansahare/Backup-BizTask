@@ -3,7 +3,11 @@ import pool from '../config/postgres.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { notifyAdmins, notifyEmployeeCode } from '../services/notificationService.js';
 import { awardPerformancePoints } from '../services/performanceService.js';
-import { getTemporarySelfie, saveTemporarySelfie } from '../services/selfieStorageService.js';
+import {
+  deleteTemporarySelfie,
+  getTemporarySelfie,
+  saveTemporarySelfie,
+} from '../services/selfieStorageService.js';
 import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
 import {
   ensureAttendancePolicyTables,
@@ -385,43 +389,49 @@ export const checkIn = async (req, res) => {
       [ctx.employeeCode, serverDate],
     ).catch(() => ({ rowCount: 0 }));
 
-    const insertRes = await pool.query(
-      `INSERT INTO attendance_records (
-        id, employee_code, user_id, account_role, attendance_date, work_mode, status,
-        check_in_at, check_in_time, gps_lat, gps_lng, gps_accuracy, distance_meters,
-        geofence_verified, network_verified, network_ip, network_note,
-        selfie_id, selfie_expires_at, report_submitted, notes
-      ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7,
-        $8, $9, $10, $11, $12, $13,
-        $14, $15, $16, $17,
-        $18, $19, $20, $21
-      )
-      RETURNING *`,
-      [
-        crypto.randomUUID(),
-        ctx.attendanceCode,
-        ctx.userId,
-        ctx.role,
-        serverDate,
-        workMode,
-        status,
-        now,
-        serverTime,
-        lat,
-        lng,
-        accuracy,
-        geo.distanceMeters,
-        geo.verified,
-        net.verified,
-        net.ip,
-        net.note,
-        selfie.selfieId,
-        selfie.expiresAt,
-        reportCheck.rowCount > 0,
-        geo.reason,
-      ],
-    );
+    let insertRes;
+    try {
+      insertRes = await pool.query(
+        `INSERT INTO attendance_records (
+          id, employee_code, user_id, account_role, attendance_date, work_mode, status,
+          check_in_at, check_in_time, gps_lat, gps_lng, gps_accuracy, distance_meters,
+          geofence_verified, network_verified, network_ip, network_note,
+          selfie_id, selfie_expires_at, report_submitted, notes
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7,
+          $8, $9, $10, $11, $12, $13,
+          $14, $15, $16, $17,
+          $18, $19, $20, $21
+        )
+        RETURNING *`,
+        [
+          crypto.randomUUID(),
+          ctx.attendanceCode,
+          ctx.userId,
+          ctx.role,
+          serverDate,
+          workMode,
+          status,
+          now,
+          serverTime,
+          lat,
+          lng,
+          accuracy,
+          geo.distanceMeters,
+          geo.verified,
+          net.verified,
+          net.ip,
+          net.note,
+          selfie.selfieId,
+          selfie.expiresAt,
+          reportCheck.rowCount > 0,
+          geo.reason,
+        ],
+      );
+    } catch (pgError) {
+      await deleteTemporarySelfie(selfie.selfieId);
+      throw pgError;
+    }
 
     await awardPerformancePoints({
       employeeCode: ctx.attendanceCode,
@@ -471,8 +481,8 @@ export const checkIn = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Check-in error:', error);
-    return res.status(400).json({
+    console.error('Check-in error:', error.message);
+    return res.status(error.statusCode || 400).json({
       success: false,
       message: error.message || 'Check-in failed.',
     });
@@ -643,8 +653,11 @@ export const getAttendanceSelfie = async (req, res) => {
       dataUrl: `data:${selfie.mimeType};base64,${selfie.buffer.toString('base64')}`,
     });
   } catch (error) {
-    console.error('Get attendance selfie error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to load attendance selfie.' });
+    console.error('Get attendance selfie error:', error.message);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Failed to load attendance selfie.',
+    });
   }
 };
 

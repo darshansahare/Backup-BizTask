@@ -41,7 +41,22 @@ export default function AttendanceDetailsDrawer({ detail, authToken = '', onClos
   const photoStatus = detail?.record?.photoStatus || 'none';
 
   useEffect(() => {
-    if (!detail || !selfieId || photoStatus !== 'available' || !authToken) {
+    if (!detail || !selfieId || photoStatus !== 'available') {
+      setSelfieState({
+        loading: false,
+        dataUrl: null,
+        expired: photoStatus === 'expired',
+        error: '',
+      });
+      return undefined;
+    }
+    if (!authToken) {
+      setSelfieState({
+        loading: false,
+        dataUrl: null,
+        expired: false,
+        error: 'Authenticated backend session required to load selfie image.',
+      });
       return undefined;
     }
     let cancelled = false;
