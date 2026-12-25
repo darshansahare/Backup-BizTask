@@ -5,6 +5,7 @@ import { recordActivity } from '../services/activityLogService.js';
 import { notifyAdmins } from '../services/notificationService.js';
 import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
 import { sendWelcomeEmail } from '../services/emailService.js';
+import { inviteLeadToOnboarding, storeOnboardingFormResponse } from '../services/clientOnboardingService.js';
 import pool from '../config/postgres.js';
 let initialized;
 const init = () => (initialized ||= pool.query(`
@@ -32,7 +33,8 @@ export const listClientRecords = async (req, res) => {
     const scoped = req.user?.role === 'team_lead';
     const isClient = req.user?.role === 'client';
     const result = await pool.query(`SELECT record.id, record.record_type, record.payload, record.deleted FROM client_management_records record
-      WHERE ${isClient ? `(record.record_type='client' AND LOWER(record.payload->>'email')=LOWER((SELECT email FROM users WHERE id=$1)))` : scoped ? `(record.record_type <> 'client' OR EXISTS (
+      WHERE (record.record_type <> 'onboarding' OR record.payload->>'submissionStatus'='submitted')
+        AND ${isClient ? `(record.record_type='client' AND LOWER(record.payload->>'email')=LOWER((SELECT email FROM users WHERE id=$1)))` : scoped ? `(record.record_type <> 'client' OR EXISTS (
         SELECT 1 FROM tasks task WHERE task."teamLeadId"=$1 AND (task."clientCode"=record.id OR task."clientId"::text=record.id OR LOWER(task."clientName")=LOWER(record.payload->>'companyName'))
       ) OR record.payload->>'assignedTeamId' IN (SELECT employee.team_id FROM employees employee WHERE employee.user_id=$1))` : 'TRUE'}
       ORDER BY record.id`, scoped || isClient ? [req.user.id] : []);
@@ -40,6 +42,35 @@ export const listClientRecords = async (req, res) => {
   } catch (error) {
     console.error('List client records error:', error);
     return res.status(500).json({ success: false, message: 'Failed to load client records.' });
+  }
+};
+
+export const receiveGoogleFormsOnboardingResponse = async (req, res) => {
+  const expected = String(process.env.GOOGLE_FORMS_WEBHOOK_SECRET || '');
+  const supplied = String(req.get('x-google-forms-secret') || '');
+  if (!expected) return res.status(503).json({ success: false, message: 'Google Forms webhook is not configured.' });
+  const expectedBytes = Buffer.from(expected);
+  const suppliedBytes = Buffer.from(supplied);
+  if (!supplied || expectedBytes.length !== suppliedBytes.length || !crypto.timingSafeEqual(expectedBytes, suppliedBytes)) {
+    return res.status(401).json({ success: false, message: 'Invalid Google Forms webhook credentials.' });
+  }
+  try {
+    await init();
+    const result = await storeOnboardingFormResponse(req.body || {});
+    if (!result.duplicate) notifyAdmins({
+      type: 'client_onboarding', title: 'Client onboarding submitted',
+      body: `${result.record.payload.companyName} submitted client onboarding details.`,
+      module: 'Clients', entityId: result.record.id, targetRoute: 'clients',
+      targetOptions: { initialTab: 'onboarding' }, dedupeKey: `onboarding:${result.record.id}:submitted`,
+    });
+    return res.status(result.duplicate ? 200 : 201).json({
+      success: true, duplicate: result.duplicate,
+      ...(result.record ? { record: result.record } : {}),
+    });
+  } catch (error) {
+    const status = error.status || 500;
+    if (status >= 500) console.error('Google Forms onboarding synchronization failed.', { error: error.message });
+    return res.status(status).json({ success: false, message: error.message || 'Failed to synchronize Google Forms response.' });
   }
 };
 
@@ -58,6 +89,14 @@ export const saveClientRecord = async (req, res) => {
   }
   try {
     await init();
+    if (type === 'onboarding' && String(payload.approvalStatus) === 'Pending' && payload.leadId) {
+      try {
+        const invitation = await inviteLeadToOnboarding(payload.leadId, { allowConversion: true });
+        return res.json({ success: true, invitation });
+      } catch (error) {
+        return res.status(error.status || 500).json({ success: false, message: error.message || 'Failed to send onboarding invitation.' });
+      }
+    }
     const db = await pool.connect();
     let previous;
     let result;
@@ -66,6 +105,10 @@ export const saveClientRecord = async (req, res) => {
     try {
       await db.query('BEGIN');
       previous = await db.query('SELECT record_type, payload, deleted FROM client_management_records WHERE id=$1', [id]);
+      if (type === 'onboarding' && !previous.rowCount) {
+        await db.query('ROLLBACK');
+        return res.status(409).json({ success: false, message: 'Onboarding requests are created only after a Google Forms response is received.' });
+      }
       isNewClient = type === 'client' && (!previous.rowCount || previous.rows[0].deleted || previous.rows[0].record_type !== 'client');
       if (isNewClient) {
         const normalizedEmail = String(payload.email).trim().toLowerCase();

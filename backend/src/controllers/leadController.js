@@ -1,25 +1,13 @@
 import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
+import { initializeLeadTable, inviteLeadToOnboarding } from '../services/clientOnboardingService.js';
 import pool from '../config/postgres.js';
-let initialized;
-const initializeLeadTable = () => (initialized ||= pool.query(`
-  CREATE TABLE IF NOT EXISTS sales_leads (
-    id TEXT PRIMARY KEY,
-    assigned_rep_code TEXT REFERENCES employees(employee_code) ON DELETE SET NULL,
-    stage TEXT NOT NULL CHECK (stage IN ('New', 'Contacted', 'Interested', 'Converted', 'Lost')),
-    payload JSONB NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-  );
-  DO $$ BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'sales_leads_assigned_rep_code_fkey') THEN
-      ALTER TABLE sales_leads ADD CONSTRAINT sales_leads_assigned_rep_code_fkey
-        FOREIGN KEY (assigned_rep_code) REFERENCES employees(employee_code) ON DELETE SET NULL;
-    END IF;
-  END $$
-`));
-
-const mapRow = (row) => ({ ...row.payload, id: row.id, stage: row.stage });
+const mapRow = (row) => ({ ...row.payload, id: row.id, stage: row.stage,
+  onboardingInvitationStatus: row.onboarding_invitation_status || 'not_sent',
+  onboardingInvitedAt: row.onboarding_invited_at || null,
+  onboardingSubmissionStatus: row.onboarding_submission_status || 'not_submitted',
+  onboardingSubmittedAt: row.onboarding_submitted_at || null,
+});
 const validLead = (lead) => Boolean(
   lead && typeof lead === 'object' &&
   String(lead.companyName || '').trim() &&
@@ -32,7 +20,8 @@ const validLead = (lead) => Boolean(
 export const listLeads = async (_req, res) => {
   try {
     await initializeLeadTable();
-    const result = await pool.query('SELECT id, stage, payload FROM sales_leads ORDER BY created_at DESC, id');
+    const result = await pool.query(`SELECT id,stage,payload,onboarding_invitation_status,onboarding_invited_at,
+      onboarding_submission_status,onboarding_submitted_at FROM sales_leads ORDER BY created_at DESC,id`);
     return res.json({ success: true, leads: result.rows.map(mapRow) });
   } catch (error) {
     console.error('List leads error:', error);
@@ -50,7 +39,7 @@ export const createLead = async (req, res) => {
     const result = await pool.query(`
       INSERT INTO sales_leads (id, assigned_rep_code, stage, payload)
       VALUES ($1, CASE WHEN EXISTS (SELECT 1 FROM employees WHERE employee_code = $2) THEN $2 ELSE NULL END, $3, $4::jsonb)
-      RETURNING id, stage, payload
+      RETURNING id,stage,payload,onboarding_invitation_status,onboarding_invited_at,onboarding_submission_status,onboarding_submitted_at
     `, [lead.id, lead.assignedRepId || null, lead.stage, JSON.stringify(lead)]);
     recordActivity(req, {
       module: 'Sales Pipeline', action: 'lead_created', entityId: lead.id,
@@ -78,7 +67,7 @@ export const updateLead = async (req, res) => {
       VALUES ($1, CASE WHEN EXISTS (SELECT 1 FROM employees WHERE employee_code = $2) THEN $2 ELSE NULL END, $3, $4::jsonb)
       ON CONFLICT (id) DO UPDATE SET assigned_rep_code = EXCLUDED.assigned_rep_code,
         stage = EXCLUDED.stage, payload = EXCLUDED.payload, updated_at = NOW()
-      RETURNING id, stage, payload
+      RETURNING id,stage,payload,onboarding_invitation_status,onboarding_invited_at,onboarding_submission_status,onboarding_submitted_at
     `, [id, lead.assignedRepId || null, lead.stage, JSON.stringify(lead)]);
     recordActivity(req, {
       module: 'Sales Pipeline', action: previous.rowCount ? 'lead_updated' : 'lead_created', entityId: id,
@@ -105,7 +94,7 @@ export const changeLeadStage = async (req, res) => {
       UPDATE sales_leads
       SET stage = $2, payload = jsonb_set(payload, '{stage}', to_jsonb($2::text)), updated_at = NOW()
       WHERE id = $1
-      RETURNING id, stage, payload
+      RETURNING id,stage,payload,onboarding_invitation_status,onboarding_invited_at,onboarding_submission_status,onboarding_submitted_at
     `, [id, stage]);
     if (!result.rowCount) return res.status(404).json({ success: false, message: 'Lead not found.' });
     recordActivity(req, {
@@ -117,5 +106,16 @@ export const changeLeadStage = async (req, res) => {
   } catch (error) {
     console.error('Change lead stage error:', error);
     return res.status(500).json({ success: false, message: 'Failed to update lead stage.' });
+  }
+};
+
+export const sendLeadOnboardingInvitation = async (req, res) => {
+  try {
+    const invitation = await inviteLeadToOnboarding(req.params.id);
+    return res.json({ success: true, invitation });
+  } catch (error) {
+    const status = error.status || 500;
+    if (status >= 500) console.error('Send lead onboarding invitation error:', error.message);
+    return res.status(status).json({ success: false, message: error.message || 'Failed to send onboarding invitation.' });
   }
 };

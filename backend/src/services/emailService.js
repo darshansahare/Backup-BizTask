@@ -147,3 +147,36 @@ export const sendNotificationEmail = async ({ fullName, email, title, body, targ
     throw deliveryError;
   }
 };
+
+export const sendClientOnboardingInvitationEmail = async ({ companyName, contactPerson, email, leadReference, formUrl }) => {
+  const apiKey = String(process.env.BREVO_API_KEY || '').trim();
+  if (!apiKey) throw new Error('BREVO_API_KEY is not configured.');
+  const sender = parseSender(process.env.EMAIL_FROM);
+  const recipientEmail = String(email || '').trim();
+  if (!recipientEmail) throw new Error('A registered lead email is required to send a client onboarding invitation.');
+  if (!formUrl) throw new Error('A pre-filled Google Form URL is required.');
+  const name = String(contactPerson || 'there').trim() || 'there';
+  const safeName = escapeHtml(name);
+  const safeCompany = escapeHtml(companyName);
+  const safeUrl = escapeHtml(formUrl);
+  const safeReference = escapeHtml(leadReference);
+  const client = new BrevoClient({ apiKey });
+  try {
+    const response = await client.transactionalEmails.sendTransacEmail({
+      sender,
+      to: [{ email: recipientEmail, name }],
+      subject: `Complete onboarding for ${String(companyName || 'your company').trim()}`,
+      textContent: `Hello ${name},\n\nPlease complete the BizTask client onboarding form for ${String(companyName || '').trim()}.\nLead Reference: ${String(leadReference || '').trim()}\n\n${formUrl}\n\nThis reference connects your response to the correct BizTask lead.`,
+      htmlContent: `<html><body style="font-family:Arial,sans-serif;color:#292929;line-height:1.55"><p>Hello ${safeName},</p><p>Please complete the BizTask client onboarding form for <strong>${safeCompany}</strong>.</p><p>Lead Reference: <strong>${safeReference}</strong></p><p><a href="${safeUrl}" style="display:inline-block;padding:12px 18px;background:#292929;color:#fff;text-decoration:none;border-radius:24px">Complete client onboarding</a></p><p>This reference connects your response to the correct BizTask lead.</p></body></html>`,
+    });
+    const messageId = response?.messageId || response?.messageIds?.[0] || null;
+    console.info('Client onboarding invitation email accepted.', { leadReference, messageId });
+    return { response, messageId };
+  } catch (error) {
+    console.error('Client onboarding invitation email request failed.', {
+      leadReference, recipientEmail, message: error?.message || 'Brevo request failed.',
+      status: error?.status || error?.response?.status || null,
+    });
+    throw error;
+  }
+};
