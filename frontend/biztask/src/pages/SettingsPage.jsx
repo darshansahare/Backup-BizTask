@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import NotificationsSettingsPanel from '../components/settings/NotificationsSettingsPanel';
 import OrganizationSettingsPanel from '../components/settings/OrganizationSettingsPanel';
-import PermissionsOverviewPanel from '../components/settings/PermissionsOverviewPanel';
 import ProfileSettingsPanel from '../components/settings/ProfileSettingsPanel';
 import SecuritySettingsPanel from '../components/settings/SecuritySettingsPanel';
 import UserAccessManagementPanel from '../components/settings/UserAccessManagementPanel';
@@ -166,8 +165,6 @@ export default function SettingsPage({
           {activeSection === 'security' && (
             <SecuritySettingsPanel user={user} onLogout={onLogout} />
           )}
-
-          {activeSection === 'permissions' && <PermissionsOverviewPanel currentRole={role} />}
 
           {activeSection === 'notifications' && (
             <NotificationsSettingsPanel
