@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getTodayDateStr } from '../../utils/dateTime';
 import {
+  formatAttachmentSize,
   formatDuration,
   formatFullDate,
   formatTime12h,
+  getAttachmentExtension,
   getParticipantDisplayList,
   isMeetingEligibleToJoin,
   isValidMeetingUrl,
   MEETING_TYPE_META,
 } from '../../data/meetingsData';
+import { downloadMeetingAttachment } from '../../services/meetingService';
 import StatusBadge from '../dashboard/StatusBadge';
 import EmployeeAvatar from '../employees/EmployeeAvatar';
 import {
@@ -18,6 +22,8 @@ import {
   IconExternalLink,
   IconMapPin,
   IconMeetings,
+  IconPaperclip,
+  IconTrash,
 } from '../icons/NavIcons';
 
 /**
@@ -27,12 +33,14 @@ import {
 export default function MeetingDetailsDrawer({
   meeting,
   employees,
+  authToken = '',
   canModify = true,
   onClose,
   onEdit,
   onReschedule,
   onMarkCompleted,
   onRequestCancel,
+  onDelete,
   onSaveNotes,
   onAddActionItem,
   onToggleActionItem,
@@ -43,12 +51,14 @@ export default function MeetingDetailsDrawer({
       key={meeting.id}
       meeting={meeting}
       employees={employees}
+      authToken={authToken}
       canModify={canModify}
       onClose={onClose}
       onEdit={onEdit}
       onReschedule={onReschedule}
       onMarkCompleted={onMarkCompleted}
       onRequestCancel={onRequestCancel}
+      onDelete={onDelete}
       onSaveNotes={onSaveNotes}
       onAddActionItem={onAddActionItem}
       onToggleActionItem={onToggleActionItem}
@@ -59,12 +69,14 @@ export default function MeetingDetailsDrawer({
 function MeetingDetailsDrawerContent({
   meeting,
   employees,
+  authToken = '',
   canModify,
   onClose,
   onEdit,
   onReschedule,
   onMarkCompleted,
   onRequestCancel,
+  onDelete,
   onSaveNotes,
   onAddActionItem,
   onToggleActionItem,
@@ -72,6 +84,8 @@ function MeetingDetailsDrawerContent({
   const [notesDraft, setNotesDraft] = useState(meeting.notes || '');
   const [notesSavedToast, setNotesSavedToast] = useState(false);
   const [newActionText, setNewActionText] = useState('');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const handleEsc = (e) => {
@@ -90,6 +104,18 @@ function MeetingDetailsDrawerContent({
   const canJoin = isMeetingEligibleToJoin(meeting);
   const hasValidLink = meeting.mode === 'Online' && isValidMeetingUrl(meeting.meetingLink);
   const isActive = meeting.status === 'Scheduled' || meeting.status === 'Rescheduled';
+  const canMarkCompleted = isActive && meeting.date <= getTodayDateStr();
+
+  const handleConfirmDelete = async () => {
+    if (!onDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await onDelete(meeting);
+    } finally {
+      setDeleting(false);
+      setConfirmingDelete(false);
+    }
+  };
 
   const handleSaveNotesClick = () => {
     onSaveNotes(meeting.id, notesDraft.trim());
@@ -241,7 +267,54 @@ function MeetingDetailsDrawerContent({
           {/* Agenda */}
           <section>
             <h3 className="text-[13px] font-semibold text-[#292929] mb-1.5">Agenda</h3>
-            <p className="text-[13px] leading-relaxed text-[#52524E]">{meeting.agenda}</p>
+            <p className="text-[13px] leading-relaxed text-[#52524E]">
+              {meeting.agenda || 'No written agenda provided.'}
+            </p>
+          </section>
+
+          {/* Attachments */}
+          <section>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-[13px] font-semibold text-[#292929]">
+                Attachments ({Array.isArray(meeting.attachments) ? meeting.attachments.length : 0})
+              </h3>
+            </div>
+            {!Array.isArray(meeting.attachments) || meeting.attachments.length === 0 ? (
+              <p className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6]/70 px-3.5 py-2.5 text-[12px] text-[#666662]">
+                No attachments uploaded for this meeting.
+              </p>
+            ) : (
+              <ul className="divide-y divide-[#E4E1E0]/75 rounded-[14px] border border-[#E4E1E0] bg-white">
+                {meeting.attachments.map((att) => (
+                  <li key={att.id} className="flex items-center justify-between gap-2.5 px-3.5 py-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929]">
+                        <IconPaperclip className="w-[14px] h-[14px]" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[12px] font-semibold text-[#292929]">
+                          {att.originalName}
+                        </p>
+                        <p className="truncate text-[11px] text-[#666662]">
+                          {getAttachmentExtension(att.originalName).replace('.', '').toUpperCase() || 'FILE'} ·{' '}
+                          {formatAttachmentSize(att.fileSize)}
+                          {att.uploadedByName ? ` · ${att.uploadedByName}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    {authToken && (
+                      <button
+                        type="button"
+                        onClick={() => downloadMeetingAttachment(authToken, meeting.id, att)}
+                        className="shrink-0 rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 py-1.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                      >
+                        Download
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           {/* Participants */}
@@ -411,8 +484,8 @@ function MeetingDetailsDrawerContent({
               )}
             </div>
 
-            {canModify && isActive && (
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {canModify && isActive && canMarkCompleted && (
                 <button
                   type="button"
                   onClick={() => onMarkCompleted(meeting)}
@@ -420,6 +493,8 @@ function MeetingDetailsDrawerContent({
                 >
                   Mark Completed
                 </button>
+              )}
+              {canModify && isActive && (
                 <button
                   type="button"
                   onClick={() => onRequestCancel(meeting)}
@@ -427,8 +502,38 @@ function MeetingDetailsDrawerContent({
                 >
                   Cancel Meeting
                 </button>
-              </div>
-            )}
+              )}
+              {canModify && onDelete && !confirmingDelete && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  className="inline-flex h-[36px] items-center gap-1 rounded-[24px] border border-[#E9C1C1] bg-white px-3 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/60 cursor-pointer"
+                >
+                  <IconTrash className="w-[13px] h-[13px]" />
+                  <span>Delete</span>
+                </button>
+              )}
+              {canModify && onDelete && confirmingDelete && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={handleConfirmDelete}
+                    className="inline-flex h-[36px] items-center rounded-[24px] bg-[#8E2A2A] px-3.5 text-[12px] font-semibold text-white hover:bg-[#732121] cursor-pointer disabled:opacity-50"
+                  >
+                    {deleting ? 'Deleting...' : 'Confirm Delete'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setConfirmingDelete(false)}
+                    className="inline-flex h-[36px] items-center rounded-[24px] border border-[#E4E1E0] bg-white px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
+                  >
+                    Keep
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </footer>
       </div>

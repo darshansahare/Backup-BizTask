@@ -26,7 +26,13 @@ import {
   MEETINGS_REFERENCE_TODAY,
 } from '../data/meetingsData';
 import { resolveTeamLeadScope } from '../data/teamManagementData';
-import { createMeeting as createMeetingRequest, fetchMeetingParticipants, updateMeeting as updateMeetingRequest } from '../services/meetingService';
+import {
+  createMeeting as createMeetingRequest,
+  deleteMeeting as deleteMeetingRequest,
+  fetchMeetingParticipants,
+  updateMeeting as updateMeetingRequest,
+  uploadMeetingAttachment,
+} from '../services/meetingService';
 import { fetchProjects } from '../services/projectService';
 
 function formatTimestampNow() {
@@ -280,10 +286,14 @@ export default function MeetingsPage({
     return [...visibleMeetings]
       .filter((m) => {
         if (typeFilter !== 'all' && m.type !== typeFilter) return false;
-        if (statusFilter !== 'all' && m.status !== statusFilter) return false;
+        if (statusFilter === 'Completed') {
+          if (m.status !== 'Completed' || m.date > MEETINGS_REFERENCE_TODAY) return false;
+        } else if (statusFilter !== 'all' && m.status !== statusFilter) {
+          return false;
+        }
 
-        if (dateFilter === 'today' && m.date !== MEETINGS_REFERENCE_TODAY) return false;
-        if (dateFilter === 'upcoming' && m.date <= MEETINGS_REFERENCE_TODAY) return false;
+        if (dateFilter === 'today' && (m.date !== MEETINGS_REFERENCE_TODAY || m.status === 'Cancelled')) return false;
+        if (dateFilter === 'upcoming' && (m.date <= MEETINGS_REFERENCE_TODAY || m.status === 'Cancelled' || m.status === 'Completed')) return false;
         if (dateFilter === 'previous' && m.date >= MEETINGS_REFERENCE_TODAY) return false;
         if (dateFilter === 'this-week' && (m.date < '2026-12-14' || m.date > '2026-12-20')) {
           return false;
@@ -320,9 +330,12 @@ export default function MeetingsPage({
     const today = [];
     const upcoming = [];
     const previous = [];
+    const cancelled = [];
 
     filteredMeetings.forEach((m) => {
-      if (m.date === MEETINGS_REFERENCE_TODAY) {
+      if (m.status === 'Cancelled') {
+        cancelled.push(m);
+      } else if (m.date === MEETINGS_REFERENCE_TODAY) {
         today.push(m);
       } else if (m.date > MEETINGS_REFERENCE_TODAY) {
         upcoming.push(m);
@@ -336,7 +349,12 @@ export default function MeetingsPage({
       return (b.startTime || '').localeCompare(a.startTime || '');
     });
 
-    return { today, upcoming, previous };
+    cancelled.sort((a, b) => {
+      if (a.date !== b.date) return b.date.localeCompare(a.date);
+      return (b.startTime || '').localeCompare(a.startTime || '');
+    });
+
+    return { today, upcoming, previous, cancelled };
   }, [filteredMeetings]);
 
   const showSuccess = (message) => {
@@ -378,8 +396,9 @@ export default function MeetingsPage({
     });
   };
 
-  const handleSaveMeetingForm = (payload) => {
+  const handleSaveMeetingForm = async (payload, onUploadProgress) => {
     const nowLabel = formatTimestampNow();
+    const pendingFiles = Array.isArray(payload.pendingFiles) ? payload.pendingFiles : [];
 
     if (formState.mode === 'create') {
       const newMeeting = {
@@ -408,6 +427,8 @@ export default function MeetingsPage({
         notes: '',
         actionItems: [],
         cancellationReason: '',
+        attachments: [],
+        hasPendingAttachments: pendingFiles.length > 0,
         activityHistory: [
           {
             timestamp: nowLabel,
@@ -415,6 +436,28 @@ export default function MeetingsPage({
           },
         ],
       };
+
+      if (authToken) {
+        let savedMeeting = await createMeetingRequest(authToken, newMeeting);
+        for (const item of pendingFiles) {
+          const uploadRes = await uploadMeetingAttachment(
+            authToken,
+            savedMeeting.id,
+            item.file,
+            (pct) => onUploadProgress?.(item.tempId, pct),
+          );
+          if (uploadRes?.meeting) {
+            savedMeeting = uploadRes.meeting;
+          }
+        }
+        updateMeetingsState((prev) => [savedMeeting, ...prev.filter((m) => m.id !== savedMeeting.id)]);
+        setFormState((prev) => ({ ...prev, isOpen: false }));
+        setSelectedMeetingId(savedMeeting.id);
+        showSuccess(
+          `Scheduled "${savedMeeting.title}" for ${formatFullDate(savedMeeting.date)}.`,
+        );
+        return;
+      }
 
       onMeetingsChange((prev) => [newMeeting, ...prev]);
       onLogActivity?.({
@@ -437,40 +480,67 @@ export default function MeetingsPage({
     if (!target) return;
 
     const isReschedule = formState.mode === 'reschedule';
+    const historyText = isReschedule
+      ? `Rescheduled to ${formatFullDate(payload.date)} (${formatTime12h(payload.startTime)} – ${formatTime12h(payload.endTime)})${payload.rescheduleReason ? `: ${payload.rescheduleReason}` : '.'}`
+      : `Meeting details updated by ${currentUser?.name || 'Organizer'}.`;
+
+    const updatedMeetingPayload = {
+      ...target,
+      title: payload.title,
+      type: payload.type,
+      agenda: payload.agenda,
+      date: payload.date,
+      startTime: payload.startTime,
+      endTime: payload.endTime,
+      status: isReschedule ? 'Rescheduled' : target.status,
+      mode: payload.mode,
+      meetingLink: payload.meetingLink,
+      location: payload.location,
+      teamId: payload.teamId || '',
+      teamName: payload.teamName || '',
+      clientId: payload.clientId || null,
+      clientName: payload.clientName || '',
+      projectId: payload.projectId || null,
+      projectName: payload.projectName || '',
+      participantIds: payload.participantIds,
+      reminder: payload.reminder,
+      retainedAttachmentIds: Array.isArray(payload.retainedAttachmentIds)
+        ? payload.retainedAttachmentIds
+        : undefined,
+      hasPendingAttachments: pendingFiles.length > 0,
+      activityHistory: [
+        ...(target.activityHistory || []),
+        { timestamp: nowLabel, text: historyText },
+      ],
+    };
+
+    if (authToken) {
+      let savedMeeting = await updateMeetingRequest(authToken, updatedMeetingPayload);
+      for (const item of pendingFiles) {
+        const uploadRes = await uploadMeetingAttachment(
+          authToken,
+          savedMeeting.id,
+          item.file,
+          (pct) => onUploadProgress?.(item.tempId, pct),
+        );
+        if (uploadRes?.meeting) {
+          savedMeeting = uploadRes.meeting;
+        }
+      }
+      updateMeetingsState((prev) =>
+        prev.map((m) => (m.id === savedMeeting.id ? savedMeeting : m)),
+      );
+      setFormState((prev) => ({ ...prev, isOpen: false }));
+      showSuccess(
+        isReschedule
+          ? `"${savedMeeting.title}" marked as Rescheduled for ${formatFullDate(savedMeeting.date)}.`
+          : `Updated "${savedMeeting.title}" details.`,
+      );
+      return;
+    }
 
     onMeetingsChange((prev) =>
-      prev.map((m) => {
-        if (m.id !== target.id) return m;
-        const historyText = isReschedule
-          ? `Rescheduled to ${formatFullDate(payload.date)} (${formatTime12h(payload.startTime)} – ${formatTime12h(payload.endTime)})${payload.rescheduleReason ? `: ${payload.rescheduleReason}` : '.'}`
-          : `Meeting details updated by ${currentUser?.name || 'Organizer'}.`;
-
-        return {
-          ...m,
-          title: payload.title,
-          type: payload.type,
-          agenda: payload.agenda,
-          date: payload.date,
-          startTime: payload.startTime,
-          endTime: payload.endTime,
-          status: isReschedule ? 'Rescheduled' : m.status,
-          mode: payload.mode,
-          meetingLink: payload.meetingLink,
-          location: payload.location,
-          teamId: payload.teamId || '',
-          teamName: payload.teamName || '',
-          clientId: payload.clientId || null,
-          clientName: payload.clientName || '',
-          projectId: payload.projectId || null,
-          projectName: payload.projectName || '',
-          participantIds: payload.participantIds,
-          reminder: payload.reminder,
-          activityHistory: [
-            ...(m.activityHistory || []),
-            { timestamp: nowLabel, text: historyText },
-          ],
-        };
-      }),
+      prev.map((m) => (m.id === target.id ? updatedMeetingPayload : m)),
     );
 
     setFormState((prev) => ({ ...prev, isOpen: false }));
@@ -482,6 +552,13 @@ export default function MeetingsPage({
   };
 
   const handleMarkCompleted = (meeting) => {
+    if (meeting.date > MEETINGS_REFERENCE_TODAY) {
+      setFeedback({
+        type: 'error',
+        message: 'Future meetings cannot be marked as completed before their scheduled date.',
+      });
+      return;
+    }
     const nowLabel = formatTimestampNow();
     onMeetingsChange((prev) =>
       prev.map((m) =>
@@ -501,6 +578,21 @@ export default function MeetingsPage({
       ),
     );
     showSuccess(`"${meeting.title}" marked as Completed.`);
+  };
+
+  const handleDeleteMeeting = async (meeting) => {
+    if (!meeting) return;
+    if (authToken) {
+      try {
+        await deleteMeetingRequest(authToken, meeting.id);
+      } catch (error) {
+        setFeedback({ type: 'error', message: error.message || 'Failed to delete meeting.' });
+        return;
+      }
+    }
+    updateMeetingsState((prev) => prev.filter((m) => m.id !== meeting.id));
+    setSelectedMeetingId(null);
+    showSuccess(`Deleted "${meeting.title}".`);
   };
 
   const handleConfirmCancel = (meeting, reason) => {
@@ -845,19 +937,6 @@ export default function MeetingsPage({
             ))}
           </select>
 
-          <select
-            aria-label="Filter by date range"
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[12px] font-medium text-[#292929] focus:border-[#292929] focus:outline-none cursor-pointer"
-          >
-            <option value="all">All Dates</option>
-            <option value="today">Today (Dec 18)</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="this-week">This Week</option>
-            <option value="previous">Previous Meetings</option>
-          </select>
-
           <div className="hidden lg:flex items-center gap-3 ml-auto text-[11px] text-[#52524E]">
             {Object.values(MEETING_TYPE_META).map((meta) => (
               <span key={meta.label} className="inline-flex items-center gap-1.5">
@@ -882,7 +961,8 @@ export default function MeetingsPage({
       {/* Main Content: List View (Default) or Calendar View */}
       {viewMode === 'list' ? (
         <div className="space-y-6">
-          {dateFilter !== 'upcoming' &&
+          {statusFilter !== 'Cancelled' &&
+            dateFilter !== 'upcoming' &&
             dateFilter !== 'previous' &&
             renderMeetingSection(
               "Today's Meetings",
@@ -890,7 +970,8 @@ export default function MeetingsPage({
               groupedMeetings.today,
             )}
 
-          {dateFilter !== 'today' &&
+          {statusFilter !== 'Cancelled' &&
+            dateFilter !== 'today' &&
             dateFilter !== 'previous' &&
             renderMeetingSection(
               'Upcoming Meetings',
@@ -898,13 +979,23 @@ export default function MeetingsPage({
               groupedMeetings.upcoming,
             )}
 
-          {showPreviousEffective &&
+          {statusFilter !== 'Cancelled' &&
+            showPreviousEffective &&
             dateFilter !== 'today' &&
             dateFilter !== 'upcoming' &&
             renderMeetingSection(
               'Previous Meetings',
-              'Past scheduled, completed & cancelled sessions',
+              'Past scheduled & completed sessions',
               groupedMeetings.previous,
+            )}
+
+          {(statusFilter === 'Cancelled' || showPreviousEffective) &&
+            dateFilter !== 'today' &&
+            dateFilter !== 'upcoming' &&
+            renderMeetingSection(
+              'Cancelled Meetings',
+              'Meetings cancelled with recorded reason',
+              groupedMeetings.cancelled,
             )}
 
           {filteredMeetings.length === 0 && (
@@ -955,6 +1046,7 @@ export default function MeetingsPage({
       <MeetingDetailsDrawer
         meeting={selectedMeeting}
         employees={meetingParticipantOptions.length ? meetingParticipantOptions : employees}
+        authToken={authToken}
         canModify={canModifyMeeting(selectedMeeting)}
         onClose={() => {
           setSelectedMeetingId(null);
@@ -964,6 +1056,7 @@ export default function MeetingsPage({
         onReschedule={openRescheduleDrawer}
         onMarkCompleted={handleMarkCompleted}
         onRequestCancel={(mtg) => setCancellingMeeting(mtg)}
+        onDelete={handleDeleteMeeting}
         onSaveNotes={handleSaveNotes}
         onAddActionItem={handleAddActionItem}
         onToggleActionItem={handleToggleActionItem}
