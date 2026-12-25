@@ -96,3 +96,25 @@ export const sendWelcomeEmail = async ({ fullName, email, role, userId }) => {
     throw deliveryError;
   }
 };
+
+export const sendDailyWorkReportReminderEmail = async ({ fullName, email }) => {
+  const apiKey = String(process.env.BREVO_API_KEY || '').trim();
+  if (!apiKey) throw new Error('BREVO_API_KEY is not configured.');
+  const sender = parseSender(process.env.EMAIL_FROM);
+  const recipientEmail = String(email || '').trim();
+  if (!recipientEmail) throw new Error('A recipient email is required to send a daily work report reminder.');
+
+  const name = String(fullName || 'there').trim() || 'there';
+  const frontendUrl = String(process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
+  const reportUrl = frontendUrl ? `${frontendUrl}/daily-reports` : '';
+  const client = new BrevoClient({ apiKey });
+  const textContent = `Hello ${name},\n\nPlease submit your Daily Work Report for today in BizTask.\n${reportUrl ? `Open Daily Work Reports: ${reportUrl}` : ''}`;
+  const htmlContent = `<html><body style="font-family:Arial,sans-serif;color:#292929;line-height:1.55"><p>Hello ${escapeHtml(name)},</p><p>Please submit your Daily Work Report for today in BizTask.</p>${reportUrl ? `<p><a href="${escapeHtml(reportUrl)}">Open Daily Work Reports</a></p>` : ''}</body></html>`;
+  return client.transactionalEmails.sendTransacEmail({
+    sender,
+    to: [{ email: recipientEmail, name }],
+    subject: 'Daily Work Report reminder',
+    textContent,
+    htmlContent,
+  });
+};

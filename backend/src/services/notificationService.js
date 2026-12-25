@@ -8,7 +8,7 @@ const CATEGORY_PREFERENCE = {
   meeting: 'pref-meetings-content', content: 'pref-meetings-content',
   review: 'pref-tasks', invoice: 'pref-leave-finance', payment: 'pref-leave-finance',
 };
-const ROUTES = new Set(['tasks', 'clients', 'meetings', 'content-calendar', 'reviews-reports', 'invoices', 'invoices-finance', 'sales-pipeline', 'activity-logs', 'settings']);
+const ROUTES = new Set(['tasks', 'clients', 'meetings', 'content-calendar', 'daily-reports', 'reviews-reports', 'invoices', 'invoices-finance', 'sales-pipeline', 'activity-logs', 'settings']);
 
 let initialized;
 export const initializeNotificationTable = () => (initialized ||= pool.query(`

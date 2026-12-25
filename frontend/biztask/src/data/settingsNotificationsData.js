@@ -4,7 +4,7 @@
  *
  * IMPORTANT SECURITY & INTEGRATION NOTES:
  * - Passwords must never be stored, logged, or validated as accepted without backend confirmation.
- * - Mandatory backend alerts (7:00 PM missing daily report WhatsApp reminder, critical security
+ * - Mandatory backend alerts (7:00 PM daily report reminder, critical security
  *   events) cannot be disabled by frontend preference toggles.
  * - Real-time notification delivery is structured for Socket.IO + REST API integration.
  */
@@ -95,10 +95,10 @@ export const INITIAL_NOTIFICATION_PREFERENCES = [
     id: 'pref-daily-report',
     label: 'Daily Work Report 7:00 PM Reminder',
     description:
-      'Documented policy: missing employee daily work reports trigger a WhatsApp reminder at 7:00 PM.',
+      'Daily in-app and email reminder for active Employees and Team Leads at 7:00 PM IST.',
     inApp: true,
     email: true,
-    whatsapp: true,
+    whatsapp: false,
     mandatory: true,
     policyNote: 'Mandatory backend policy (cannot be disabled)',
   },
@@ -242,8 +242,8 @@ export const ENHANCED_MOCK_NOTIFICATIONS = [
   {
     id: 'notif-111',
     category: 'Daily Report Reminder',
-    title: '7:00 PM WhatsApp report reminder policy active',
-    detail: 'Mandatory backend scheduler checks pending daily reports at 7:00 PM IST.',
+    title: '7:00 PM Daily Work Report reminder policy active',
+    detail: 'Mandatory in-app and email reminders are sent daily at 7:00 PM IST.',
     time: 'Yesterday · 07:00 PM',
     date: '2026-12-17',
     unread: false,
@@ -449,7 +449,7 @@ export const MOCK_TEAM_LEAD_NOTIFICATIONS = [
     id: 'tl-notif-310',
     category: 'Daily Report Reminder',
     title: 'Brand Studio daily work report check at 7:00 PM',
-    detail: 'Automatic WhatsApp reminder queued for pending team reports.',
+    detail: 'Automatic in-app and email reminder sent for daily work reports.',
     time: 'Yesterday · 07:00 PM',
     date: '2026-12-17',
     unread: false,

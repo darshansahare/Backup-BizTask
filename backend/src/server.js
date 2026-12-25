@@ -29,6 +29,7 @@ import dailyReportRoutes from './routes/dailyReportRoutes.js';
 import performanceRoutes from './routes/performanceRoutes.js';
 import { startSelfieCleanupWorker } from './services/selfieStorageService.js';
 import { startAttendanceAbsenceWorker } from './services/attendanceAbsenceWorker.js';
+import { startDailyWorkReportReminderWorker } from './services/dailyWorkReportReminderWorker.js';
 import { getOrgClock } from './utils/orgDateTime.js';
 
 const app = express();
@@ -98,6 +99,7 @@ app.use('/api/performance', performanceRoutes);
 
 startSelfieCleanupWorker();
 startAttendanceAbsenceWorker();
+startDailyWorkReportReminderWorker();
 
 const PORT = process.env.PORT || 5000;
 

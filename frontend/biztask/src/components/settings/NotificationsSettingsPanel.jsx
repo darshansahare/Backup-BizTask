@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { IconArrowRight, IconLock, NavIcon } from '../icons/NavIcons';
 
 /**
- * Notification Preferences (with locked mandatory 7:00 PM WhatsApp report reminder & security alerts)
+ * Notification Preferences (with locked mandatory 7:00 PM report reminder & security alerts)
  * plus reusable Notification History center linked from the header bell dropdown.
  */
 export default function NotificationsSettingsPanel({

@@ -102,7 +102,7 @@ export const MOCK_NOTIFICATIONS = [
   {
     id: 'notif-mock-3',
     title: 'Daily report reminder scheduled',
-    detail: 'Mock alert: 7:00 PM WhatsApp reminder active.',
+    detail: 'Mock alert: 7:00 PM in-app and email reminder active.',
     time: '3h ago',
     unread: false,
   },
