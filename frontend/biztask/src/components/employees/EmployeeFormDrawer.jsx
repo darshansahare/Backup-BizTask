@@ -490,10 +490,10 @@ function EmployeeFormDrawerContent({ editingEmployee, employees, teams, onClose,
             {!editingEmployee && (
               <div className="rounded-[14px] border border-[#D7CCB1] bg-[#E7DDC5]/50 p-3.5">
                 <p className="text-[12px] font-medium text-[#292929]">
-                  Backend Credential Delivery
+                  Account Credential Delivery
                 </p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#52524E]">
-                  No passwords are generated or stored in the frontend. Upon REST API integration, the backend will generate temporary login credentials, enforce first-login reset, and email them to the employee&rsquo;s registered address.
+                  Temporary login credentials are generated automatically and emailed to the employee&rsquo;s registered address, with a required password update on first sign-in.
                 </p>
               </div>
             )}

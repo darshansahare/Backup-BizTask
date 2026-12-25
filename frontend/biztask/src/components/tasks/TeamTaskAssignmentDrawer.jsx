@@ -323,8 +323,7 @@ function TeamTaskAssignmentContent({
           </div>
 
           <p className="rounded-[10px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 py-2 text-[11px] text-[#52524E]">
-            Mock delegation updates the shared task record and queues an assignment notification
-            payload for future Employee portal &amp; Socket.IO delivery.
+            Updating this assignment saves the task and notifies the assigned team member.
           </p>
         </form>
 

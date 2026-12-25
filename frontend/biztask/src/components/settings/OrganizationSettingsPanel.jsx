@@ -32,7 +32,7 @@ export default function OrganizationSettingsPanel({
       address: form.address.trim(),
     });
     setErrors({});
-    setNotice('Organization details updated in frontend state (backend validation ready).');
+    setNotice('Organization details updated in this preview.');
   };
 
   return (
@@ -147,8 +147,8 @@ export default function OrganizationSettingsPanel({
       </div>
 
       <p className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 py-2.5 text-[11px] text-[#52524E]">
-        Statutory registration identifiers, tax IDs, and banking details are omitted from frontend
-        settings and managed strictly by secure backend billing services.
+        Statutory registration identifiers, tax IDs, and banking details are managed securely in
+        billing settings.
       </p>
 
       {canEdit && (

@@ -317,14 +317,14 @@ export default function TeamDailyReportsPage({
         />
       </section>
 
-      {/* 7 PM WhatsApp Reminder Readiness Banner */}
+      {/* 7 PM Reminder Policy Banner */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#E4E1E0] bg-[#E7DDC5]/40 px-4 py-2.5 text-[12px] text-[#3F3522]">
         <p>
           <strong className="font-semibold text-[#292929]">7:00 PM Reminder Policy:</strong>{' '}
-          Backend scheduler sends mandatory in-app and email reminders to active Employees and Team Leads at 7:00 PM IST.
+          Automated in-app and email reminders are sent to active Employees and Team Leads at 7:00 PM IST.
         </p>
         <span className="rounded-full border border-[#D7CCB1] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#3F3522]">
-          Backend Integration Ready
+          Active
         </span>
       </div>
 

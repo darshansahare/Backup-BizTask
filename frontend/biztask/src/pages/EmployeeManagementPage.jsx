@@ -210,8 +210,8 @@ export default function EmployeeManagementPage({
           setFeedback({
             type: created.emailDelivery?.sent ? 'success' : 'error',
             message: created.emailDelivery?.sent
-              ? `${created.id} (${created.fullName}) was saved and the welcome email was accepted by Brevo (ID: ${created.emailDelivery.messageId || 'not returned'}).`
-              : `${created.id} (${created.fullName}) was saved, but welcome email delivery failed: ${created.emailDelivery?.error || 'check backend logs and configuration'}`,
+              ? `${created.id} (${created.fullName}) was saved and the welcome email was sent.`
+              : `${created.id} (${created.fullName}) was saved, but the welcome email could not be sent. Please check email settings or try again.`,
           });
           setIsFormOpen(false);
           setEditingEmployee(null);
@@ -245,7 +245,7 @@ export default function EmployeeManagementPage({
           {
             id: `ea-${Date.now()}`,
             title: `Account created by ${actorRoleLabel}`,
-            detail: 'Awaiting backend credential email delivery and first-login reset',
+            detail: 'Awaiting welcome email delivery and first-login password setup',
             timestamp: 'Just now',
           },
         ],
@@ -427,7 +427,7 @@ export default function EmployeeManagementPage({
           role="status"
           className="rounded-[14px] border border-[#E4E1E0] bg-white px-4 py-2.5 text-[12px] text-[#666662]"
         >
-          Syncing employee directory from backend...
+          Loading employee directory...
         </div>
       )}
 

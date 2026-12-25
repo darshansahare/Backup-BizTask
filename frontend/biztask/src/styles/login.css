@@ -50,6 +50,9 @@
 .login-root .brand-link {
   display: inline-flex;
   align-items: center;
+  background: #000000;
+  padding: 6px 12px;
+  border-radius: 10px;
 }
 
 .login-root .split-logo {
@@ -441,7 +444,11 @@
 
 .login-root .logocard {
   margin-bottom: 20px;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  background: #000000;
+  padding: 10px 16px;
+  border-radius: 12px;
 }
 
 .login-root .logocard img {

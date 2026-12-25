@@ -606,7 +606,7 @@ function ContentFormDrawerContent({
 
           <p className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 py-2.5 text-[11px] text-[#52524E]">
             Calendar records manage schedules and approvals only; external social media accounts are
-            not auto-published. Updates sync via Socket.IO upon backend integration.
+            not auto-published.
           </p>
 
           <div className="sticky bottom-0 flex items-center justify-end gap-2.5 border-t border-[#E4E1E0] bg-white pt-3 pb-1">

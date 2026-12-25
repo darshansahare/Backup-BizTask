@@ -21,11 +21,13 @@ export default function Navbar({ onNavigate, onLoginClick }) {
           onClick={(e) => onNavigate(e, '#top')}
           aria-label="BizTask home"
         >
-          <img
-            src="/biztask-logo.png"
-            alt="BizTask"
-            className="block h-[32px] w-auto object-contain md:h-[38px]"
-          />
+          <span className="inline-flex items-center rounded-[10px] bg-black px-3 py-1.5">
+            <img
+              src="/assets/biztask-logo.png"
+              alt="BizTask"
+              className="block h-[28px] w-auto object-contain md:h-[32px]"
+            />
+          </span>
         </a>
 
         <motion.a

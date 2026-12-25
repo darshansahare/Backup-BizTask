@@ -489,7 +489,7 @@ export default function TaskManagementPage({
           role="status"
           className="rounded-[14px] border border-[#E4E1E0] bg-white px-4 py-2.5 text-[12px] text-[#666662]"
         >
-          Syncing tasks from backend...
+          Loading tasks...
         </div>
       )}
 

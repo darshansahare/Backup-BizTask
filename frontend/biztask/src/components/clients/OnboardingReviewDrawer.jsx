@@ -149,7 +149,7 @@ export default function OnboardingReviewDrawer({
 
           <div className="rounded-[14px] border border-[#D7CCB1] bg-[#E7DDC5]/50 p-3.5">
             <p className="text-[11px] leading-relaxed text-[#52524E]">
-              Google Sheets API synchronization, client portal credential generation, and onboarding email delivery are handled by the backend upon approval.
+              Client portal access and onboarding email delivery are handled automatically upon approval.
             </p>
           </div>
         </div>

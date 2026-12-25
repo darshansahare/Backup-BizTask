@@ -300,7 +300,7 @@ export default function TeamTasksPage({
     setAssignDrawerState({ isOpen: false, task: null });
     setFeedback({
       type: 'success',
-      message: `${task.id} assigned to ${employee.fullName}. Assignment notification payload queued for Employee portal.`,
+      message: `${task.id} assigned to ${employee.fullName}.`,
     });
   };
 

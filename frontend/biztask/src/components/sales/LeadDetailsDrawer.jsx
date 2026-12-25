@@ -297,7 +297,7 @@ function LeadDetailsDrawerContent({
                 type="text"
                 value={newNote}
                 onChange={(e) => setNewNote(e.target.value)}
-                placeholder="Add internal interaction note (backend integration ready)..."
+                placeholder="Add internal interaction note..."
                 aria-label="Add internal note"
                 className="h-[34px] flex-1 min-w-[180px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] text-[#292929] focus:border-[#292929] focus:bg-white focus:outline-none"
               />

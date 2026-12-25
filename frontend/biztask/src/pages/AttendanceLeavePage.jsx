@@ -303,7 +303,7 @@ export default function AttendanceLeavePage({
                 : 'expired'
               : 'not_required',
             photoNote: isWorkMode
-              ? 'Backend-authorized check-in snapshot rule applies upon check-in.'
+              ? 'Check-in photo verification applies upon check-in.'
               : `Approved ${request.requestType} request (${request.id}).`,
             gpsZone:
               request.requestType === 'WFH'

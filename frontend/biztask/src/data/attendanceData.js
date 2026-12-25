@@ -185,11 +185,11 @@ export function buildInitialAttendanceRecords(employees) {
       if (isCheckedInStatus) {
         if (isToday) {
           photoStatus = 'available';
-          photoNote = 'Backend-authorized check-in snapshot available (auto-expires in 18 hrs under 24-hour retention rule).';
+          photoNote = 'Check-in photo available (auto-expires after 24 hours).';
           gpsZone =
             status === 'WFH'
-              ? 'Authorized Remote WFH Zone · Verified via backend geofence check'
-              : 'Mumbai HQ Office Geofence · Verified via backend';
+              ? 'Authorized Remote WFH Zone · Verified'
+              : 'Office Location · Verified';
         } else {
           photoStatus = 'expired';
           photoNote = 'Photo expired — Automatically deleted after the documented 24-hour retention window.';
@@ -291,13 +291,13 @@ export function resolveAttendanceRecord(employee, dateStr, attendanceRecords) {
     photoStatus: isWork ? (dateStr === ATTENDANCE_REFERENCE_TODAY ? 'available' : 'expired') : 'not_required',
     photoNote: isWork
       ? dateStr === ATTENDANCE_REFERENCE_TODAY
-        ? 'Backend-authorized check-in snapshot available (24-hour retention).'
+        ? 'Check-in photo available (24-hour retention).'
         : 'Photo expired — Deleted after 24-hour retention period.'
       : 'No check-in photo applicable.',
     gpsZone: isWork
       ? status === 'WFH'
-        ? 'Remote WFH Zone · Verified via backend'
-        : 'Mumbai HQ Geofence · Verified via backend'
+        ? 'Remote WFH Zone · Verified'
+        : 'Office Location · Verified'
       : 'Not applicable',
     reportStatus: isWork ? 'Submitted' : 'Not Required',
     confirmedPolicy: status !== 'Not Checked In',

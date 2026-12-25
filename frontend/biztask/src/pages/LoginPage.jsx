@@ -125,7 +125,7 @@ export default function LoginPage({
       return;
     }
 
-    setError('Authentication requires backend API integration (POST /api/auth/login).');
+    setError('Unable to sign in right now. Please try again or contact your administrator.');
   };
 
   const handleForgotSubmit = async (e) => {
@@ -159,7 +159,7 @@ export default function LoginPage({
     setRecoveryStatus({
       tone: 'info',
       message:
-        'Password recovery requires backend email delivery integration (POST /api/auth/forgot-password). No reset email has been sent.',
+        'Password recovery is currently unavailable. Please contact your administrator.',
     });
   };
 
@@ -201,7 +201,7 @@ export default function LoginPage({
     }
 
     setError(
-      'First-login password change must be confirmed by the backend (POST /api/auth/change-password) before portal redirection.',
+      'Unable to complete the password change right now. Please try again or contact your administrator.',
     );
   };
 
@@ -221,7 +221,7 @@ export default function LoginPage({
       return;
     }
     if (typeof onBackendPasswordSetup !== 'function') {
-      setError('Password setup requires the BizTask backend.');
+      setError('Password setup is currently unavailable. Please contact your administrator.');
       return;
     }
     try {
@@ -254,7 +254,7 @@ export default function LoginPage({
               aria-label="Back to BizTask home"
               className="brand-link"
             >
-              <img className="split-logo" src="/biztask-logo.png" alt="BizTask" />
+              <img className="split-logo" src="/assets/biztask-logo.png" alt="BizTask" />
             </a>
 
             <a
@@ -601,7 +601,7 @@ export default function LoginPage({
 
           <div className="def">
             <div className="logocard">
-              <img src="/biztask-logo.png" alt="BizTask" />
+              <img src="/assets/biztask-logo.png" alt="BizTask" />
             </div>
             <h2>Your business, organised.</h2>
             <p>

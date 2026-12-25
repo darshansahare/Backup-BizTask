@@ -389,7 +389,7 @@ export function syncAccountsWithEmployees(prevAccounts = [], nextEmployees = [])
       clientCompanyName: '',
       portalLabel: portalMeta.portalLabel,
       portalRedirectPath: portalMeta.redirectPath,
-      invitationState: 'Invitation queued (awaiting backend email dispatch)',
+      invitationState: 'Invitation email queued',
       lastInviteSentAt: 'Just now (Dec 18, 2026)',
       lastPasswordResetAt: null,
       createdAt: emp.joiningDate || '2026-12-18',

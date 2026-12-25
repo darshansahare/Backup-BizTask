@@ -31,7 +31,7 @@ export default function UserAccountActionModal({ modalState, onCancel, onConfirm
   const body = isResend
     ? `Send a new secure password setup link to ${account.email}. This works for active accounts that have not completed password setup.`
     : isReset
-      ? `Mark ${account.fullName} (${account.email}) as Password Change Required and dispatch a secure backend reset link. No password is displayed in this interface.`
+      ? `Mark ${account.fullName} (${account.email}) as Password Change Required and send a secure password reset link. No password is displayed in this interface.`
       : isDeactivating
         ? `Deactivate portal access for ${account.fullName} (${account.role})? Their synced directory profile will also be marked Inactive.`
         : `Restore portal access for ${account.fullName} (${account.role})?`;

@@ -313,7 +313,7 @@ export default function ClientManagementPage({
         {
           id: `ca-${Date.now()}`,
           type: 'Onboarding Approved',
-          text: `Approved from ${req.source}. Backend integration will provision portal access.`,
+          text: `Approved from ${req.source}. Portal access will be provisioned shortly.`,
           timestamp: 'Just now',
         },
       ],
@@ -325,7 +325,7 @@ export default function ClientManagementPage({
         createdRecord = await saveClientRecord(apiToken, 'client', newClient);
         await saveClientRecord(apiToken, 'onboarding', { ...req, approvalStatus: 'Approved' });
       } else {
-        throw new Error('A backend session is required to create a Client account.');
+        throw new Error('Please sign in to create a Client account.');
       }
     } catch (error) {
       setFeedback({ type: 'error', message: error.message });

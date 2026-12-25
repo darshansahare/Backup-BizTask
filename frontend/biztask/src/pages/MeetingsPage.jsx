@@ -471,7 +471,7 @@ export default function MeetingsPage({
       setFormState((prev) => ({ ...prev, isOpen: false }));
       setSelectedMeetingId(newMeeting.id);
       showSuccess(
-        `Scheduled "${newMeeting.title}" for ${formatFullDate(newMeeting.date)}. Reminder preference saved for backend/Socket.IO dispatch.`,
+        `Scheduled "${newMeeting.title}" for ${formatFullDate(newMeeting.date)}.`,
       );
       return;
     }

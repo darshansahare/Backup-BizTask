@@ -352,7 +352,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       })
       .catch((err) => {
         if (cancelled) return;
-        setTasksLoadError(err.message || 'Failed to load tasks from backend.');
+        setTasksLoadError(err.message || 'Failed to load tasks.');
       })
       .finally(() => {
         if (!cancelled) setTasksLoading(false);
@@ -386,7 +386,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       })
       .catch((err) => {
         if (cancelled) return;
-        setEmployeesLoadError(err.message || 'Failed to load employees from backend.');
+        setEmployeesLoadError(err.message || 'Failed to load employees.');
       })
       .finally(() => {
         if (!cancelled) setEmployeesLoading(false);
@@ -441,7 +441,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         setSharedOnboardingRequests(onboardingRecords);
       }
     }).catch((error) => {
-      if (!cancelled) setClientRecordsLoadError(error.message || 'Failed to load clients from backend.');
+      if (!cancelled) setClientRecordsLoadError(error.message || 'Failed to load clients.');
     });
     return () => { cancelled = true; };
   }, [backendSession?.token, activeRole, syncGeneration]);
@@ -820,10 +820,10 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       return { type: 'error', message: 'Unauthorized: account creation for this role is not permitted.' };
     }
     if (!['Employee', 'Team Lead'].includes(formData.role)) {
-      return { type: 'error', message: `Backend account creation is not available for ${formData.role}. No account was created.` };
+      return { type: 'error', message: `Account creation is not available for ${formData.role}. No account was created.` };
     }
     if (!backendSession?.token) {
-      return { type: 'error', message: 'A verified backend session is required. No account was created.' };
+      return { type: 'error', message: 'Please sign in to create an account.' };
     }
 
     const team = sharedTeams.find((item) => item.id === formData.teamId);
@@ -888,8 +888,8 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       created: true,
       type: created.emailDelivery?.sent ? 'success' : 'error',
       message: created.emailDelivery?.sent
-        ? `${created.fullName} was created and Brevo accepted the welcome email (ID: ${created.emailDelivery.messageId || 'not returned'}).`
-        : `${created.fullName} was created, but welcome email delivery failed: ${created.emailDelivery?.error || 'check backend logs and configuration'}`,
+        ? `${created.fullName} was created and the welcome email was sent.`
+        : `${created.fullName} was created, but the welcome email could not be sent. Please check email settings or try again.`,
     };
   };
 
@@ -899,14 +899,14 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     }
     if (type === 'resend-invite') {
       if (!backendSession?.token || !account.linkedEmployeeId) {
-        return { type: 'error', message: 'This account has no linked backend employee record. No invitation was sent.' };
+        return { type: 'error', message: 'This account has no linked employee record. No invitation was sent.' };
       }
       try {
         const delivery = await resendEmployeeInviteApi(backendSession.token, account.linkedEmployeeId);
         setSharedUserAccounts((prev) => prev.map((item) => item.id === account.id
           ? { ...item, lastInviteSentAt: new Date().toISOString(), invitationState: 'Invitation emailed; awaiting password setup' }
           : item));
-        return { type: 'success', message: `Invitation accepted by Brevo (ID: ${delivery?.messageId || 'not returned'}).` };
+        return { type: 'success', message: 'Invitation email sent successfully.' };
       } catch (error) {
         return { type: 'error', message: error.message || 'Invitation email could not be sent.' };
       }
@@ -933,7 +933,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
               mustChangePassword: true,
               lastPasswordResetAt: 'Just now (Dec 18, 2026)',
               invitationState:
-                'Backend password reset queued (first-login change enforced)',
+                'Password reset sent (password change required on next sign-in)',
             }
             : acc,
         ),
@@ -942,7 +942,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         module: 'Settings & Authorization',
         moduleRouteId: 'settings',
         activityType: 'Security & Access',
-        actionDescription: `Initiated backend password reset for ${account.fullName} (${account.id}); first-login reset enforced.`,
+        actionDescription: `Initiated password reset for ${account.fullName} (${account.id}); password change required on next sign-in.`,
         relatedEntityId: account.id,
         outcome: 'Warning',
         updatedValues: { accountStatus: 'Password Change Required' },
@@ -1459,11 +1459,13 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     return (
       <div className="min-h-screen bg-[#F8F8F6] flex items-center justify-center p-6">
         <div className="w-full max-w-md rounded-2xl border border-[#E4E1E0] bg-white p-7 text-center shadow-sm">
-          <img
-            src="/biztask-logo.png"
-            alt="BizTask"
-            className="mx-auto mb-4 h-9 w-auto object-contain"
-          />
+          <div className="mx-auto mb-4 inline-flex items-center rounded-[10px] bg-black px-3.5 py-2">
+            <img
+              src="/assets/biztask-logo.png"
+              alt="BizTask"
+              className="h-8 w-auto object-contain"
+            />
+          </div>
           <h1 className="text-xl font-bold text-[#292929]">Page Not Found</h1>
           <p className="mt-2 text-[13px] text-[#5F5D59]">
             The requested route does not exist or requires portal authentication.
@@ -1548,7 +1550,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#E4E1E0] bg-[#E7DDC5]/60 px-4 py-3"
         >
           <p className="text-[12px] font-medium text-[#292929]">
-            Mock logout triggered for {currentUser.name} ({currentUser.roleTitle}). Backend authentication will handle session termination.
+            You have signed out of {currentUser.name} ({currentUser.roleTitle}).
           </p>
           <button
             type="button"

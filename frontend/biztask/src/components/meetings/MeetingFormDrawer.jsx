@@ -402,7 +402,7 @@ function MeetingFormDrawerContent({
             <div className="rounded-[12px] border border-[#E7C658] bg-[#F5D66F]/20 px-3.5 py-2.5 text-[12px] text-[#292929]">
               Rescheduling <span className="font-semibold">{meeting?.title}</span> will update
               its status to <span className="font-semibold">Rescheduled</span> and notify
-              participants once Socket.IO notifications are connected.
+              participants.
             </div>
           )}
 

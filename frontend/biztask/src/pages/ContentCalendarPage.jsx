@@ -512,7 +512,7 @@ export default function ContentCalendarPage({
       setAnchorDate(newRecord.publishDate);
       setSelectedItemId(newRecord.id);
       setFeedback(
-        `Created "${newRecord.title}" for ${formatFullDate(newRecord.publishDate)}. Ready for activity audit and Socket.IO sync.`,
+        `Created "${newRecord.title}" for ${formatFullDate(newRecord.publishDate)}.`,
       );
       return;
     }

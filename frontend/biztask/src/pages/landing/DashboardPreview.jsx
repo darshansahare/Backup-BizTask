@@ -70,7 +70,9 @@ export default function DashboardPreview() {
 
           {/* Top Navigation */}
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <img src="/biztask-logo.png" alt="" className="h-[22px] w-auto" />
+            <span className="inline-flex items-center rounded-[6px] bg-black px-2 py-1">
+              <img src="/assets/biztask-logo.png" alt="BizTask" className="h-[18px] w-auto object-contain" />
+            </span>
             <nav className="hidden gap-5 font-medium text-muted md:flex">
               <span className="text-ink">Dashboard</span>
               <span>Projects</span>

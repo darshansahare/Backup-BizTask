@@ -339,7 +339,7 @@ function EmployeeCheckInModalContent({
               <span className="font-semibold text-[#292929]">1. Live Photo Capture *</span>
               <span className="text-[11px] font-medium text-[#52524E]">
                 {cameraStatus === 'captured'
-                  ? 'Captured (in-memory only)'
+                  ? 'Captured'
                   : cameraStatus === 'live'
                     ? 'Camera active'
                     : cameraStatus === 'requesting'
