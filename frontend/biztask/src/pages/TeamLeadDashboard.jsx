@@ -9,6 +9,7 @@ import DashboardPanel from '../components/dashboard/DashboardPanel';
 import KpiCard from '../components/dashboard/KpiCard';
 import ProgressBar from '../components/dashboard/ProgressBar';
 import StatusBadge from '../components/dashboard/StatusBadge';
+import TopPerformersPodiumPanel from '../components/dashboard/TopPerformersPodiumPanel';
 import {
   IconArrowRight,
   IconCheckCircle,
@@ -910,6 +911,9 @@ export default function TeamLeadDashboard({
           </DashboardPanel>
         </div>
       </div>
+
+      {/* Top Performers Podium & Leaderboard */}
+      <TopPerformersPodiumPanel authToken={authToken} />
     </div>
   );
 }
