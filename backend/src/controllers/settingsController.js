@@ -6,7 +6,7 @@ const DEFAULT_NOTIFICATION_PREFERENCES = [
   { id: 'pref-clients', label: 'Client Onboarding & Feedback', description: 'Client onboarding submissions and client approval feedback.', inApp: true, email: true, whatsapp: false, mandatory: false },
   { id: 'pref-meetings-content', label: 'Meetings & Content Calendar', description: 'Scheduled session reminders and publishing calendar updates.', inApp: true, email: false, whatsapp: false, mandatory: false },
   { id: 'pref-leave-finance', label: 'Leave/WFH Requests & Invoices', description: 'Attendance approvals, invoice issuances, and overdue payment alerts.', inApp: true, email: true, whatsapp: false, mandatory: false },
-  { id: 'pref-daily-report', label: 'Daily Work Report 7:00 PM Reminder', description: 'Mandatory daily work report reminder.', inApp: true, email: true, whatsapp: true, mandatory: true },
+  { id: 'pref-daily-report', label: 'Daily Work Report 7:00 PM Reminder', description: 'Mandatory daily work report reminder by in-app notification and email.', inApp: true, email: true, whatsapp: false, mandatory: true },
   { id: 'pref-security', label: 'Critical Security & Account Protection Alerts', description: 'Critical security and account protection events.', inApp: true, email: true, whatsapp: false, mandatory: true },
 ];
 

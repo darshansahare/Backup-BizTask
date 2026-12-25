@@ -279,7 +279,7 @@ export default function AttendanceDetailsDrawer({ detail, authToken = '', onClos
               </div>
               <p className="text-[11px] text-[#52524E]">
                 Employees must submit a daily work report prior to manual checkout. Automated 7:00 PM
-                WhatsApp report reminders are managed by backend notification services.
+                In-app and email report reminders are sent by the backend at 7:00 PM IST.
               </p>
             </div>
           </section>
