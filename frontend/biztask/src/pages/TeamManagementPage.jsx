@@ -9,6 +9,7 @@ import {
   IconSearch,
   IconTeams,
 } from '../components/icons/NavIcons';
+import TeamBranchCanvas from '../components/teams/TeamBranchCanvas';
 import TeamCardGrid from '../components/teams/TeamCardGrid';
 import TeamConfirmModal from '../components/teams/TeamConfirmModal';
 import TeamDetailsDrawer from '../components/teams/TeamDetailsDrawer';
@@ -20,12 +21,13 @@ import {
   getTeamMembers,
   TEAM_STATUSES,
 } from '../data/teamManagementData';
-import { saveTeam as saveTeamApi } from '../services/teamService';
+import { deleteTeam as deleteTeamApi, saveTeam as saveTeamApi } from '../services/teamService';
 
 const ACCENT_CYCLE = ['blue', 'lavender', 'yellow', 'beige'];
 
 export default function TeamManagementPage({
   role,
+  currentUser = null,
   authToken = '',
   teams,
   employees,
@@ -347,6 +349,36 @@ export default function TeamManagementPage({
     });
   };
 
+  const handleConfirmDeleteTeam = async (teamId) => {
+    const team = teams.find((t) => t.id === teamId);
+    if (!team) return;
+
+    if (authToken) {
+      try {
+        await deleteTeamApi(authToken, team.id);
+      } catch (err) {
+        setFeedback({ type: 'error', message: err?.message || 'Failed to delete team.' });
+        setConfirmModal(null);
+        return;
+      }
+    }
+
+    onTeamsChange((prev) => prev.filter((t) => t.id !== team.id));
+    onEmployeesChange((prev) =>
+      prev.map((item) =>
+        item.teamId === team.id
+          ? { ...item, teamId: '', teamName: 'Unassigned' }
+          : item,
+      ),
+    );
+    if (selectedTeamId === team.id) setSelectedTeamId(null);
+    setConfirmModal(null);
+    setFeedback({
+      type: 'success',
+      message: `Deleted team branch "${team.name}".`,
+    });
+  };
+
   return (
     <div className="flex flex-col gap-[16px]">
       {/* 1. Heading & Create Team */}
@@ -538,25 +570,45 @@ export default function TeamManagementPage({
         </div>
       </section>
 
-      {/* 4. Team Cards (default) or List View */}
+      {/* 4. Super Admin Canvas Branches / Team Cards (default) or List View */}
       {viewMode === 'card' ? (
-        <TeamCardGrid
-          teams={filteredTeams}
-          employees={employees}
-          tasks={tasks}
-          onViewTeam={(team) => setSelectedTeamId(team.id)}
-          onEditTeam={(team) => {
-            setEditingTeam(team);
-            setIsFormOpen(true);
-          }}
-          onChangeTeamLead={(team) =>
-            setConfirmModal({ type: 'change-lead', team })
-          }
-          onToggleTeamStatus={(team) =>
-            setConfirmModal({ type: 'toggle-status', team })
-          }
-          onClearFilters={handleClearFilters}
-        />
+        role === 'super_admin' ? (
+          <TeamBranchCanvas
+            teams={filteredTeams}
+            employees={employees}
+            currentUser={currentUser}
+            onViewTeam={(team) => setSelectedTeamId(team.id)}
+            onAddBranch={() => {
+              setEditingTeam(null);
+              setIsFormOpen(true);
+            }}
+            onChangeTeamLead={(team) =>
+              setConfirmModal({ type: 'change-lead', team })
+            }
+            onAddMember={(team, employee) =>
+              handleConfirmAddMember(team, employee)
+            }
+            onClearFilters={handleClearFilters}
+          />
+        ) : (
+          <TeamCardGrid
+            teams={filteredTeams}
+            employees={employees}
+            tasks={tasks}
+            onViewTeam={(team) => setSelectedTeamId(team.id)}
+            onEditTeam={(team) => {
+              setEditingTeam(team);
+              setIsFormOpen(true);
+            }}
+            onChangeTeamLead={(team) =>
+              setConfirmModal({ type: 'change-lead', team })
+            }
+            onToggleTeamStatus={(team) =>
+              setConfirmModal({ type: 'toggle-status', team })
+            }
+            onClearFilters={handleClearFilters}
+          />
+        )
       ) : (
         <TeamListView
           teams={filteredTeams}
@@ -601,6 +653,9 @@ export default function TeamManagementPage({
         onRequestToggleStatus={(team) =>
           setConfirmModal({ type: 'toggle-status', team })
         }
+        onRequestDeleteTeam={(team) =>
+          setConfirmModal({ type: 'delete-team', team })
+        }
         onRequestAddMember={(team, employee) =>
           setConfirmModal({ type: 'add-member', team, employee })
         }
@@ -622,6 +677,7 @@ export default function TeamManagementPage({
         onConfirmToggleStatus={handleConfirmToggleStatus}
         onConfirmAddMember={handleConfirmAddMember}
         onConfirmRemoveMember={handleConfirmRemoveMember}
+        onConfirmDeleteTeam={handleConfirmDeleteTeam}
       />
     </div>
   );

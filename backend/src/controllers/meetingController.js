@@ -13,6 +13,12 @@ import {
   isValidTimeString,
 } from '../utils/orgDateTime.js';
 import {
+  deleteAttachmentFile,
+  MAX_MEETING_ATTACHMENTS,
+  readAttachmentFile,
+  saveAttachmentFile,
+} from '../services/meetingAttachmentStorage.js';
+import {
   acquireMeetingLock,
   getMeetingCache,
   invalidateMeetingCache,
@@ -64,7 +70,49 @@ const initializeMeetingTables = () => (initialized ||= pool.query(`
     CHECK (end_time > start_time)
   );
   CREATE INDEX IF NOT EXISTS meetings_date_status_idx ON meetings (meeting_date, status);
+  CREATE TABLE IF NOT EXISTS meeting_attachments (
+    id UUID PRIMARY KEY,
+    meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+    original_name TEXT NOT NULL,
+    stored_key TEXT NOT NULL,
+    mime_type TEXT NOT NULL,
+    file_size BIGINT NOT NULL CHECK (file_size > 0),
+    uploaded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    uploaded_by_name TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+  CREATE INDEX IF NOT EXISTS meeting_attachments_meeting_idx ON meeting_attachments (meeting_id, created_at ASC);
 `));
+
+const mapAttachment = (row) => ({
+  id: row.id,
+  meetingId: row.meeting_id,
+  originalName: row.original_name,
+  mimeType: row.mime_type,
+  fileSize: Number(row.file_size),
+  uploadedBy: row.uploaded_by || null,
+  uploadedByName: row.uploaded_by_name || '',
+  createdAt: row.created_at,
+});
+
+const attachAttachmentsToMeetings = async (meetings = []) => {
+  if (!meetings.length) return meetings;
+  const ids = meetings.map((m) => m.id);
+  const attRes = await pool.query(
+    `SELECT id, meeting_id, original_name, mime_type, file_size, uploaded_by, uploaded_by_name, created_at
+     FROM meeting_attachments
+     WHERE meeting_id = ANY($1::text[])
+     ORDER BY created_at ASC`,
+    [ids],
+  );
+  const byMeeting = new Map();
+  attRes.rows.forEach((row) => {
+    const list = byMeeting.get(row.meeting_id) || [];
+    list.push(mapAttachment(row));
+    byMeeting.set(row.meeting_id, list);
+  });
+  return meetings.map((m) => ({ ...m, attachments: byMeeting.get(m.id) || [] }));
+};
 
 const mapMeeting = (row) => ({
   id: row.id, title: row.title, description: row.description, agenda: row.agenda,
@@ -80,7 +128,8 @@ const mapMeeting = (row) => ({
 });
 
 const validMeeting = (meeting) => Boolean(
-  meeting && String(meeting.title || '').trim() && String(meeting.agenda || '').trim() &&
+  meeting && String(meeting.title || '').trim() &&
+  (String(meeting.agenda || '').trim() || Boolean(meeting.hasPendingAttachments) || (Array.isArray(meeting.attachments) && meeting.attachments.length > 0)) &&
   String(meeting.organizerId || '').trim() && String(meeting.organizerName || '').trim() &&
   isValidDateString(meeting.date || '') &&
   isValidTimeString(meeting.startTime || '') &&
@@ -181,9 +230,10 @@ const writeMeeting = async (meeting, ignoreId = '', isCreate = false) => {
     const result = await db.query(isCreate ? INSERT_SQL : UPSERT_SQL, insertValues(meeting));
     await db.query('COMMIT');
     const saved = mapMeeting(result.rows[0]);
+    const [hydrated] = await attachAttachmentsToMeetings([saved]);
     await invalidateMeetingCache();
-    await scheduleMeetingReminder(saved);
-    return saved;
+    await scheduleMeetingReminder(hydrated);
+    return hydrated;
   } catch (error) {
     await db.query('ROLLBACK');
     throw error;
@@ -228,7 +278,7 @@ export const getMeetings = async (req, res) => {
       const clientId = await clientMeetingId(req.user.id);
       result = clientId ? await pool.query("SELECT * FROM meetings WHERE (client_id=$1 AND meeting_type='Client') OR participant_ids @> ARRAY[$2]::text[] ORDER BY meeting_date,start_time", [clientId, `client:${clientId}`]) : { rows: [] };
     } else result = await pool.query('SELECT * FROM meetings ORDER BY meeting_date,start_time');
-    const meetings = result.rows.map(mapMeeting);
+    const meetings = await attachAttachmentsToMeetings(result.rows.map(mapMeeting));
     if (!scoped) await setMeetingCache('all', meetings);
     return res.json({ success: true, meetings });
   } catch (error) {
@@ -245,7 +295,7 @@ export const getMeeting = async (req, res) => {
     if (cached) return res.json({ success: true, meeting: cached });
     const result = await findMeetingForUser(req.params.id, req.user);
     if (!result.rowCount) return res.status(404).json({ success: false, message: 'Meeting not found.' });
-    const meeting = mapMeeting(result.rows[0]);
+    const [meeting] = await attachAttachmentsToMeetings([mapMeeting(result.rows[0])]);
     if (!scoped) await setMeetingCache(`id:${req.params.id}`, meeting);
     return res.json({ success: true, meeting });
   } catch (error) {
@@ -353,6 +403,12 @@ export const updateMeeting = async (req, res) => {
       if (!allowedTeam.rowCount) return res.status(403).json({ success: false, message: 'Meeting must remain within your assigned team.' });
     }
     const existing = previousResult.rowCount ? mapMeeting(previousResult.rows[0]) : null;
+    if (meeting.status === 'Completed' && meeting.date > getOrgToday()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Future meetings cannot be marked as completed before their scheduled date.',
+      });
+    }
     const dateError = validateMeetingDateRules(meeting, existing);
     if (dateError) return res.status(400).json({ success: false, message: dateError });
 
@@ -379,6 +435,17 @@ export const updateMeeting = async (req, res) => {
         },
         ...existingHistory,
       ];
+    }
+
+    if (Array.isArray(req.body?.retainedAttachmentIds)) {
+      const keepIds = req.body.retainedAttachmentIds.map(String);
+      const removedRes = await pool.query(
+        `DELETE FROM meeting_attachments
+         WHERE meeting_id = $1 AND NOT (id::text = ANY($2::text[]))
+         RETURNING stored_key`,
+        [meeting.id, keepIds],
+      );
+      await Promise.all(removedRes.rows.map((r) => deleteAttachmentFile(r.stored_key)));
     }
 
     const saved = await writeMeeting(meeting, meeting.id);
@@ -418,8 +485,10 @@ export const deleteMeeting = async (req, res) => {
     await initializeMeetingTables();
     const previous = await findMeetingForUser(req.params.id, req.user);
     if (req.user?.role === 'team_lead' && !previous.rowCount) return res.status(404).json({ success: false, message: 'Meeting not found.' });
+    const attRows = await pool.query('SELECT stored_key FROM meeting_attachments WHERE meeting_id=$1', [req.params.id]);
     const result = await pool.query('DELETE FROM meetings WHERE id=$1 RETURNING id', [req.params.id]);
     if (!result.rowCount) return res.status(404).json({ success: false, message: 'Meeting not found.' });
+    await Promise.all(attRows.rows.map((row) => deleteAttachmentFile(row.stored_key)));
     await removeMeetingReminder(req.params.id);
     await invalidateMeetingCache();
     recordActivity(req, {
@@ -447,6 +516,12 @@ export const updateMeetingStatus = async (req, res) => {
     const existing = await findMeetingForUser(req.params.id, req.user);
     if (!existing.rowCount) return res.status(404).json({ success: false, message: 'Meeting not found.' });
     const next = { ...mapMeeting(existing.rows[0]), status };
+    if (status === 'Completed' && next.date > getOrgToday()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Future meetings cannot be marked as completed before their scheduled date.',
+      });
+    }
     const meeting = await writeMeeting(next, next.id);
     recordActivity(req, {
       module: 'Meetings', action: 'meeting_status_changed', entityId: meeting.id,
@@ -484,6 +559,17 @@ export const updateMeetingParticipants = async (req, res) => {
     if (!(await isEligibleParticipant(meeting.participantIds))) {
       return res.status(400).json({ success: false, message: 'One or more meeting participants are invalid or inactive.' });
     }
+    if (Array.isArray(req.body?.retainedAttachmentIds)) {
+      const keepIds = req.body.retainedAttachmentIds.map(String);
+      const removedRes = await pool.query(
+        `DELETE FROM meeting_attachments
+         WHERE meeting_id = $1 AND NOT (id::text = ANY($2::text[]))
+         RETURNING stored_key`,
+        [meeting.id, keepIds],
+      );
+      await Promise.all(removedRes.rows.map((r) => deleteAttachmentFile(r.stored_key)));
+    }
+
     const saved = await writeMeeting(meeting, meeting.id);
     recordActivity(req, {
       module: 'Meetings', action: 'meeting_participants_changed', entityId: saved.id,
@@ -525,5 +611,189 @@ export const getMeetingParticipants = async (req, res) => {
   } catch (error) {
     console.error('Get meeting participants error:', error);
     return res.status(500).json({ success: false, message: 'Failed to load meeting participants.' });
+  }
+};
+
+
+export const uploadMeetingAttachment = async (req, res) => {
+  if (req.user?.role === 'client') {
+    return res.status(403).json({ success: false, message: 'Clients cannot upload meeting attachments.' });
+  }
+  const meetingId = String(req.params.id || '').trim();
+  let savedFile = null;
+  try {
+    await initializeMeetingTables();
+    const meetingRes = await findMeetingForUser(meetingId, req.user);
+    if (!meetingRes.rowCount) {
+      return res.status(404).json({ success: false, message: 'Meeting not found.' });
+    }
+    const existingMeeting = mapMeeting(meetingRes.rows[0]);
+
+    const countRes = await pool.query(
+      'SELECT COUNT(*)::int AS cnt FROM meeting_attachments WHERE meeting_id = $1',
+      [meetingId],
+    );
+    if ((countRes.rows[0]?.cnt || 0) >= MAX_MEETING_ATTACHMENTS) {
+      return res.status(400).json({
+        success: false,
+        message: `Maximum ${MAX_MEETING_ATTACHMENTS} attachments allowed per meeting.`,
+      });
+    }
+
+    let originalName = '';
+    let mimeType = '';
+    let buffer = null;
+
+    if (Buffer.isBuffer(req.body)) {
+      const encodedName = String(req.headers['x-file-name'] || '').trim();
+      try {
+        originalName = encodedName ? decodeURIComponent(encodedName) : '';
+      } catch {
+        originalName = encodedName;
+      }
+      mimeType = String(req.headers['content-type'] || '');
+      buffer = req.body;
+    } else if (req.body && typeof req.body === 'object') {
+      originalName = String(req.body.originalName || req.body.fileName || '');
+      mimeType = String(req.body.mimeType || '');
+      const base64 = String(req.body.dataBase64 || '').replace(/^data:[^;]+;base64,/i, '');
+      buffer = base64 ? Buffer.from(base64, 'base64') : Buffer.alloc(0);
+    }
+
+    savedFile = await saveAttachmentFile({ originalName, mimeType, buffer });
+    const attachmentId = crypto.randomUUID();
+    const uploaderName = req.user?.name || req.user?.fullName || req.user?.email || 'User';
+
+    const insertRes = await pool.query(
+      `INSERT INTO meeting_attachments (
+         id, meeting_id, original_name, stored_key, mime_type, file_size, uploaded_by, uploaded_by_name
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`,
+      [
+        attachmentId,
+        meetingId,
+        savedFile.originalName,
+        savedFile.storedKey,
+        savedFile.mimeType,
+        savedFile.fileSize,
+        req.user?.id || null,
+        uploaderName,
+      ],
+    );
+
+    await invalidateMeetingCache();
+    const [hydrated] = await attachAttachmentsToMeetings([existingMeeting]);
+    recordActivity(req, {
+      module: 'Meetings',
+      action: 'meeting_attachment_added',
+      entityId: meetingId,
+      description: `Added attachment "${savedFile.originalName}" to meeting ${existingMeeting.title}.`,
+    });
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.MEETING_UPDATED,
+      entityId: meetingId,
+      actorUserId: req.user?.id,
+      rooms: ['role:super_admin', 'role:admin', existingMeeting.teamId ? `team:${existingMeeting.teamId}` : null, existingMeeting.clientId ? `client:${existingMeeting.clientId}` : null].filter(Boolean),
+      scope: { teamId: existingMeeting.teamId, clientId: existingMeeting.clientId },
+      summary: { title: existingMeeting.title, attachmentAdded: savedFile.originalName },
+    });
+
+    return res.status(201).json({
+      success: true,
+      attachment: mapAttachment(insertRes.rows[0]),
+      meeting: hydrated,
+    });
+  } catch (error) {
+    if (savedFile?.storedKey) {
+      await deleteAttachmentFile(savedFile.storedKey).catch(() => {});
+    }
+    console.error('Upload meeting attachment error:', error.message);
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || 'Failed to upload meeting attachment.',
+    });
+  }
+};
+
+export const downloadMeetingAttachment = async (req, res) => {
+  const meetingId = String(req.params.id || '').trim();
+  const attachmentId = String(req.params.attachmentId || '').trim();
+  try {
+    await initializeMeetingTables();
+    const meetingRes = await findMeetingForUser(meetingId, req.user);
+    if (!meetingRes.rowCount) {
+      return res.status(404).json({ success: false, message: 'Meeting not found or access denied.' });
+    }
+    const attRes = await pool.query(
+      'SELECT * FROM meeting_attachments WHERE id = $1 AND meeting_id = $2 LIMIT 1',
+      [attachmentId, meetingId],
+    );
+    if (!attRes.rowCount) {
+      return res.status(404).json({ success: false, message: 'Attachment not found.' });
+    }
+    const att = attRes.rows[0];
+    const buffer = await readAttachmentFile(att.stored_key);
+    const safeDownloadName = String(att.original_name || 'attachment').replace(/["\r\n]/g, '_');
+
+    res.setHeader('Content-Type', att.mime_type || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeDownloadName}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return res.send(buffer);
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return res.status(404).json({ success: false, message: 'Attachment file is missing from storage.' });
+    }
+    console.error('Download meeting attachment error:', error.message);
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || 'Failed to download attachment.',
+    });
+  }
+};
+
+export const deleteMeetingAttachment = async (req, res) => {
+  if (req.user?.role === 'client') {
+    return res.status(403).json({ success: false, message: 'Clients cannot remove meeting attachments.' });
+  }
+  const meetingId = String(req.params.id || '').trim();
+  const attachmentId = String(req.params.attachmentId || '').trim();
+  try {
+    await initializeMeetingTables();
+    const meetingRes = await findMeetingForUser(meetingId, req.user);
+    if (!meetingRes.rowCount) {
+      return res.status(404).json({ success: false, message: 'Meeting not found.' });
+    }
+    const existingMeeting = mapMeeting(meetingRes.rows[0]);
+    const delRes = await pool.query(
+      'DELETE FROM meeting_attachments WHERE id = $1 AND meeting_id = $2 RETURNING *',
+      [attachmentId, meetingId],
+    );
+    if (!delRes.rowCount) {
+      return res.status(404).json({ success: false, message: 'Attachment not found.' });
+    }
+    await deleteAttachmentFile(delRes.rows[0].stored_key);
+    await invalidateMeetingCache();
+    const [hydrated] = await attachAttachmentsToMeetings([existingMeeting]);
+    recordActivity(req, {
+      module: 'Meetings',
+      action: 'meeting_attachment_deleted',
+      entityId: meetingId,
+      description: `Removed attachment "${delRes.rows[0].original_name}" from meeting ${existingMeeting.title}.`,
+    });
+    emitDomainEvent({
+      eventType: SOCKET_EVENTS.MEETING_UPDATED,
+      entityId: meetingId,
+      actorUserId: req.user?.id,
+      rooms: ['role:super_admin', 'role:admin', existingMeeting.teamId ? `team:${existingMeeting.teamId}` : null, existingMeeting.clientId ? `client:${existingMeeting.clientId}` : null].filter(Boolean),
+      scope: { teamId: existingMeeting.teamId, clientId: existingMeeting.clientId },
+      summary: { title: existingMeeting.title, attachmentRemoved: delRes.rows[0].original_name },
+    });
+    return res.json({ success: true, meeting: hydrated });
+  } catch (error) {
+    console.error('Delete meeting attachment error:', error.message);
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || 'Failed to delete attachment.',
+    });
   }
 };
