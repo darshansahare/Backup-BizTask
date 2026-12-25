@@ -26,11 +26,9 @@ export default function SettingsPage({
   onSaveOrganization,
   onToggleNotificationPreference,
   onMarkAllRead,
-  onSelectNotification,
   onCreateUserAccount,
   onUserAccountAction,
   onDeleteUserAccount,
-  onLogout,
   apiLoading = false,
   apiError = '',
   onDeleteNotification,
@@ -162,9 +160,7 @@ export default function SettingsPage({
             />
           )}
 
-          {activeSection === 'security' && (
-            <SecuritySettingsPanel user={user} onLogout={onLogout} />
-          )}
+          {activeSection === 'security' && <SecuritySettingsPanel />}
 
           {activeSection === 'notifications' && (
             <NotificationsSettingsPanel
@@ -172,7 +168,6 @@ export default function SettingsPage({
               preferences={notificationPreferences}
               onTogglePreferenceChannel={onToggleNotificationPreference}
               onMarkAllRead={onMarkAllRead}
-              onSelectNotification={onSelectNotification}
               onDeleteNotification={onDeleteNotification}
               apiLoading={apiLoading}
               apiError={apiError}

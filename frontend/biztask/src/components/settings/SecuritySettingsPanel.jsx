@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { validateChangePasswordForm } from '../../data/settingsNotificationsData';
-import { IconEye, IconLock, IconLogout } from '../icons/NavIcons';
+import { IconEye, IconLock } from '../icons/NavIcons';
 
 /**
  * Security settings with Change Password form (Show/Hide controls & validation).
  * Never stores, logs, or simulates real passwords, and never claims a password change
  * succeeded before backend confirmation.
  */
-export default function SecuritySettingsPanel({ user, onLogout }) {
+export default function SecuritySettingsPanel() {
   const [form, setForm] = useState({
     currentPassword: '',
     newPassword: '',
@@ -135,30 +135,6 @@ export default function SecuritySettingsPanel({ user, onLogout }) {
           </button>
         </div>
       </form>
-
-      {/* Active Session Information */}
-      <section className="rounded-[16px] border border-[#E4E1E0] bg-white p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-[15px] font-semibold text-[#292929]">Active Session</h3>
-            <p className="text-[12px] text-[#666662]">
-              Signed in as <strong className="text-[#292929]">{user.name}</strong> ({user.roleTitle})
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#E9C1C1] bg-white px-4 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
-          >
-            <IconLogout className="w-[14px] h-[14px]" />
-            <span>Sign Out Session</span>
-          </button>
-        </div>
-        <p className="text-[11px] text-[#6E6E6B]">
-          Session tokens and revocation checks are handled server-side once authentication APIs are
-          connected.
-        </p>
-      </section>
     </div>
   );
 }
