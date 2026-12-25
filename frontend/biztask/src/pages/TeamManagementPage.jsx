@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import ToastNotification from '../components/ui/ToastNotification';
 import KpiCard from '../components/dashboard/KpiCard';
 import {
   IconEmployees,
@@ -407,27 +408,8 @@ export default function TeamManagementPage({
         )}
       </section>
 
-      {/* Feedback Banner */}
-      {feedback && (
-        <div
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-          className={[
-            'flex flex-wrap items-center justify-between gap-3 rounded-[14px] border px-4 py-2.5',
-            feedback.type === 'error'
-              ? 'border-[#E6B8B8] bg-[#FBE4E4] text-[#8E2A2A]'
-              : 'border-[#D7CCB1] bg-[#E7DDC5]/65 text-[#292929]',
-          ].join(' ')}
-        >
-          <p className="text-[12px] font-medium">{feedback.message}</p>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="text-[11px] font-semibold underline underline-offset-2 cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      {/* Feedback Toast */}
+      <ToastNotification feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {/* 2. Summary Cards (Total Teams, Team Leads, Team Members) */}
       <section

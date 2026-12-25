@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import ToastNotification from '../components/ui/ToastNotification';
 import KpiCard from '../components/dashboard/KpiCard';
 import {
   IconCheckCircle,
@@ -433,21 +434,7 @@ export default function SalesPipelinePage({
 
       {/* Feedback Banner */}
       {leadsLoadError && <div role="alert" className="rounded-[14px] border border-[#E6B8B8] bg-[#FBE4E4] px-4 py-3 text-[12px] text-[#8E2A2A]">Lead API error: {leadsLoadError}</div>}
-      {feedback && (
-        <div
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#D7CCB1] bg-[#E7DDC5]/65 px-4 py-2.5 text-[#292929]"
-        >
-          <p className="text-[12px] font-medium">{feedback.message}</p>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="text-[11px] font-semibold underline underline-offset-2 cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      <ToastNotification feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {/* 2. KPI Summary Cards */}
       <section

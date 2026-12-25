@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import ToastNotification from '../ui/ToastNotification';
 import {
   ALL_USER_PORTAL_ROLES,
   canAccessUserManagement,
@@ -242,26 +243,7 @@ export default function UserAccessManagementPanel({
           </div>
         )}
 
-        {feedback && (
-          <div
-            role="status"
-            className={[
-              'flex flex-wrap items-center justify-between gap-2 rounded-[12px] border px-3.5 py-2.5 text-[12px]',
-              feedback.type === 'error'
-                ? 'border-[#E9C1C1] bg-[#FBE4E4]/65 text-[#8E2A2A]'
-                : 'border-[#C3DEC9] bg-[#D7E8DC]/55 text-[#1F4A2E]',
-            ].join(' ')}
-          >
-            <span>{feedback.message}</span>
-            <button
-              type="button"
-              onClick={() => setFeedback(null)}
-              className="text-[11px] font-semibold underline cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
+        <ToastNotification feedback={feedback} onDismiss={() => setFeedback(null)} />
 
         {/* Filter Toolbar */}
         <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">

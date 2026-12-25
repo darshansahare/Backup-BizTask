@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import ToastNotification from '../components/ui/ToastNotification';
 import ContentCalendarGrid from '../components/content/ContentCalendarGrid';
 import ContentDeleteModal from '../components/content/ContentDeleteModal';
 import ContentDetailsDrawer from '../components/content/ContentDetailsDrawer';
@@ -620,22 +621,7 @@ export default function ContentCalendarPage({
         )}
       </section>
 
-      {feedback && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-[14px] border border-[#C3DEC9] bg-[#D7E8DC]/55 px-4 py-2.5 text-[12px] text-[#1F4A2E]"
-        >
-          <span>{feedback}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Dismiss message"
-            className="text-[#1F4A2E] hover:opacity-75 cursor-pointer"
-          >
-            <IconClose className="w-[15px] h-[15px]" />
-          </button>
-        </div>
-      )}
+      <ToastNotification feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {contentLoadError && (
         <div role="alert" className="rounded-[14px] border border-[#E6B8B8] bg-[#FBE4E4] px-4 py-3 text-[12px] text-[#8E2A2A]">

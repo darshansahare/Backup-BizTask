@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ToastNotification from '../ui/ToastNotification';
 import { buildInitials } from '../../data/employeeManagementData';
 import { validateProfileSettingsForm } from '../../data/settingsNotificationsData';
 import EmployeeAvatar from '../employees/EmployeeAvatar';
@@ -85,21 +86,7 @@ export default function ProfileSettingsPanel({ user, onSaveProfile, apiLoading =
         </p>
       </div>
 
-      {feedback && (
-        <div
-          role="status"
-          className={[
-            'rounded-[12px] border px-3.5 py-2.5 text-[12px]',
-            feedback.type === 'error'
-              ? 'border-[#E9C1C1] bg-[#FBE4E4]/65 text-[#8E2A2A]'
-              : feedback.type === 'info'
-                ? 'border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E]'
-                : 'border-[#C3DEC9] bg-[#D7E8DC]/55 text-[#1F4A2E]',
-          ].join(' ')}
-        >
-          {feedback.message}
-        </div>
-      )}
+      <ToastNotification feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {/* Avatar Upload & Preview */}
       <div className="flex flex-wrap items-center gap-4">

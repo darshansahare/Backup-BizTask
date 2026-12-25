@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import ToastNotification from '../components/ui/ToastNotification';
 import AttendanceDetailsDrawer from '../components/attendance/AttendanceDetailsDrawer';
 import AttendanceExportModal from '../components/attendance/AttendanceExportModal';
 import DailyAttendanceView from '../components/attendance/DailyAttendanceView';
@@ -381,22 +382,7 @@ export default function AttendanceLeavePage({
         </button>
       </section>
 
-      {feedback && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-[14px] border border-[#C3DEC9] bg-[#D7E8DC]/55 px-4 py-2.5 text-[12px] text-[#1F4A2E]"
-        >
-          <span>{feedback}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Dismiss status notice"
-            className="text-[#1F4A2E] hover:opacity-75 cursor-pointer"
-          >
-            <IconClose className="w-[15px] h-[15px]" />
-          </button>
-        </div>
-      )}
+      <ToastNotification feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {/* 6 KPI Summary Cards */}
       <section
