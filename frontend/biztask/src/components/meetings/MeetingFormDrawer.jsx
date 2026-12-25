@@ -1,15 +1,33 @@
-import { useEffect, useMemo, useState } from 'react';
-import { getTodayDateStr } from '../../utils/dateTime';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getTodayDateStr, isPastDateTime } from '../../utils/dateTime';
 import {
   findOverlappingMeetings,
+  formatAttachmentSize,
+  formatTime12h,
+  getAttachmentExtension,
+  MAX_MEETING_ATTACHMENTS,
+  MEETING_ATTACHMENT_ACCEPT,
   MEETING_MODES,
   MEETING_TYPES,
   MEETINGS_REFERENCE_TODAY,
   REMINDER_OPTIONS,
+  validateMeetingAttachmentFile,
   validateMeetingForm,
 } from '../../data/meetingsData';
+
+const ONE_HOUR_SLOTS = Array.from({ length: 11 }, (_, idx) => {
+  const startHour = 9 + idx;
+  const endHour = startHour + 1;
+  const startTime = `${String(startHour).padStart(2, '0')}:00`;
+  const endTime = `${String(endHour).padStart(2, '0')}:00`;
+  return {
+    startTime,
+    endTime,
+    label: `${formatTime12h(startTime)} – ${formatTime12h(endTime)}`,
+  };
+});
 import EmployeeAvatar from '../employees/EmployeeAvatar';
-import { IconClose, IconSearch } from '../icons/NavIcons';
+import { IconClose, IconPaperclip, IconSearch, IconTrash } from '../icons/NavIcons';
 
 function resolveOrganizerEmployeeId(currentUser, employees = []) {
   const matched = employees.find(
@@ -120,6 +138,15 @@ function MeetingFormDrawerContent({
   );
   const [participantSearch, setParticipantSearch] = useState('');
   const [errors, setErrors] = useState({});
+  const [retainedAttachments, setRetainedAttachments] = useState(() =>
+    Array.isArray(meeting?.attachments) ? meeting.attachments : [],
+  );
+  const [pendingFiles, setPendingFiles] = useState([]);
+  const [attachmentError, setAttachmentError] = useState('');
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     const handleEsc = (e) => {
@@ -228,11 +255,67 @@ function MeetingFormDrawerContent({
     }
   };
 
-  const handleFormSubmit = (e) => {
+  const handleAddFiles = (fileList) => {
+    const incoming = Array.from(fileList || []);
+    if (!incoming.length) return;
+    setAttachmentError('');
+
+    const nextPending = [...pendingFiles];
+    const nextErrors = [];
+    for (const file of incoming) {
+      if (retainedAttachments.length + nextPending.length >= MAX_MEETING_ATTACHMENTS) {
+        nextErrors.push(`Maximum ${MAX_MEETING_ATTACHMENTS} attachments allowed per meeting.`);
+        break;
+      }
+      const err = validateMeetingAttachmentFile(file);
+      if (err) {
+        nextErrors.push(err);
+        continue;
+      }
+      const duplicate = nextPending.some(
+        (p) => p.name === file.name && p.size === file.size,
+      );
+      if (duplicate) continue;
+      nextPending.push({
+        tempId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        file,
+        name: file.name,
+        size: file.size,
+        ext: getAttachmentExtension(file.name).replace('.', '').toUpperCase() || 'FILE',
+        progress: 0,
+      });
+    }
+
+    setPendingFiles(nextPending);
+    if (nextErrors.length) setAttachmentError(nextErrors[0]);
+    if (errors.agenda) {
+      setErrors((prev) => {
+        const copy = { ...prev };
+        delete copy.agenda;
+        return copy;
+      });
+    }
+  };
+
+  const handleRemovePendingFile = (tempId) => {
+    setPendingFiles((prev) => prev.filter((item) => item.tempId !== tempId));
+    setAttachmentError('');
+  };
+
+  const handleRemoveRetainedAttachment = (attachmentId) => {
+    setRetainedAttachments((prev) => prev.filter((item) => item.id !== attachmentId));
+    setAttachmentError('');
+  };
+
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setSubmitError('');
+    const totalAttachments = retainedAttachments.length + pendingFiles.length;
     const validationErrors = validateMeetingForm(form, {
       drawerMode,
       originalMeeting: meeting,
+      hasAttachments: totalAttachments > 0,
     });
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -244,16 +327,32 @@ function MeetingFormDrawerContent({
       projects.find((p) => p.id === form.projectId) || null;
     const selectedTeam = teams.find((t) => t.id === form.teamId) || null;
 
-    onSubmit({
-      ...form,
-      title: form.title.trim(),
-      agenda: form.agenda.trim(),
-      meetingLink: form.mode === 'Online' ? form.meetingLink.trim() : '',
-      location: form.mode === 'In-person' ? form.location.trim() : '',
-      clientName: selectedClient?.companyName || '',
-      projectName: selectedProject?.name || '',
-      teamName: selectedTeam?.name || '',
-    });
+    setIsSubmitting(true);
+    try {
+      await onSubmit(
+        {
+          ...form,
+          title: form.title.trim(),
+          agenda: form.agenda.trim(),
+          meetingLink: form.mode === 'Online' ? form.meetingLink.trim() : '',
+          location: form.mode === 'In-person' ? form.location.trim() : '',
+          clientName: selectedClient?.companyName || '',
+          projectName: selectedProject?.name || '',
+          teamName: selectedTeam?.name || '',
+          pendingFiles,
+          retainedAttachmentIds: retainedAttachments.map((a) => a.id),
+        },
+        (tempId, pct) => {
+          setPendingFiles((prev) =>
+            prev.map((item) => (item.tempId === tempId ? { ...item, progress: pct } : item)),
+          );
+        },
+      );
+    } catch (err) {
+      setSubmitError(err?.message || 'Unable to save meeting.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const headingLabel =
@@ -373,8 +472,8 @@ function MeetingFormDrawerContent({
             </div>
           </div>
 
-          {/* Date, Start Time, End Time */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Date & 1-Hour Time Slot */}
+          <div className="space-y-3">
             <div>
               <label htmlFor="mtg-date" className="block text-[12px] font-medium text-[#292929] mb-1">
                 Date <span className="text-[#8E2A2A]">*</span>
@@ -391,33 +490,70 @@ function MeetingFormDrawerContent({
             </div>
 
             <div>
-              <label htmlFor="mtg-start" className="block text-[12px] font-medium text-[#292929] mb-1">
-                Start Time <span className="text-[#8E2A2A]">*</span>
-              </label>
-              <input
-                id="mtg-start"
-                type="time"
-                value={form.startTime}
-                onChange={(e) => updateField('startTime', e.target.value)}
-                className="h-[40px] w-full rounded-[12px] border border-[#E4E1E0] bg-white px-3 text-[13px] text-[#292929] focus:border-[#292929] focus:outline-none"
-              />
-              {errors.startTime && (
-                <p className="mt-1 text-[11px] text-[#8E2A2A]">{errors.startTime}</p>
+              <span className="block text-[12px] font-medium text-[#292929] mb-1.5">
+                1-Hour Time Slot <span className="text-[#8E2A2A]">*</span>
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {(ONE_HOUR_SLOTS.some(
+                  (s) => s.startTime === form.startTime && s.endTime === form.endTime,
+                )
+                  ? ONE_HOUR_SLOTS
+                  : [
+                      ...(form.startTime && form.endTime
+                        ? [
+                            {
+                              startTime: form.startTime,
+                              endTime: form.endTime,
+                              label: `${formatTime12h(form.startTime)} – ${formatTime12h(form.endTime)}`,
+                            },
+                          ]
+                        : []),
+                      ...ONE_HOUR_SLOTS,
+                    ]
+                ).map((slot) => {
+                  const selected =
+                    form.startTime === slot.startTime && form.endTime === slot.endTime;
+                  const slotPast =
+                    (drawerMode === 'create' || drawerMode === 'reschedule') &&
+                    form.date &&
+                    isPastDateTime(form.date, slot.startTime);
+                  return (
+                    <button
+                      key={`${slot.startTime}-${slot.endTime}`}
+                      type="button"
+                      disabled={slotPast}
+                      onClick={() => {
+                        setForm((prev) => ({
+                          ...prev,
+                          startTime: slot.startTime,
+                          endTime: slot.endTime,
+                        }));
+                        setErrors((prev) => {
+                          const copy = { ...prev };
+                          delete copy.startTime;
+                          delete copy.endTime;
+                          return copy;
+                        });
+                      }}
+                      className={[
+                        'h-[36px] rounded-[10px] border px-2 text-[11px] font-medium transition-colors',
+                        selected
+                          ? 'border-[#292929] bg-[#292929] text-[#F5D66F] cursor-pointer'
+                          : slotPast
+                            ? 'border-[#E4E1E0] bg-[#F8F8F6] text-[#A3A39E] cursor-not-allowed opacity-60'
+                            : 'border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer',
+                      ].join(' ')}
+                    >
+                      {slot.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {(errors.startTime || errors.endTime) && (
+                <p className="mt-1 text-[11px] text-[#8E2A2A]">
+                  {errors.startTime || errors.endTime}
+                </p>
               )}
-            </div>
-
-            <div>
-              <label htmlFor="mtg-end" className="block text-[12px] font-medium text-[#292929] mb-1">
-                End Time <span className="text-[#8E2A2A]">*</span>
-              </label>
-              <input
-                id="mtg-end"
-                type="time"
-                value={form.endTime}
-                onChange={(e) => updateField('endTime', e.target.value)}
-                className="h-[40px] w-full rounded-[12px] border border-[#E4E1E0] bg-white px-3 text-[13px] text-[#292929] focus:border-[#292929] focus:outline-none"
-              />
-              {errors.endTime && <p className="mt-1 text-[11px] text-[#8E2A2A]">{errors.endTime}</p>}
             </div>
           </div>
 
@@ -699,7 +835,12 @@ function MeetingFormDrawerContent({
           {/* Agenda */}
           <div>
             <label htmlFor="mtg-agenda" className="block text-[12px] font-medium text-[#292929] mb-1">
-              Agenda / Description <span className="text-[#8E2A2A]">*</span>
+              Agenda / Description{' '}
+              {retainedAttachments.length + pendingFiles.length > 0 ? (
+                <span className="text-[11px] font-normal text-[#666662]">(Optional with attachments)</span>
+              ) : (
+                <span className="text-[#8E2A2A]">*</span>
+              )}
             </label>
             <textarea
               id="mtg-agenda"
@@ -712,29 +853,165 @@ function MeetingFormDrawerContent({
             {errors.agenda && <p className="mt-1 text-[11px] text-[#8E2A2A]">{errors.agenda}</p>}
           </div>
 
-          <p className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 py-2.5 text-[11px] text-[#52524E]">
-            Reminder delivery and participant calendar invitations are saved as frontend preferences and
-            will dispatch through backend + Socket.IO services upon integration.
-          </p>
+          {/* Attachments */}
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <span className="text-[12px] font-medium text-[#292929]">
+                Attachments{' '}
+                <span className="text-[11px] font-normal text-[#666662]">
+                  (PDF, DOC/X, XLS/X, PPT/X, PNG, JPG · Max 10 MB each)
+                </span>
+              </span>
+              <span className="text-[11px] text-[#666662]">
+                {retainedAttachments.length + pendingFiles.length}/{MAX_MEETING_ATTACHMENTS}
+              </span>
+            </div>
+
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingOver(true);
+              }}
+              onDragLeave={() => setIsDraggingOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDraggingOver(false);
+                handleAddFiles(e.dataTransfer?.files);
+              }}
+              className={[
+                'rounded-[14px] border border-dashed px-4 py-4 text-center transition-colors',
+                isDraggingOver
+                  ? 'border-[#292929] bg-[#F5D66F]/15'
+                  : 'border-[#D5D1CF] bg-[#F8F8F6]/70',
+              ].join(' ')}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept={MEETING_ATTACHMENT_ACCEPT}
+                onChange={(e) => {
+                  handleAddFiles(e.target.files);
+                  e.target.value = '';
+                }}
+                className="hidden"
+                aria-label="Upload meeting attachments"
+              />
+              <div className="flex flex-col items-center gap-1.5">
+                <IconPaperclip className="w-[18px] h-[18px] text-[#52524E]" />
+                <p className="text-[12px] text-[#52524E]">
+                  Drag and drop files here, or{' '}
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="font-semibold text-[#292929] underline underline-offset-2 cursor-pointer"
+                  >
+                    browse files
+                  </button>
+                </p>
+              </div>
+            </div>
+
+            {attachmentError && (
+              <p role="alert" className="mt-1.5 text-[11px] text-[#8E2A2A]">
+                {attachmentError}
+              </p>
+            )}
+
+            {(retainedAttachments.length > 0 || pendingFiles.length > 0) && (
+              <ul className="mt-2.5 space-y-2">
+                {retainedAttachments.map((att) => (
+                  <li
+                    key={att.id}
+                    className="flex items-center justify-between gap-2 rounded-[12px] border border-[#E4E1E0] bg-white px-3 py-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12px] font-medium text-[#292929]">
+                        {att.originalName}
+                      </p>
+                      <p className="text-[10px] text-[#666662]">
+                        {getAttachmentExtension(att.originalName).replace('.', '').toUpperCase() || 'FILE'} ·{' '}
+                        {formatAttachmentSize(att.fileSize)} · Saved
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => handleRemoveRetainedAttachment(att.id)}
+                      aria-label={`Remove ${att.originalName}`}
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#8E2A2A] hover:bg-[#FBE4E4]/70 cursor-pointer disabled:opacity-50"
+                    >
+                      <IconTrash className="w-[14px] h-[14px]" />
+                    </button>
+                  </li>
+                ))}
+                {pendingFiles.map((item) => (
+                  <li
+                    key={item.tempId}
+                    className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 py-2 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[12px] font-medium text-[#292929]">
+                          {item.name}
+                        </p>
+                        <p className="text-[10px] text-[#666662]">
+                          {item.ext} · {formatAttachmentSize(item.size)} ·{' '}
+                          {isSubmitting ? `Uploading ${item.progress}%` : 'Ready to upload'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => handleRemovePendingFile(item.tempId)}
+                        aria-label={`Remove ${item.name}`}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#8E2A2A] hover:bg-[#FBE4E4]/70 cursor-pointer disabled:opacity-50"
+                      >
+                        <IconTrash className="w-[14px] h-[14px]" />
+                      </button>
+                    </div>
+                    {isSubmitting && (
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E4E1E0]">
+                        <div
+                          className="h-full bg-[#292929] transition-all duration-150"
+                          style={{ width: `${item.progress}%` }}
+                        />
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {submitError && (
+            <p role="alert" className="rounded-[12px] border border-[#E9C1C1] bg-[#FBE4E4]/65 px-3.5 py-2 text-[11px] text-[#8E2A2A]">
+              {submitError}
+            </p>
+          )}
 
           {/* Footer actions inside form */}
           <div className="sticky bottom-0 flex items-center justify-end gap-2.5 border-t border-[#E4E1E0] bg-white pt-3 pb-1">
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={onClose}
-              className="h-[38px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[38px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="h-[38px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+              disabled={isSubmitting}
+              className="h-[38px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer disabled:opacity-50"
             >
-              {drawerMode === 'reschedule'
-                ? 'Save Reschedule'
-                : drawerMode === 'edit'
-                  ? 'Save Changes'
-                  : 'Schedule Meeting'}
+              {isSubmitting
+                ? 'Saving...'
+                : drawerMode === 'reschedule'
+                  ? 'Save Reschedule'
+                  : drawerMode === 'edit'
+                    ? 'Save Changes'
+                    : 'Schedule Meeting'}
             </button>
           </div>
         </form>

@@ -197,8 +197,50 @@ export function findOverlappingMeetings(meetings, candidate, editingId = null, e
     });
 }
 
+export const MAX_MEETING_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_MEETING_ATTACHMENTS = 10;
+export const ALLOWED_MEETING_ATTACHMENT_EXTENSIONS = [
+  '.pdf',
+  '.doc',
+  '.docx',
+  '.xls',
+  '.xlsx',
+  '.ppt',
+  '.pptx',
+  '.png',
+  '.jpg',
+  '.jpeg',
+];
+export const MEETING_ATTACHMENT_ACCEPT = ALLOWED_MEETING_ATTACHMENT_EXTENSIONS.join(',');
+
+export function formatAttachmentSize(bytes) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function getAttachmentExtension(fileName = '') {
+  const idx = String(fileName).lastIndexOf('.');
+  return idx >= 0 ? String(fileName).slice(idx).toLowerCase() : '';
+}
+
+export function validateMeetingAttachmentFile(file) {
+  if (!file) return 'Invalid file.';
+  const ext = getAttachmentExtension(file.name);
+  if (!ALLOWED_MEETING_ATTACHMENT_EXTENSIONS.includes(ext)) {
+    return `"${file.name}" is not a supported file type. Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, PNG, JPG, JPEG.`;
+  }
+  if (!file.size || file.size <= 0) {
+    return `"${file.name}" is empty.`;
+  }
+  if (file.size > MAX_MEETING_ATTACHMENT_BYTES) {
+    return `"${file.name}" exceeds the 10 MB maximum file size limit.`;
+  }
+  return null;
+}
+
 export function validateMeetingForm(form, options = {}) {
-  const { drawerMode = 'create', originalMeeting = null } = options;
+  const { drawerMode = 'create', originalMeeting = null, hasAttachments = false } = options;
   const errors = {};
   const title = (form.title || '').trim();
   const agenda = (form.agenda || '').trim();
@@ -208,7 +250,9 @@ export function validateMeetingForm(form, options = {}) {
 
   if (!title) errors.title = 'Meeting title is required.';
   if (!MEETING_TYPES.includes(form.type)) errors.type = 'Select a meeting type.';
-  if (!agenda) errors.agenda = 'Agenda or meeting summary is required.';
+  if (!agenda && !hasAttachments) {
+    errors.agenda = 'Add an agenda/description or attach at least one file.';
+  }
   if (!form.date) {
     errors.date = 'Meeting date is required.';
   } else if (!isValidDateStr(form.date)) {
@@ -285,7 +329,7 @@ export function computeMeetingMetrics(meetings, todayStr = MEETINGS_REFERENCE_TO
   let cancelledCount = 0;
 
   meetings.forEach((m) => {
-    if (m.status === 'Completed') {
+    if (m.status === 'Completed' && m.date <= todayStr) {
       completedCount += 1;
     } else if (m.status === 'Cancelled') {
       cancelledCount += 1;
