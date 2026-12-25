@@ -60,25 +60,128 @@ export const sendWelcomeEmail = async ({ fullName, email, role, userId }) => {
   const setupUrl = createPasswordSetupUrl({ userId, email: recipientEmail, role });
   const safeName = escapeHtml(name);
   const safeRole = escapeHtml(roleName);
+  const safeRecipientEmail = escapeHtml(recipientEmail);
   const safeLoginUrl = escapeHtml(loginUrl);
   const safeSetupUrl = escapeHtml(setupUrl);
+
+  const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to BizTask</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F8F8F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#292929;-webkit-font-smoothing:antialiased;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
+    Your BizTask ${safeRole} workspace is ready. Set up your password to get started.
+  </div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F8F8F6;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E4E1E0;border-radius:16px;overflow:hidden;">
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#292929;padding:24px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td style="font-size:20px;font-weight:800;letter-spacing:-0.02em;color:#FFFFFF;">
+                    BizTask<span style="color:#F5D66F;">.</span>
+                  </td>
+                  <td align="right">
+                    <span style="display:inline-block;background-color:#3A3A3A;color:#F5D66F;font-size:11px;font-weight:600;padding:5px 12px;border-radius:999px;letter-spacing:0.04em;text-transform:uppercase;">
+                      Workspace Invite
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Main Content -->
+          <tr>
+            <td style="padding:32px;">
+              <h1 style="margin:0 0 12px;font-size:24px;font-weight:700;line-height:1.25;letter-spacing:-0.02em;color:#292929;">
+                Welcome to BizTask, ${safeName}!
+              </h1>
+              <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#52524E;">
+                We&rsquo;re excited to have you on board. Your <strong style="color:#292929;">${safeRole}</strong> workspace account has been created so you can collaborate with your team, track work, and stay aligned from day one.
+              </p>
+
+              <!-- Account Summary Card -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F8F8F6;border:1px solid #E4E1E0;border-radius:12px;margin-bottom:24px;">
+                <tr>
+                  <td style="padding:16px 20px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td style="font-size:12px;color:#666662;padding-bottom:6px;">Assigned Portal</td>
+                        <td align="right" style="font-size:13px;font-weight:600;color:#292929;padding-bottom:6px;">${safeRole}</td>
+                      </tr>
+                      <tr>
+                        <td style="font-size:12px;color:#666662;">Account Email</td>
+                        <td align="right" style="font-size:13px;font-weight:600;color:#292929;">${safeRecipientEmail}</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Primary CTA -->
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;">
+                <tr>
+                  <td style="border-radius:8px;background-color:#292929;">
+                    <a href="${safeSetupUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:600;color:#F5D66F;text-decoration:none;border-radius:8px;">
+                      Set Up Your Password &rarr;
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Security & Next Steps -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FFFDF5;border:1px solid #EADCA6;border-radius:10px;margin-bottom:20px;">
+                <tr>
+                  <td style="padding:12px 16px;font-size:12.5px;line-height:1.5;color:#4B4223;">
+                    <strong>Security note:</strong> This one-time setup link expires in <strong>24 hours</strong>. Once your password is set, you can sign in anytime at
+                    <a href="${safeLoginUrl}" style="color:#292929;font-weight:600;text-decoration:underline;">${safeLoginUrl}</a>.
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0;font-size:12px;line-height:1.5;color:#7A7A76;word-break:break-all;">
+                If the button above doesn&rsquo;t work, copy and paste this link into your browser:<br />
+                <a href="${safeSetupUrl}" style="color:#292929;text-decoration:underline;">${safeSetupUrl}</a>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="border-top:1px solid #E4E1E0;background-color:#F8F8F6;padding:18px 32px;font-size:12px;line-height:1.5;color:#7A7A76;">
+              If you were not expecting this invitation, you can safely ignore this email or contact your BizTask administrator.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 
   const client = new BrevoClient({ apiKey });
   try {
     const response = await client.transactionalEmails.sendTransacEmail({
     sender,
     to: [{ email: recipientEmail, name }],
-    subject: 'Welcome to BizTask — set up your account',
+    subject: 'Welcome to BizTask — Set up your workspace password',
     textContent: [
-      `Hello ${name},`,
+      `Welcome to BizTask, ${name}!`,
       '',
-      `Your BizTask ${roleName} account is ready.`,
-      `Login: ${loginUrl}`,
-      `Secure password setup link (expires in 24 hours): ${setupUrl}`,
+      `Your ${roleName} workspace account (${recipientEmail}) is ready.`,
+      `Set up your password (expires in 24 hours): ${setupUrl}`,
+      `Sign in after setup: ${loginUrl}`,
       '',
-      'If you were not expecting this invitation, contact your BizTask administrator.',
+      'If you were not expecting this invitation, you can safely ignore this email or contact your BizTask administrator.',
     ].join('\n'),
-    htmlContent: `<html><body style="font-family:Arial,sans-serif;color:#292929;line-height:1.55"><h2>Welcome to BizTask, ${safeName}</h2><p>Your <strong>${safeRole}</strong> account is ready.</p><p><a href="${safeSetupUrl}" style="display:inline-block;padding:12px 18px;background:#292929;color:#fff;text-decoration:none;border-radius:24px">Set up your password</a></p><p>This secure link expires in 24 hours and can be used once.</p><p>You can sign in at <a href="${safeLoginUrl}">${safeLoginUrl}</a> after setting your password.</p><p>If you were not expecting this invitation, contact your BizTask administrator.</p></body></html>`,
+    htmlContent,
     });
     const messageId = response?.messageId || response?.messageIds?.[0] || null;
     console.info('Brevo welcome email accepted.', { userId, messageId });
