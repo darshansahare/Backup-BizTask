@@ -112,7 +112,7 @@ export const getGrowthAnalytics = async (req, res) => {
       pool.query(`SELECT team.id::text AS id, team."teamName" AS name, team.department,
         COUNT(task.id)::int AS "taskCount", COUNT(task.id) FILTER (WHERE task.status='completed')::int AS "completedTasks",
         COUNT(task.id) FILTER (WHERE task.status <> 'completed')::int AS "pendingTasks",
-        COUNT(task.id) FILTER (WHERE task.status <> 'completed' AND task."dueDate"::date < CURRENT_DATE)::int AS "overdueTasks",
+        COUNT(task.id) FILTER (WHERE task.status IN ('pending','in_progress') AND task."dueDate"::date < CURRENT_DATE)::int AS "overdueTasks",
         COALESCE(ROUND(100.0 * COUNT(task.id) FILTER (WHERE task.status='completed') / NULLIF(COUNT(task.id),0),1),0)::float AS "completionRate"
         FROM teams team LEFT JOIN tasks task ON task."teamId"=team.id
         WHERE ($1::boolean=FALSE OR team."teamLeadId"=$2::uuid)

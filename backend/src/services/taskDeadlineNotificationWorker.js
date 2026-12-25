@@ -8,12 +8,12 @@ const runTaskDeadlineNotifications = async () => {
       "teamLeadId" AS team_lead_id, "teamLeadCode" AS team_lead_code, "teamLeadName" AS team_lead_name,
       "dueDate"::date AS due_date, "projectName" AS project_name
     FROM tasks WHERE COALESCE("isPersonal", FALSE)=FALSE AND "dueDate"::date=$1::date + 1
-      AND LOWER(status) NOT IN ('completed','cancelled','deleted')`, [today]);
+      AND LOWER(status) IN ('pending','in_progress')`, [today]);
   const overdue = await pool.query(`SELECT id, "taskId" AS task_id, title, "assignedEmployee" AS assigned_employee,
       "teamLeadId" AS team_lead_id, "teamLeadCode" AS team_lead_code, "teamLeadName" AS team_lead_name,
       "dueDate"::date AS due_date, "projectName" AS project_name
     FROM tasks WHERE COALESCE("isPersonal", FALSE)=FALSE AND "dueDate"::date < $1::date
-      AND LOWER(status) NOT IN ('completed','cancelled','deleted')`, [today]);
+      AND LOWER(status) IN ('pending','in_progress')`, [today]);
 
   for (const task of upcoming.rows) notifyTaskRecipients({
     id: task.task_id || task.id, title: task.title, assignedEmployee: task.assigned_employee,

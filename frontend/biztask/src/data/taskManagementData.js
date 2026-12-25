@@ -130,7 +130,9 @@ export function canPerformTaskAction(role, action) {
 }
 
 export function isTaskOverdue(task, referenceDate = MOCK_REFERENCE_TODAY) {
-  if (!task || task.status === 'Completed' || !task.dueDate) return false;
+  if (!task || !task.dueDate) return false;
+  const status = String(task.status || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
+  if (status !== 'pending' && status !== 'in progress') return false;
   return task.dueDate < referenceDate;
 }
 

@@ -59,7 +59,7 @@ export const exportTeamAnalytics = async (req, res) => {
     );
     const taskRows = taskResult.rows;
     const isComplete = (status) => String(status || '').toLowerCase() === 'completed';
-    const isOverdue = (task) => !isComplete(task.status) && task.due_date && new Date(task.due_date) < new Date();
+    const isOverdue = (task) => ['pending', 'in_progress'].includes(String(task.status || '').toLowerCase()) && task.due_date && new Date(task.due_date) < new Date();
     const completedTasks = taskRows.filter((task) => isComplete(task.status)).length;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: process.env.ATTENDANCE_TIMEZONE || 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const attendanceResult = employeeCodes.length
