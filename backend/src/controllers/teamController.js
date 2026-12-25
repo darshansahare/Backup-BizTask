@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import pool from '../config/postgres.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
+import { initializeSettingsTable } from './settingsController.js';
 
 let initialized;
 const initializeTeamsTable = () =>
@@ -73,17 +74,23 @@ export const getMyTeam = async (req, res) => {
       });
     }
 
+    await initializeSettingsTable();
+
     const membersRes = me.team_id
       ? await pool.query(
-          `SELECT * FROM employees
-           WHERE team_id = $1 OR employee_code = $2
-           ORDER BY CASE WHEN role = 'Team Lead' THEN 0 ELSE 1 END, full_name ASC`,
+          `SELECT e.*, COALESCE(NULLIF(us.avatar_url, ''), NULLIF(e.avatar_url, '')) AS avatar_url
+           FROM employees e
+           LEFT JOIN user_settings us ON us.user_id = e.user_id
+           WHERE e.team_id = $1 OR e.employee_code = $2
+           ORDER BY CASE WHEN e.role = 'Team Lead' THEN 0 ELSE 1 END, e.full_name ASC`,
           [me.team_id, me.reporting_manager_id || ''],
         )
       : await pool.query(
-          `SELECT * FROM employees
-           WHERE department = $1
-           ORDER BY CASE WHEN role = 'Team Lead' THEN 0 ELSE 1 END, full_name ASC`,
+          `SELECT e.*, COALESCE(NULLIF(us.avatar_url, ''), NULLIF(e.avatar_url, '')) AS avatar_url
+           FROM employees e
+           LEFT JOIN user_settings us ON us.user_id = e.user_id
+           WHERE e.department = $1
+           ORDER BY CASE WHEN e.role = 'Team Lead' THEN 0 ELSE 1 END, e.full_name ASC`,
           [me.department],
         );
 

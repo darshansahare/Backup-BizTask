@@ -22,7 +22,7 @@ const validEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const initials = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'BZ';
 
 let initialized;
-const initializeSettingsTable = () => (initialized ||= pool.query(`
+export const initializeSettingsTable = () => (initialized ||= pool.query(`
   CREATE TABLE IF NOT EXISTS user_settings (
     user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     avatar_url TEXT,
@@ -60,7 +60,7 @@ const mapSettings = (row) => {
     dashboard: { ...DEFAULT_PREFERENCES.dashboard, ...(stored.dashboard || {}) },
   };
   return {
-    profile: { name: row.fullName, email: row.email, phone: row.contactNumber || '', avatarUrl: row.avatar_url || null, role: row.role, department: row.department || '', teamName: row.team_name || '' },
+    profile: { name: row.fullName, email: row.email, phone: row.contactNumber || '', avatarUrl: row.avatar_url || row.employee_avatar_url || null, role: row.role, department: row.department || '', teamName: row.team_name || '' },
     generalPreferences: preferences,
     notificationPreferences: mergeNotificationPreferences(row.notification_preferences),
     emailNotifications: row.email_notifications ?? true,
@@ -80,7 +80,7 @@ const loadOwnSettings = async (userId) => {
       employee.avatar_url AS employee_avatar_url, employee.department, employee.team_name
     FROM users account
     LEFT JOIN user_settings setting ON setting.user_id=account.id
-    LEFT JOIN employees employee ON employee.user_id=account.id
+    LEFT JOIN employees employee ON employee.user_id=account.id OR LOWER(employee.email)=LOWER(account.email)
     WHERE account.id=$1
   `, [userId]);
   return result.rows[0] ? mapSettings(result.rows[0]) : null;
@@ -153,7 +153,7 @@ export const updateMySettings = async (req, res) => {
     const nextPhone = phone ?? user.contactNumber ?? '';
     if (name !== undefined || email !== undefined || phone !== undefined) {
       await client.query('UPDATE users SET "fullName"=$1,email=$2,"contactNumber"=$3 WHERE id=$4', [nextName, nextEmail, nextPhone || null, req.user.id]);
-      await client.query('UPDATE employees SET full_name=$1,initials=$2,email=$3,contact_number=$4 WHERE user_id=$5', [nextName, initials(nextName), nextEmail, nextPhone || null, req.user.id]);
+      await client.query('UPDATE employees SET full_name=$1,initials=$2,email=$3,contact_number=$4 WHERE user_id=$5 OR LOWER(email)=LOWER($6)', [nextName, initials(nextName), nextEmail, nextPhone || null, req.user.id, user.email]);
     }
     const currentSettings = await client.query('SELECT avatar_url, preferences, notification_preferences FROM user_settings WHERE user_id=$1', [req.user.id]);
     const stored = currentSettings.rows[0] || {};
@@ -172,7 +172,7 @@ export const updateMySettings = async (req, res) => {
         email_notifications=$6, push_notifications=$7, preferences=$8::jsonb, notification_preferences=$9::jsonb, updated_at=NOW()
     `, [req.user.id, avatarUrl === undefined ? stored.avatar_url || null : avatarUrl || null, general.value.theme, general.value.language, general.value.timeZone,
       emailEnabled, pushEnabled, JSON.stringify(general.value), JSON.stringify(notificationResult.value), avatarUrl !== undefined]);
-    if (avatarUrl !== undefined) await client.query('UPDATE employees SET avatar_url=$1 WHERE user_id=$2', [avatarUrl || null, req.user.id]);
+    if (avatarUrl !== undefined) await client.query('UPDATE employees SET avatar_url=$1 WHERE user_id=$2 OR LOWER(email)=LOWER($3)', [avatarUrl || null, req.user.id, user.email]);
     await client.query('COMMIT');
     const settings = await loadOwnSettings(req.user.id);
     return res.json({ success: true, settings });

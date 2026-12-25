@@ -5,6 +5,7 @@ import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import client from '../config/postgres.js';
 import { notifyUserIds } from '../services/notificationService.js';
+import { initializeSettingsTable } from './settingsController.js';
 
 const PORTAL_LABELS = {
   super_admin: 'Super Admin',
@@ -35,13 +36,16 @@ export const login = async (req, res) => {
 
 
 
+    await initializeSettingsTable();
+
     const result = await client.query(
       `SELECT u.id, u."fullName", u.email, u."contactNumber", u."passwordHash",
               u.role, u."accountStatus", u."mustChangePassword",
               e.employee_code AS "linkedEmployeeId",
               e.department, e.team_id AS "teamId", e.team_name AS "teamName",
-              e.designation, e.avatar_url AS "avatarUrl", e.initials
+              e.designation, COALESCE(NULLIF(us.avatar_url, ''), NULLIF(e.avatar_url, '')) AS "avatarUrl", e.initials
        FROM users u
+       LEFT JOIN user_settings us ON us.user_id = u.id
        LEFT JOIN employees e ON e.user_id = u.id OR LOWER(e.email) = LOWER(u.email)
        WHERE LOWER(u.email) = LOWER($1)
        LIMIT 1`,
@@ -129,7 +133,7 @@ export const login = async (req, res) => {
         teamName: user.teamName || '',
         designation: user.designation || '',
         avatarUrl: user.avatarUrl || null,
-        initials: user.initials || null,
+        initials: user.initials || toInitials(user.fullName),
       },
     });
 
@@ -145,12 +149,14 @@ export const login = async (req, res) => {
 
 export const getCurrentUser = async (req, res) => {
   try {
+    await initializeSettingsTable();
     const result = await client.query(
       `SELECT u.id, u."fullName", u.email, u."contactNumber", u.role, u."accountStatus", u."mustChangePassword",
               e.employee_code AS "linkedEmployeeId",
               e.department, e.team_id AS "teamId", e.team_name AS "teamName",
-              e.designation, e.avatar_url AS "avatarUrl", e.initials
+              e.designation, COALESCE(NULLIF(us.avatar_url, ''), NULLIF(e.avatar_url, '')) AS "avatarUrl", e.initials
        FROM users u
+       LEFT JOIN user_settings us ON us.user_id = u.id
        LEFT JOIN employees e ON e.user_id = u.id OR LOWER(e.email) = LOWER(u.email)
        WHERE u.id=$1 LIMIT 1`,
       [req.user.id],
@@ -172,7 +178,7 @@ export const getCurrentUser = async (req, res) => {
         teamName: user.teamName || '',
         designation: user.designation || '',
         avatarUrl: user.avatarUrl || null,
-        initials: user.initials || null,
+        initials: user.initials || toInitials(user.fullName),
       },
     });
   } catch (error) {
@@ -277,6 +283,7 @@ const toInitials = (name = '') => {
 
 export const listPortalUsers = async (req, res) => {
   try {
+    await initializeSettingsTable();
     const result = await client.query(
       `SELECT u.id,
               u."fullName",
@@ -293,12 +300,13 @@ export const listPortalUsers = async (req, res) => {
               e.department,
               e.team_id AS "teamId",
               e.team_name AS "teamName",
-              e.avatar_url AS "avatarUrl",
+              COALESCE(NULLIF(us.avatar_url, ''), NULLIF(e.avatar_url, '')) AS "avatarUrl",
               e.initials,
               c.id AS "clientId",
               c.payload->>'companyName' AS "clientCompanyName",
               c.payload->>'phone' AS "clientPhone"
        FROM users u
+       LEFT JOIN user_settings us ON us.user_id = u.id
        LEFT JOIN employees e ON e.user_id = u.id OR LOWER(e.email) = LOWER(u.email)
        LEFT JOIN client_management_records c
          ON c.record_type = 'client' AND c.deleted = FALSE AND LOWER(c.payload->>'email') = LOWER(u.email)
