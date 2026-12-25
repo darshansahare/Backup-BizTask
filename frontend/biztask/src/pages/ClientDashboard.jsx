@@ -327,7 +327,7 @@ export default function ClientDashboard({
                     <button
                       type="button"
                       onClick={() => setSelectedProjectModal(prj)}
-                      className="h-[30px] shrink-0 rounded-[20px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                      className="h-[30px] shrink-0 rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                     >
                       View Details
                     </button>
@@ -347,7 +347,7 @@ export default function ClientDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('reviews-notes')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>Review All</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -375,7 +375,7 @@ export default function ClientDashboard({
                       <button
                         type="button"
                         onClick={() => onNavigate('reviews-notes')}
-                        className="h-[28px] rounded-[20px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                        className="h-[28px] rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                       >
                         Review Deliverable
                       </button>
@@ -498,7 +498,7 @@ export default function ClientDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('meetings')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>Meetings</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -518,7 +518,7 @@ export default function ClientDashboard({
                       <button
                         type="button"
                         onClick={() => onNavigate('meetings')}
-                        className="flex w-full items-start justify-between gap-2 rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 text-left hover:border-[#292929] cursor-pointer"
+                        className="flex w-full items-start justify-between gap-2 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 text-left hover:border-[#292929] cursor-pointer"
                       >
                         <div className="flex items-start gap-2 min-w-0">
                           <IconMeetings className="w-[15px] h-[15px] mt-0.5 shrink-0 text-[#292929]" />
@@ -576,7 +576,7 @@ export default function ClientDashboard({
                 type="button"
                 onClick={() => setSelectedProjectModal(null)}
                 aria-label="Close project modal"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] cursor-pointer"
               >
                 <IconClose className="w-[15px] h-[15px]" />
               </button>

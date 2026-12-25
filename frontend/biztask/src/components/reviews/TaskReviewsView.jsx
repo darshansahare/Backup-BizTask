@@ -120,7 +120,7 @@ export default function TaskReviewsView({
                 <button
                   type="button"
                   onClick={() => onSelectReview(rev)}
-                  className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer"
+                  className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer"
                 >
                   <IconEye className="w-[14px] h-[14px] text-[#F5D66F]" />
                   <span>{actionLabel}</span>
@@ -204,7 +204,7 @@ export default function TaskReviewsView({
                     <button
                       type="button"
                       onClick={() => onSelectReview(rev)}
-                      className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                      className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                     >
                       <IconEye className="w-[13px] h-[13px]" />
                       <span>{actionLabel}</span>
@@ -267,7 +267,7 @@ export default function TaskReviewsView({
                 <button
                   type="button"
                   onClick={() => onSelectReview(rev)}
-                  className="h-[32px] rounded-[20px] bg-[#292929] px-3.5 text-[11px] font-medium text-white cursor-pointer"
+                  className="h-[32px] rounded-[8px] bg-[#292929] px-3.5 text-[11px] font-medium text-white cursor-pointer"
                 >
                   {actionLabel}
                 </button>

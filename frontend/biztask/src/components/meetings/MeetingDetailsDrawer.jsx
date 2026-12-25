@@ -172,7 +172,7 @@ function MeetingDetailsDrawerContent({
               type="button"
               onClick={onClose}
               aria-label="Close meeting details"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] hover:text-[#292929] cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] hover:text-[#292929] cursor-pointer"
             >
               <IconClose className="w-[16px] h-[16px]" />
             </button>
@@ -306,7 +306,7 @@ function MeetingDetailsDrawerContent({
                       <button
                         type="button"
                         onClick={() => downloadMeetingAttachment(authToken, meeting.id, att)}
-                        className="shrink-0 rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 py-1.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                        className="shrink-0 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 py-1.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                       >
                         Download
                       </button>
@@ -369,7 +369,7 @@ function MeetingDetailsDrawerContent({
                 type="button"
                 onClick={handleSaveNotesClick}
                 disabled={notesDraft === (meeting.notes || '')}
-                className="h-[32px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="h-[32px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 Save Notes
               </button>
@@ -392,7 +392,7 @@ function MeetingDetailsDrawerContent({
               />
               <button
                 type="submit"
-                className="h-[36px] shrink-0 rounded-[24px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                className="h-[36px] shrink-0 rounded-[8px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
               >
                 Add
               </button>
@@ -466,7 +466,7 @@ function MeetingDetailsDrawerContent({
                 <button
                   type="button"
                   onClick={() => onEdit(meeting)}
-                  className="inline-flex h-[36px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                  className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                 >
                   <IconEdit className="w-[13px] h-[13px]" />
                   <span>Edit</span>
@@ -477,7 +477,7 @@ function MeetingDetailsDrawerContent({
                 <button
                   type="button"
                   onClick={() => onReschedule(meeting)}
-                  className="inline-flex h-[36px] items-center rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                  className="inline-flex h-[36px] items-center rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                 >
                   Reschedule
                 </button>
@@ -489,7 +489,7 @@ function MeetingDetailsDrawerContent({
                 <button
                   type="button"
                   onClick={() => onMarkCompleted(meeting)}
-                  className="inline-flex h-[36px] items-center rounded-[24px] bg-[#D7E8DC] px-3.5 text-[12px] font-semibold text-[#1F4A2E] hover:bg-[#C6DEC9] cursor-pointer"
+                  className="inline-flex h-[36px] items-center rounded-[8px] bg-[#D7E8DC] px-3.5 text-[12px] font-semibold text-[#1F4A2E] hover:bg-[#C6DEC9] cursor-pointer"
                 >
                   Mark Completed
                 </button>
@@ -498,7 +498,7 @@ function MeetingDetailsDrawerContent({
                 <button
                   type="button"
                   onClick={() => onRequestCancel(meeting)}
-                  className="inline-flex h-[36px] items-center rounded-[24px] border border-[#E9C1C1] bg-white px-3.5 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
+                  className="inline-flex h-[36px] items-center rounded-[8px] border border-[#E9C1C1] bg-white px-3.5 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
                 >
                   Cancel Meeting
                 </button>
@@ -507,7 +507,7 @@ function MeetingDetailsDrawerContent({
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(true)}
-                  className="inline-flex h-[36px] items-center gap-1 rounded-[24px] border border-[#E9C1C1] bg-white px-3 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/60 cursor-pointer"
+                  className="inline-flex h-[36px] items-center gap-1 rounded-[8px] border border-[#E9C1C1] bg-white px-3 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/60 cursor-pointer"
                 >
                   <IconTrash className="w-[13px] h-[13px]" />
                   <span>Delete</span>
@@ -519,7 +519,7 @@ function MeetingDetailsDrawerContent({
                     type="button"
                     disabled={deleting}
                     onClick={handleConfirmDelete}
-                    className="inline-flex h-[36px] items-center rounded-[24px] bg-[#8E2A2A] px-3.5 text-[12px] font-semibold text-white hover:bg-[#732121] cursor-pointer disabled:opacity-50"
+                    className="inline-flex h-[36px] items-center rounded-[8px] bg-[#8E2A2A] px-3.5 text-[12px] font-semibold text-white hover:bg-[#732121] cursor-pointer disabled:opacity-50"
                   >
                     {deleting ? 'Deleting...' : 'Confirm Delete'}
                   </button>
@@ -527,7 +527,7 @@ function MeetingDetailsDrawerContent({
                     type="button"
                     disabled={deleting}
                     onClick={() => setConfirmingDelete(false)}
-                    className="inline-flex h-[36px] items-center rounded-[24px] border border-[#E4E1E0] bg-white px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
+                    className="inline-flex h-[36px] items-center rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
                   >
                     Keep
                   </button>

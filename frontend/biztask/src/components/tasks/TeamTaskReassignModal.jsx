@@ -107,7 +107,7 @@ function TeamTaskReassignContent({
             type="button"
             onClick={onCancel}
             aria-label="Close reassign modal"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] cursor-pointer"
           >
             <IconClose className="w-[15px] h-[15px]" />
           </button>
@@ -161,7 +161,7 @@ function TeamTaskReassignContent({
                         setErrors((er) => ({ ...er, employee: undefined }));
                       }}
                       className={[
-                        'flex w-full items-center justify-between gap-2 rounded-[10px] border p-2.5 text-left cursor-pointer',
+                        'flex w-full items-center justify-between gap-2 rounded-[8px] border p-2.5 text-left cursor-pointer',
                         active
                           ? 'border-[#292929] bg-[#F5D66F]/25'
                           : 'border-[#E4E1E0] bg-white hover:bg-[#F8F8F6]',
@@ -215,14 +215,14 @@ function TeamTaskReassignContent({
           <button
             type="button"
             onClick={onCancel}
-            className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
+            className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             form="team-reassign-form"
-            className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             Confirm Reassign
           </button>

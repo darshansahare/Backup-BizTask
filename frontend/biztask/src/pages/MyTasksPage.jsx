@@ -609,7 +609,7 @@ export default function MyTasksPage({
                 setEditingPersonalTask(null);
                 setIsPersonalFormOpen(true);
               }}
-              className="inline-flex h-[36px] items-center justify-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer"
+              className="inline-flex h-[36px] items-center justify-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer"
             >
               <IconPlus className="w-[14px] h-[14px] text-[#F5D66F]" />
               <span>Add Task</span>
@@ -692,7 +692,7 @@ export default function MyTasksPage({
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
                   className={[
-                    'inline-flex h-[32px] items-center gap-1.5 rounded-[20px] px-3 text-[12px] font-medium transition-colors cursor-pointer',
+                    'inline-flex h-[32px] items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium transition-colors cursor-pointer',
                     active
                       ? 'bg-[#292929] text-white'
                       : 'bg-[#F8F8F6] text-[#52524E] hover:text-[#292929]',
@@ -720,7 +720,7 @@ export default function MyTasksPage({
               type="button"
               onClick={() => setShowMobileFilters((p) => !p)}
               aria-expanded={showMobileFilters}
-              className="md:hidden inline-flex h-[32px] items-center gap-1.5 rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+              className="md:hidden inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
             >
               <IconFilter className="w-[13px] h-[13px]" />
               <span>Filters</span>
@@ -736,7 +736,7 @@ export default function MyTasksPage({
                 aria-pressed={viewMode === 'cards'}
                 onClick={() => setViewMode('cards')}
                 className={[
-                  'inline-flex h-[28px] items-center gap-1 rounded-[18px] px-2.5 text-[11px] font-medium transition-colors cursor-pointer',
+                  'inline-flex h-[28px] items-center gap-1 rounded-[8px] px-2.5 text-[11px] font-medium transition-colors cursor-pointer',
                   viewMode === 'cards' ? 'bg-[#292929] text-white' : 'text-[#52524E]',
                 ].join(' ')}
               >
@@ -748,7 +748,7 @@ export default function MyTasksPage({
                 aria-pressed={viewMode === 'list'}
                 onClick={() => setViewMode('list')}
                 className={[
-                  'inline-flex h-[28px] items-center gap-1 rounded-[18px] px-2.5 text-[11px] font-medium transition-colors cursor-pointer',
+                  'inline-flex h-[28px] items-center gap-1 rounded-[8px] px-2.5 text-[11px] font-medium transition-colors cursor-pointer',
                   viewMode === 'list' ? 'bg-[#292929] text-white' : 'text-[#52524E]',
                 ].join(' ')}
               >
@@ -886,7 +886,7 @@ export default function MyTasksPage({
             <button
               type="button"
               onClick={handleClearFilters}
-              className="mt-2 h-[34px] rounded-[20px] bg-[#292929] px-4 text-[12px] font-medium text-white cursor-pointer"
+              className="mt-2 h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white cursor-pointer"
             >
               Show All Tasks
             </button>
@@ -970,7 +970,7 @@ export default function MyTasksPage({
                   <button
                     type="button"
                     onClick={() => setSelectedTaskId(task.id)}
-                    className="inline-flex h-[32px] items-center gap-1 rounded-[18px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                    className="inline-flex h-[32px] items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                   >
                     <IconEye className="w-[12px] h-[12px]" />
                     <span>{hasChanges ? 'View Feedback' : 'View Details'}</span>
@@ -981,7 +981,7 @@ export default function MyTasksPage({
                       <button
                         type="button"
                         onClick={() => handleStartTask(task)}
-                        className="inline-flex h-[32px] items-center gap-1 rounded-[18px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                        className="inline-flex h-[32px] items-center gap-1 rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                       >
                         <span>Start Task</span>
                         <IconArrowRight className="w-[12px] h-[12px] text-[#F5D66F]" />
@@ -992,7 +992,7 @@ export default function MyTasksPage({
                       <button
                         type="button"
                         onClick={() => setSubmissionTask(task)}
-                        className="inline-flex h-[32px] items-center gap-1 rounded-[18px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                        className="inline-flex h-[32px] items-center gap-1 rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                       >
                         <span>{hasChanges ? 'Resubmit Work' : 'Submit Work'}</span>
                         <IconArrowRight className="w-[12px] h-[12px] text-[#F5D66F]" />
@@ -1007,14 +1007,14 @@ export default function MyTasksPage({
                             setEditingPersonalTask(task);
                             setIsPersonalFormOpen(true);
                           }}
-                          className="inline-flex h-[32px] items-center rounded-[18px] border border-[#E4E1E0] bg-white px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                          className="inline-flex h-[32px] items-center rounded-[8px] border border-[#E4E1E0] bg-white px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeletePersonalTask(task)}
-                          className="inline-flex h-[32px] items-center rounded-[18px] border border-[#E6B8B8] bg-[#FBE4E4]/60 px-2.5 text-[11px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4] cursor-pointer"
+                          className="inline-flex h-[32px] items-center rounded-[8px] border border-[#E6B8B8] bg-[#FBE4E4]/60 px-2.5 text-[11px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4] cursor-pointer"
                         >
                           Delete
                         </button>
@@ -1096,7 +1096,7 @@ export default function MyTasksPage({
                           <button
                             type="button"
                             onClick={() => setSelectedTaskId(task.id)}
-                            className="h-[28px] rounded-[16px] border border-[#E4E1E0] bg-white px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                            className="h-[28px] rounded-[8px] border border-[#E4E1E0] bg-white px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                           >
                             {hasChanges ? 'Feedback' : 'Details'}
                           </button>
@@ -1104,7 +1104,7 @@ export default function MyTasksPage({
                             <button
                               type="button"
                               onClick={() => handleStartTask(task)}
-                              className="h-[28px] rounded-[16px] bg-[#292929] px-2.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                              className="h-[28px] rounded-[8px] bg-[#292929] px-2.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                             >
                               Start
                             </button>
@@ -1113,7 +1113,7 @@ export default function MyTasksPage({
                             <button
                               type="button"
                               onClick={() => setSubmissionTask(task)}
-                              className="h-[28px] rounded-[16px] bg-[#292929] px-2.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                              className="h-[28px] rounded-[8px] bg-[#292929] px-2.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                             >
                               {hasChanges ? 'Resubmit' : 'Submit'}
                             </button>

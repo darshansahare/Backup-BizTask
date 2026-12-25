@@ -79,7 +79,7 @@ export default function TeamCardGrid({
         <button
           type="button"
           onClick={onClearFilters}
-          className="mt-4 h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+          className="mt-4 h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
         >
           Clear Filters
         </button>
@@ -130,7 +130,7 @@ export default function TeamCardGrid({
                       aria-label={`Actions for ${team.name}`}
                       aria-haspopup="menu"
                       aria-expanded={menuState?.team?.id === team.id}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
+                      className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
                     >
                       <IconMoreVertical />
                     </button>
@@ -205,7 +205,7 @@ export default function TeamCardGrid({
                 <button
                   type="button"
                   onClick={() => onViewTeam(team)}
-                  className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 cursor-pointer"
+                  className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 cursor-pointer"
                 >
                   View Team
                 </button>
@@ -235,7 +235,7 @@ export default function TeamCardGrid({
               setMenuState(null);
               onViewTeam(target);
             }}
-            className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+            className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
           >
             View Team
           </button>
@@ -247,7 +247,7 @@ export default function TeamCardGrid({
               setMenuState(null);
               onEditTeam(target);
             }}
-            className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+            className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
           >
             Edit Team Details
           </button>
@@ -259,7 +259,7 @@ export default function TeamCardGrid({
               setMenuState(null);
               onChangeTeamLead(target);
             }}
-            className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+            className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
           >
             Change Team Lead
           </button>
@@ -273,7 +273,7 @@ export default function TeamCardGrid({
               onToggleTeamStatus(target);
             }}
             className={[
-              'flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[12px] font-medium cursor-pointer',
+              'flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[12px] font-medium cursor-pointer',
               menuState.team.status === 'Active'
                 ? 'text-[#8E2A2A] hover:bg-[#FBE4E4]/50'
                 : 'text-[#1F4A2E] hover:bg-[#D7E8DC]/50',

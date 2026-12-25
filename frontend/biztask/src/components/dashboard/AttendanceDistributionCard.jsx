@@ -17,7 +17,7 @@ export default function AttendanceDistributionCard({
         <button
           type="button"
           onClick={onNavigateAttendance}
-          className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors duration-150 cursor-pointer"
+          className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors duration-150 cursor-pointer"
         >
           <span>Attendance</span>
           <IconArrowRight className="w-[13px] h-[13px]" />

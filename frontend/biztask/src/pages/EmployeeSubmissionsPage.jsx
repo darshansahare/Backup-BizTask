@@ -308,7 +308,7 @@ export default function EmployeeSubmissionsPage({
           <button
             type="button"
             onClick={handleOpenQuickSubmit}
-            className="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            className="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             <IconPlus className="w-[14px] h-[14px] text-[#F5D66F]" />
             <span>Submit Work</span>
@@ -398,7 +398,7 @@ export default function EmployeeSubmissionsPage({
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
                   className={[
-                    'inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border px-3.5 text-[12px] font-medium transition-colors cursor-pointer',
+                    'inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border px-3.5 text-[12px] font-medium transition-colors cursor-pointer',
                     active
                       ? 'border-[#292929] bg-[#292929] text-white'
                       : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E] hover:border-[#292929] hover:text-[#292929]',
@@ -525,7 +525,7 @@ export default function EmployeeSubmissionsPage({
                       <button
                         type="button"
                         onClick={() => setSelectedReviewTaskId(task.id)}
-                        className="inline-flex h-[32px] items-center gap-1 rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                        className="inline-flex h-[32px] items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                       >
                         <IconEye className="w-[13px] h-[13px]" />
                         <span>History</span>
@@ -536,7 +536,7 @@ export default function EmployeeSubmissionsPage({
                       <button
                         type="button"
                         onClick={() => setSubmissionModalTask(task)}
-                        className="h-[32px] rounded-[20px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                        className="h-[32px] rounded-[8px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                       >
                         {task.status === 'Changes Requested' ? 'Resubmit Work' : 'Submit Work'}
                       </button>

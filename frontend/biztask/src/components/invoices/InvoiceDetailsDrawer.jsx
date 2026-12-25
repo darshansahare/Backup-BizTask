@@ -68,7 +68,7 @@ export default function InvoiceDetailsDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close invoice details"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] cursor-pointer"
           >
             <IconClose className="w-[16px] h-[16px]" />
           </button>
@@ -214,7 +214,7 @@ export default function InvoiceDetailsDrawer({
               <button
                 type="button"
                 onClick={() => onPreview(invoice)}
-                className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 Preview / PDF
               </button>
@@ -224,7 +224,7 @@ export default function InvoiceDetailsDrawer({
                   <button
                     type="button"
                     onClick={() => onEditDraft(invoice)}
-                    className="inline-flex h-[34px] items-center gap-1 rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                    className="inline-flex h-[34px] items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                   >
                     <IconEdit className="w-[13px] h-[13px]" />
                     <span>Edit Draft</span>
@@ -232,7 +232,7 @@ export default function InvoiceDetailsDrawer({
                   <button
                     type="button"
                     onClick={() => onIssueDraft(invoice)}
-                    className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                    className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                   >
                     Issue Invoice
                   </button>
@@ -243,7 +243,7 @@ export default function InvoiceDetailsDrawer({
                 <button
                   type="button"
                   onClick={() => onRecordPayment(invoice)}
-                  className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                  className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                 >
                   Record Payment
                 </button>
@@ -253,7 +253,7 @@ export default function InvoiceDetailsDrawer({
                 <button
                   type="button"
                   onClick={() => onSendReminder(invoice)}
-                  className="h-[34px] rounded-[24px] border border-[#ECC5A1] bg-[#FCE1C8]/60 px-3.5 text-[12px] font-medium text-[#9A4A12] cursor-pointer"
+                  className="h-[34px] rounded-[8px] border border-[#ECC5A1] bg-[#FCE1C8]/60 px-3.5 text-[12px] font-medium text-[#9A4A12] cursor-pointer"
                 >
                   Queue Reminder
                 </button>
@@ -264,7 +264,7 @@ export default function InvoiceDetailsDrawer({
               <button
                 type="button"
                 onClick={() => onRequestCancel(invoice)}
-                className="h-[34px] rounded-[24px] border border-[#E9C1C1] bg-white px-3.5 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
+                className="h-[34px] rounded-[8px] border border-[#E9C1C1] bg-white px-3.5 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
               >
                 Cancel Invoice
               </button>

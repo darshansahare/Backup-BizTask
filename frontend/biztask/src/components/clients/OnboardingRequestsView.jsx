@@ -38,7 +38,7 @@ export default function OnboardingRequestsView({
           <button
             type="button"
             onClick={onClearFilters}
-            className="mt-4 h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="mt-4 h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Clear Filters
           </button>
@@ -85,7 +85,7 @@ export default function OnboardingRequestsView({
                     <button
                       type="button"
                       onClick={() => onReview(req)}
-                      className="h-[32px] rounded-[24px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+                      className="h-[32px] rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
                     >
                       Review
                     </button>
@@ -94,14 +94,14 @@ export default function OnboardingRequestsView({
                         <button
                           type="button"
                           onClick={() => onApprove(req)}
-                          className="h-[32px] rounded-[24px] bg-[#292929] px-3 text-[11px] font-medium text-[#F5D66F] cursor-pointer"
+                          className="h-[32px] rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-[#F5D66F] cursor-pointer"
                         >
                           Approve
                         </button>
                         <button
                           type="button"
                           onClick={() => onReject(req)}
-                          className="h-[32px] rounded-[24px] border border-[#E6B8B8] bg-[#FBE4E4] px-3 text-[11px] font-medium text-[#8E2A2A] cursor-pointer"
+                          className="h-[32px] rounded-[8px] border border-[#E6B8B8] bg-[#FBE4E4] px-3 text-[11px] font-medium text-[#8E2A2A] cursor-pointer"
                         >
                           Reject
                         </button>
@@ -201,7 +201,7 @@ export default function OnboardingRequestsView({
                           <button
                             type="button"
                             onClick={() => onReview(req)}
-                            className="h-[30px] rounded-[24px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                            className="h-[30px] rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                           >
                             Review
                           </button>
@@ -210,14 +210,14 @@ export default function OnboardingRequestsView({
                               <button
                                 type="button"
                                 onClick={() => onApprove(req)}
-                                className="h-[30px] rounded-[24px] bg-[#292929] px-3 text-[11px] font-medium text-[#F5D66F] hover:bg-[#3A3A3A] cursor-pointer"
+                                className="h-[30px] rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-[#F5D66F] hover:bg-[#3A3A3A] cursor-pointer"
                               >
                                 Approve
                               </button>
                               <button
                                 type="button"
                                 onClick={() => onReject(req)}
-                                className="h-[30px] rounded-[24px] border border-[#E6B8B8] bg-[#FBE4E4] px-3 text-[11px] font-medium text-[#8E2A2A] hover:bg-[#F7D0D0] cursor-pointer"
+                                className="h-[30px] rounded-[8px] border border-[#E6B8B8] bg-[#FBE4E4] px-3 text-[11px] font-medium text-[#8E2A2A] hover:bg-[#F7D0D0] cursor-pointer"
                               >
                                 Reject
                               </button>

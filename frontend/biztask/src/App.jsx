@@ -52,6 +52,8 @@ import LoginPage from './pages/LoginPage';
 import {
   loginUser,
   fetchCurrentUser,
+  fetchPortalUsers,
+  deletePortalUser,
   changeUserPassword,
   setupAccountPassword,
 } from './services/authService';
@@ -368,9 +370,6 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       .then((rows) => {
         if (cancelled) return;
         setSharedEmployees(rows);
-        setSharedUserAccounts((prevAccounts) =>
-          syncAccountsWithEmployees(prevAccounts, rows),
-        );
       })
       .catch((err) => {
         if (cancelled) return;
@@ -768,22 +767,39 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   }, [backendSession?.token, activeRole, syncGeneration]);
   const [sharedUserAccounts, setSharedUserAccounts] = useState([]);
 
+  useEffect(() => {
+    const token = backendSession?.token;
+    if (!token || ![PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN].includes(activeRole)) {
+      return undefined;
+    }
+    let cancelled = false;
+    fetchPortalUsers(token)
+      .then((accounts) => {
+        if (!cancelled) setSharedUserAccounts(accounts);
+      })
+      .catch((error) => console.error('Failed to load portal user accounts:', error.message));
+    return () => { cancelled = true; };
+  }, [backendSession?.token, activeRole, syncGeneration]);
+
+  const handleDeleteUserAccount = async (account) => {
+    if (!backendSession?.token || !account?.id) return;
+    await deletePortalUser(backendSession.token, account.id);
+    setSharedUserAccounts((prev) => prev.filter((item) => item.id !== account.id));
+    if (account.linkedEmployeeId) {
+      setSharedEmployees((prev) => prev.filter((emp) => emp.id !== account.linkedEmployeeId));
+    }
+  };
+
   const handleEmployeesSync = (updaterOrNext) => {
     const nextEmployees =
       typeof updaterOrNext === 'function' ? updaterOrNext(sharedEmployees) : updaterOrNext;
     setSharedEmployees(nextEmployees);
-    setSharedUserAccounts((prevAccounts) =>
-      syncAccountsWithEmployees(prevAccounts, nextEmployees),
-    );
   };
 
   const handleClientsSync = (updaterOrNext) => {
     const nextClients =
       typeof updaterOrNext === 'function' ? updaterOrNext(sharedClients) : updaterOrNext;
     setSharedClients(nextClients);
-    setSharedUserAccounts((prevAccounts) =>
-      syncAccountsWithClients(prevAccounts, nextClients),
-    );
   };
 
   const handleCreateUserAccount = async (formData) => {
@@ -967,7 +983,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     return null;
   };
 
-  const appendDemoActivity = () => {};
+  const appendDemoActivity = () => { };
 
   const handleEmitReviewNotifications = (events = []) => {
     if (!Array.isArray(events) || events.length === 0) return;
@@ -1349,7 +1365,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   };
 
   if (isSessionRestoring) return <div className="min-h-screen grid place-items-center bg-[#F8F8F6] text-[13px] text-[#52524E]" role="status">Verifying your BizTask session…</div>;
-  if (sessionRestoreError) return <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#F8F8F6] p-6 text-center"><p role="alert" className="text-[13px] text-[#8E2A2A]">{sessionRestoreError}</p><div className="flex gap-2"><button type="button" className="rounded-full bg-[#292929] px-4 py-2 text-[12px] font-medium text-white" onClick={() => setSessionRestoreAttempt((attempt) => attempt + 1)}>Retry session check</button><button type="button" className="rounded-full border border-[#E4E1E0] px-4 py-2 text-[12px] font-medium" onClick={handleLogout}>Log out</button></div></div>;
+  if (sessionRestoreError) return <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#F8F8F6] p-6 text-center"><p role="alert" className="text-[13px] text-[#8E2A2A]">{sessionRestoreError}</p><div className="flex gap-2"><button type="button" className="rounded-[8px] bg-[#292929] px-4 py-2 text-[12px] font-medium text-white" onClick={() => setSessionRestoreAttempt((attempt) => attempt + 1)}>Retry session check</button><button type="button" className="rounded-[8px] border border-[#E4E1E0] px-4 py-2 text-[12px] font-medium" onClick={handleLogout}>Log out</button></div></div>;
 
   if (viewType === 'landing') {
     return <LandingPage onLoginClick={() => navigatePublic('/login')} />;
@@ -1384,14 +1400,14 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
             <button
               type="button"
               onClick={() => navigatePublic('/')}
-              className="rounded-full border border-[#E4E1E0] bg-white px-4 py-2 text-[13px] font-semibold text-[#292929] hover:bg-[#F8F8F6]"
+              className="rounded-[8px] border border-[#E4E1E0] bg-white px-4 py-2 text-[13px] font-semibold text-[#292929] hover:bg-[#F8F8F6]"
             >
               Go to Home
             </button>
             <button
               type="button"
               onClick={() => navigatePublic('/login')}
-              className="rounded-full bg-[#292929] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1a1a1a]"
+              className="rounded-[8px] bg-[#292929] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1a1a1a]"
             >
               Go to Login
             </button>
@@ -1448,7 +1464,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
                 window.history.replaceState({}, '', getPortalHomePath(activeRole));
               }
             }}
-            className="h-[32px] rounded-[24px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            className="h-[32px] rounded-[8px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             Return to {portalLabel} Home
           </button>
@@ -1465,7 +1481,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           <button
             type="button"
             onClick={() => setLogoutNotice(false)}
-            className="h-[32px] rounded-[24px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 cursor-pointer"
+            className="h-[32px] rounded-[8px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 cursor-pointer"
           >
             Dismiss
           </button>
@@ -2433,6 +2449,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           }
           onCreateUserAccount={handleCreateUserAccount}
           onUserAccountAction={handleUserAccountAction}
+          onDeleteUserAccount={handleDeleteUserAccount}
           onSaveProfile={(nextFields) => {
             if (backendSession?.token) return saveSettings({ profile: { name: nextFields.name, email: nextFields.email, phone: nextFields.phone, avatarUrl: nextFields.avatarUrl } });
             const mergedUser = { ...currentUser, ...nextFields };

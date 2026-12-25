@@ -94,7 +94,7 @@ export default function EmployeeDirectoryTable({
           <button
             type="button"
             onClick={onClearFilters}
-            className="mt-4 h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="mt-4 h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Clear Filters
           </button>
@@ -136,7 +136,7 @@ export default function EmployeeDirectoryTable({
                       type="button"
                       onClick={(e) => openRowMenu(e, emp)}
                       aria-label={`Actions for ${emp.fullName}`}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] cursor-pointer"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] cursor-pointer"
                     >
                       <IconMoreVertical />
                     </button>
@@ -261,7 +261,7 @@ export default function EmployeeDirectoryTable({
                           aria-label={`Actions for ${emp.fullName}`}
                           aria-haspopup="menu"
                           aria-expanded={menuState?.employee?.id === emp.id}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
                         >
                           <IconMoreVertical />
                         </button>
@@ -286,7 +286,7 @@ export default function EmployeeDirectoryTable({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => onPageChange(page - 1)}
-                className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
+                className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
               >
                 Prev
               </button>
@@ -300,7 +300,7 @@ export default function EmployeeDirectoryTable({
                     onClick={() => onPageChange(pageNum)}
                     aria-current={active ? 'page' : undefined}
                     className={[
-                      'h-[34px] min-w-[34px] rounded-full px-2.5 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+                      'h-[34px] min-w-[34px] rounded-[8px] px-2.5 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
                       active
                         ? 'bg-[#292929] text-[#F5D66F]'
                         : 'border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6]',
@@ -315,7 +315,7 @@ export default function EmployeeDirectoryTable({
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => onPageChange(page + 1)}
-                className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
+                className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
               >
                 Next
               </button>
@@ -344,7 +344,7 @@ export default function EmployeeDirectoryTable({
               setMenuState(null);
               onViewProfile(target);
             }}
-            className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+            className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
           >
             View Profile
           </button>
@@ -366,7 +366,7 @@ export default function EmployeeDirectoryTable({
                     setMenuState(null);
                     onEditEmployee(target);
                   }}
-                  className="flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <span>Edit Details</span>
                   {isProtected && <IconLock />}
@@ -380,7 +380,7 @@ export default function EmployeeDirectoryTable({
                     setMenuState(null);
                     onRequestRoleChange(target);
                   }}
-                  className="flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <span>Change Role</span>
                   {isProtected && <IconLock />}
@@ -397,7 +397,7 @@ export default function EmployeeDirectoryTable({
                     onRequestToggleStatus(target);
                   }}
                   className={[
-                    'flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-[12px] font-medium disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer',
+                    'flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-[12px] font-medium disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer',
                     target.status === 'Active'
                       ? 'text-[#8E2A2A] hover:bg-[#FBE4E4]/50'
                       : 'text-[#1F4A2E] hover:bg-[#D7E8DC]/50',

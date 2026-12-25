@@ -612,7 +612,7 @@ export default function ContentCalendarPage({
           <button
             type="button"
             onClick={() => openCreateDrawer(selectedDate)}
-            className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
           >
             <IconPlus className="w-[15px] h-[15px] text-[#F5D66F]" />
             <span>Create Content</span>
@@ -710,14 +710,14 @@ export default function ContentCalendarPage({
                 type="button"
                 onClick={handlePrevPeriod}
                 aria-label="Previous date period"
-                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="flex h-[34px] w-[34px] items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <IconChevronLeft className="w-[14px] h-[14px]" />
               </button>
               <button
                 type="button"
                 onClick={handleToday}
-                className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 Today
               </button>
@@ -725,7 +725,7 @@ export default function ContentCalendarPage({
                 type="button"
                 onClick={handleNextPeriod}
                 aria-label="Next date period"
-                className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="flex h-[34px] w-[34px] items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <IconChevronRight className="w-[14px] h-[14px]" />
               </button>
@@ -754,7 +754,7 @@ export default function ContentCalendarPage({
               <button
                 type="button"
                 onClick={() => setShowMobileFilters((prev) => !prev)}
-                className="lg:hidden inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
+                className="lg:hidden inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
               >
                 <IconFilter className="w-[14px] h-[14px]" />
                 <span>Filters</span>
@@ -784,7 +784,7 @@ export default function ContentCalendarPage({
                     onClick={() => setViewMode(tab.id)}
                     aria-pressed={active}
                     className={[
-                      'inline-flex h-[28px] items-center gap-1 rounded-[20px] px-3 text-[12px] font-medium transition-colors cursor-pointer',
+                      'inline-flex h-[28px] items-center gap-1 rounded-[8px] px-3 text-[12px] font-medium transition-colors cursor-pointer',
                       active ? 'bg-[#292929] text-white' : 'text-[#52524E] hover:text-[#292929]',
                     ].join(' ')}
                   >
@@ -866,7 +866,7 @@ export default function ContentCalendarPage({
             <button
               type="button"
               onClick={clearFilters}
-              className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               Clear Filters
             </button>

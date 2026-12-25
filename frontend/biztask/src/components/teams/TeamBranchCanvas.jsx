@@ -98,7 +98,7 @@ export default function TeamBranchCanvas({
           <button
             type="button"
             onClick={onClearFilters}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Clear Filters
           </button>
@@ -106,7 +106,7 @@ export default function TeamBranchCanvas({
             <button
               type="button"
               onClick={onAddBranch}
-              className="inline-flex h-[36px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+              className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
             >
               <IconPlus className="w-[14px] h-[14px]" />
               <span>Add Branch</span>
@@ -140,7 +140,7 @@ export default function TeamBranchCanvas({
           <button
             type="button"
             onClick={onAddBranch}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-[12px] border border-[#E4E1E0] bg-white px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] shadow-2xs cursor-pointer"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] shadow-2xs cursor-pointer"
           >
             <IconPlus className="w-[14px] h-[14px]" />
             <span>Add Branch</span>
@@ -267,7 +267,7 @@ export default function TeamBranchCanvas({
                             e.stopPropagation();
                             onChangeTeamLead(team);
                           }}
-                          className="rounded-full border border-[#E4E1E0] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#292929] hover:border-[#292929] cursor-pointer"
+                          className="rounded-[8px] border border-[#E4E1E0] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#292929] hover:border-[#292929] cursor-pointer"
                         >
                           {lead ? 'Change Lead' : '+ Add Team Lead'}
                         </button>
@@ -355,7 +355,7 @@ export default function TeamBranchCanvas({
                         <button
                           type="button"
                           onClick={() => openMemberPicker(team, members)}
-                          className="mt-2 flex h-[34px] w-full items-center justify-center gap-1 rounded-[10px] border border-dashed border-[#D5D1CF] bg-white text-[12px] font-medium text-[#52524E] hover:border-[#292929] hover:text-[#292929] transition-colors cursor-pointer"
+                          className="mt-2 flex h-[34px] w-full items-center justify-center gap-1 rounded-[8px] border border-dashed border-[#D5D1CF] bg-white text-[12px] font-medium text-[#52524E] hover:border-[#292929] hover:text-[#292929] transition-colors cursor-pointer"
                         >
                           <IconPlus className="w-[13px] h-[13px]" />
                           <span>Add member</span>

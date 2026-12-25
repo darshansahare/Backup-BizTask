@@ -325,7 +325,7 @@ export default function EmployeeDailyReportPage({
         <button
           type="button"
           onClick={() => onNavigate('attendance')}
-          className="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer self-start sm:self-auto"
+          className="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer self-start sm:self-auto"
         >
           <span>Go to Attendance</span>
           <IconArrowRight className="w-[14px] h-[14px]" />
@@ -579,14 +579,14 @@ export default function EmployeeDailyReportPage({
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               Save Draft
             </button>
             <button
               type="submit"
               disabled={isAlreadySubmittedForDate}
-              className="h-[36px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+              className="h-[36px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
             >
               {isAlreadySubmittedForDate ? 'Submitted' : 'Submit Report'}
             </button>
@@ -632,7 +632,7 @@ export default function EmployeeDailyReportPage({
                 <button
                   type="button"
                   onClick={() => setSelectedHistoryReport(rep)}
-                  className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                  className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                 >
                   <IconEye className="w-[12px] h-[12px]" />
                   <span>View</span>

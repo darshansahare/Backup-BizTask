@@ -125,7 +125,7 @@ export default function MonthlyAttendanceMatrix({
               )
             }
             aria-label="Previous month"
-            className="flex h-[32px] w-[32px] items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] disabled:opacity-40 cursor-pointer"
+            className="flex h-[32px] w-[32px] items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] disabled:opacity-40 cursor-pointer"
           >
             <IconChevronLeft className="w-[14px] h-[14px]" />
           </button>
@@ -144,7 +144,7 @@ export default function MonthlyAttendanceMatrix({
               )
             }
             aria-label="Next month"
-            className="flex h-[32px] w-[32px] items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] disabled:opacity-40 cursor-pointer"
+            className="flex h-[32px] w-[32px] items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] disabled:opacity-40 cursor-pointer"
           >
             <IconChevronRight className="w-[14px] h-[14px]" />
           </button>

@@ -47,7 +47,7 @@ export default function LeadListView({
           <button
             type="button"
             onClick={onClearFilters}
-            className="mt-4 h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="mt-4 h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Clear Filters
           </button>
@@ -115,14 +115,14 @@ export default function LeadListView({
                       <button
                         type="button"
                         onClick={() => onSelectLead(lead)}
-                        className="h-[32px] rounded-[24px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+                        className="h-[32px] rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
                       >
                         Details
                       </button>
                       <button
                         type="button"
                         onClick={() => onEditLead(lead)}
-                        className="h-[32px] rounded-[24px] bg-[#292929] px-3 text-[11px] font-medium text-white cursor-pointer"
+                        className="h-[32px] rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white cursor-pointer"
                       >
                         Edit
                       </button>
@@ -230,7 +230,7 @@ export default function LeadListView({
                             onClick={() => onSelectLead(lead)}
                             aria-label={`View ${lead.companyName}`}
                             title="View Details"
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+                            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
                           >
                             <IconEye />
                           </button>
@@ -239,7 +239,7 @@ export default function LeadListView({
                             onClick={() => onEditLead(lead)}
                             aria-label={`Edit ${lead.companyName}`}
                             title="Edit Lead"
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F5D66F]/50 cursor-pointer"
+                            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F5D66F]/50 cursor-pointer"
                           >
                             <IconEdit />
                           </button>
@@ -265,7 +265,7 @@ export default function LeadListView({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => onPageChange(page - 1)}
-                className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
+                className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
               >
                 Prev
               </button>
@@ -279,7 +279,7 @@ export default function LeadListView({
                     onClick={() => onPageChange(pageNum)}
                     aria-current={active ? 'page' : undefined}
                     className={[
-                      'h-[34px] min-w-[34px] rounded-full px-2.5 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+                      'h-[34px] min-w-[34px] rounded-[8px] px-2.5 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
                       active
                         ? 'bg-[#292929] text-[#F5D66F]'
                         : 'border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6]',
@@ -294,7 +294,7 @@ export default function LeadListView({
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => onPageChange(page + 1)}
-                className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
+                className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
               >
                 Next
               </button>

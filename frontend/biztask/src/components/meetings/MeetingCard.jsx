@@ -107,7 +107,7 @@ export default function MeetingCard({
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={`Actions for ${meeting.title}`}
               aria-expanded={menuOpen}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-transparent text-[#52524E] hover:border-[#E4E1E0] hover:bg-[#F8F8F6] hover:text-[#292929] transition-colors cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-transparent text-[#52524E] hover:border-[#E4E1E0] hover:bg-[#F8F8F6] hover:text-[#292929] transition-colors cursor-pointer"
             >
               <IconMoreVertical className="w-[15px] h-[15px]" />
             </button>
@@ -221,7 +221,7 @@ export default function MeetingCard({
           <button
             type="button"
             onClick={() => onSelect(meeting)}
-            className="inline-flex h-[32px] items-center rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors cursor-pointer"
+            className="inline-flex h-[32px] items-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors cursor-pointer"
           >
             View Details
           </button>

@@ -387,7 +387,7 @@ export default function ClientManagementPage({
         <button
           type="button"
           onClick={() => handleTabSwitch('onboarding')}
-          className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 cursor-pointer"
+          className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 cursor-pointer"
         >
           <span>Onboarding Requests</span>
           <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#F5D66F] px-1.5 text-[11px] font-bold text-[#292929]">
@@ -480,7 +480,7 @@ export default function ClientManagementPage({
           aria-selected={activeTab === 'all'}
           onClick={() => handleTabSwitch('all')}
           className={[
-            'inline-flex h-[36px] items-center gap-2 rounded-[24px] px-4 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+            'inline-flex h-[36px] items-center gap-2 rounded-[8px] px-4 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
             activeTab === 'all'
               ? 'bg-[#292929] text-[#F5D66F]'
               : 'border border-[#E4E1E0] bg-white text-[#52524E] hover:text-[#292929]',
@@ -503,7 +503,7 @@ export default function ClientManagementPage({
           aria-selected={activeTab === 'onboarding'}
           onClick={() => handleTabSwitch('onboarding')}
           className={[
-            'inline-flex h-[36px] items-center gap-2 rounded-[24px] px-4 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+            'inline-flex h-[36px] items-center gap-2 rounded-[8px] px-4 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
             activeTab === 'onboarding'
               ? 'bg-[#292929] text-[#F5D66F]'
               : 'border border-[#E4E1E0] bg-white text-[#52524E] hover:text-[#292929]',
@@ -521,7 +521,7 @@ export default function ClientManagementPage({
           aria-selected={activeTab === 'work-requests'}
           onClick={() => handleTabSwitch('work-requests')}
           className={[
-            'inline-flex h-[36px] items-center gap-2 rounded-[24px] px-4 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+            'inline-flex h-[36px] items-center gap-2 rounded-[8px] px-4 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
             activeTab === 'work-requests'
               ? 'bg-[#292929] text-[#F5D66F]'
               : 'border border-[#E4E1E0] bg-white text-[#52524E] hover:text-[#292929]',
@@ -566,7 +566,7 @@ export default function ClientManagementPage({
               type="button"
               onClick={() => setShowMobileFilters((p) => !p)}
               aria-expanded={showMobileFilters}
-              className="inline-flex md:hidden h-[38px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[12px] font-medium text-[#292929] cursor-pointer"
+              className="inline-flex md:hidden h-[38px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[12px] font-medium text-[#292929] cursor-pointer"
             >
               <IconFilter />
               <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
@@ -655,7 +655,7 @@ export default function ClientManagementPage({
             type="button"
             disabled={!hasActiveFilters}
             onClick={handleClearFilters}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             Clear Filters
           </button>

@@ -330,7 +330,7 @@ export default function InvoicesFinancePage({
           <button
             type="button"
             onClick={() => setIsExportOpen(true)}
-            className="inline-flex h-[38px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="inline-flex h-[38px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             <IconUpload className="w-[14px] h-[14px]" />
             <span>Export Report</span>
@@ -339,7 +339,7 @@ export default function InvoicesFinancePage({
           <button
             type="button"
             onClick={() => setFormState({ isOpen: true, editingInvoice: null })}
-            className="inline-flex h-[38px] items-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer"
+            className="inline-flex h-[38px] items-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer"
           >
             <IconPlus className="w-[15px] h-[15px] text-[#F5D66F]" />
             <span>Create Invoice</span>
@@ -428,7 +428,7 @@ export default function InvoicesFinancePage({
             <button
               type="button"
               onClick={() => setShowMobileFilters((p) => !p)}
-              className="lg:hidden inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
+              className="lg:hidden inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
             >
               <IconFilter className="w-[14px] h-[14px]" />
               <span>Filters</span>
@@ -517,7 +517,7 @@ export default function InvoicesFinancePage({
             <button
               type="button"
               onClick={clearFilters}
-              className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               Clear Filters
             </button>

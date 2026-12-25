@@ -309,7 +309,7 @@ export default function SuperAdminDashboard({
           <button
             type="button"
             onClick={() => onNavigate('tasks', { openCreate: true })}
-            className="inline-flex h-[38px] items-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
+            className="inline-flex h-[38px] items-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
           >
             <IconPlus className="w-[15px] h-[15px] text-[#F5D66F]" />
             <span>Create Task</span>
@@ -411,7 +411,7 @@ export default function SuperAdminDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('teams')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors duration-150 cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors duration-150 cursor-pointer"
               >
                 <span>Teams</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -485,7 +485,7 @@ export default function SuperAdminDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('meetings')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors duration-150 cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors duration-150 cursor-pointer"
               >
                 <span>Meetings</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -501,7 +501,7 @@ export default function SuperAdminDashboard({
                       <button
                         type="button"
                         onClick={() => onNavigate('meetings', { openMeetingId: meeting.id })}
-                        className="flex w-full items-start justify-between gap-3 rounded-[14px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 text-left hover:border-[#292929] hover:bg-[#F8F8F6] transition-colors duration-150 cursor-pointer"
+                        className="flex w-full items-start justify-between gap-3 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 text-left hover:border-[#292929] hover:bg-[#F8F8F6] transition-colors duration-150 cursor-pointer"
                       >
                         <div className="flex items-start gap-2.5 min-w-0">
                           <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white border border-[#E4E1E0] text-[#292929]">
@@ -546,7 +546,7 @@ export default function SuperAdminDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('tasks')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors duration-150 cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors duration-150 cursor-pointer"
               >
                 <span>View All</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -618,7 +618,7 @@ export default function SuperAdminDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('activity-logs')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors duration-150 cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors duration-150 cursor-pointer"
               >
                 <span>Logs</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />

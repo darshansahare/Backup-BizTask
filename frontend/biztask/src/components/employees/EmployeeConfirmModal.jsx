@@ -71,7 +71,7 @@ function EmployeeConfirmModalContent({
               <button
                 type="button"
                 onClick={onCancel}
-                className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 Cancel
               </button>
@@ -79,7 +79,7 @@ function EmployeeConfirmModalContent({
                 type="button"
                 onClick={() => onConfirmStatusToggle(employee.id, nextStatus)}
                 className={[
-                  'h-[36px] rounded-[24px] px-4 text-[12px] font-medium text-white cursor-pointer',
+                  'h-[36px] rounded-[8px] px-4 text-[12px] font-medium text-white cursor-pointer',
                   nextStatus === 'Inactive'
                     ? 'bg-[#8E2A2A] hover:bg-[#742020]'
                     : 'bg-[#292929] hover:bg-[#3A3A3A]',
@@ -121,7 +121,7 @@ function EmployeeConfirmModalContent({
               <button
                 type="button"
                 onClick={onCancel}
-                className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 Cancel
               </button>
@@ -129,7 +129,7 @@ function EmployeeConfirmModalContent({
                 type="button"
                 disabled={selectedRole === employee.role}
                 onClick={() => onConfirmRoleChange(employee.id, selectedRole)}
-                className="h-[36px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                className="h-[36px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
               >
                 Confirm Role Change
               </button>

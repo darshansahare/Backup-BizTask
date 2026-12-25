@@ -36,7 +36,7 @@ export default function ModulePlaceholder({
           <button
             type="button"
             onClick={onDismissLogoutNotice}
-            className="h-[32px] rounded-[24px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 cursor-pointer"
+            className="h-[32px] rounded-[8px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 cursor-pointer"
           >
             Dismiss
           </button>
@@ -71,7 +71,7 @@ export default function ModulePlaceholder({
                     onSelectItem(item.id);
                     onClearSearch();
                   }}
-                  className="inline-flex h-[36px] items-center gap-2 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] hover:bg-[#F5D66F]/45 transition-colors duration-150 cursor-pointer"
+                  className="inline-flex h-[36px] items-center gap-2 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] hover:bg-[#F5D66F]/45 transition-colors duration-150 cursor-pointer"
                 >
                   <span>{item.label}</span>
                 </button>

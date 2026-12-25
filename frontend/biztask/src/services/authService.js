@@ -77,3 +77,27 @@ export async function setupAccountPassword({ token, newPassword }) {
   }
   return data;
 }
+
+
+export async function fetchPortalUsers(token) {
+  const response = await fetch(`${API_BASE_URL}/auth/users`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || 'Failed to load portal user accounts.');
+  }
+  return data.accounts || [];
+}
+
+export async function deletePortalUser(token, userId) {
+  const response = await fetch(`${API_BASE_URL}/auth/users/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || 'Failed to delete user account.');
+  }
+  return data;
+}

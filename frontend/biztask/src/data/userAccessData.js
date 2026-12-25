@@ -93,9 +93,10 @@ export function canAdministerUserAccount(actorRole, targetAccount, action) {
   }
 
   if (action === 'resend-invite') {
-    return (
-      targetAccount.accountStatus === 'Invitation Pending' ||
-      targetAccount.accountStatus === 'Password Change Required'
+    return Boolean(
+      targetAccount.mustChangePassword ||
+        targetAccount.accountStatus === 'Invitation Pending' ||
+        targetAccount.accountStatus === 'Password Change Required',
     );
   }
 

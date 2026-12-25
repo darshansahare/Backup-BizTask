@@ -32,7 +32,7 @@ export default function TeamListView({
           <button
             type="button"
             onClick={onClearFilters}
-            className="mt-4 h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="mt-4 h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Clear Filters
           </button>
@@ -129,7 +129,7 @@ export default function TeamListView({
                           onClick={() => onViewTeam(team)}
                           aria-label={`View ${team.name}`}
                           title="View Team"
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+                          className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
                         >
                           <IconEye />
                         </button>
@@ -138,7 +138,7 @@ export default function TeamListView({
                           onClick={() => onEditTeam(team)}
                           aria-label={`Edit ${team.name}`}
                           title="Edit Team"
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F5D66F]/50 cursor-pointer"
+                          className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F5D66F]/50 cursor-pointer"
                         >
                           <IconEdit />
                         </button>

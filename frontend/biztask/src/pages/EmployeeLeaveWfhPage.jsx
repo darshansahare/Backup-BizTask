@@ -257,7 +257,7 @@ export default function EmployeeLeaveWfhPage({
                     if (t === 'WFH') setIsHalfDay(false);
                   }}
                   className={[
-                    'h-[36px] rounded-[12px] border text-[12px] font-medium cursor-pointer',
+                    'h-[36px] rounded-[8px] border text-[12px] font-medium cursor-pointer',
                     requestType === t
                       ? 'border-[#292929] bg-[#292929] text-[#F5D66F]'
                       : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#292929]',
@@ -397,7 +397,7 @@ export default function EmployeeLeaveWfhPage({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-[38px] rounded-[24px] bg-[#292929] text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer disabled:opacity-60"
+            className="w-full h-[38px] rounded-[8px] bg-[#292929] text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer disabled:opacity-60"
           >
             {isSubmitting ? 'Submitting...' : 'Submit Request'}
           </button>
@@ -420,7 +420,7 @@ export default function EmployeeLeaveWfhPage({
                   type="button"
                   onClick={() => setStatusFilter(st)}
                   className={[
-                    'h-[28px] rounded-[20px] px-2.5 text-[11px] font-medium cursor-pointer',
+                    'h-[28px] rounded-[8px] px-2.5 text-[11px] font-medium cursor-pointer',
                     statusFilter === st
                       ? 'bg-[#292929] text-white'
                       : 'border border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E]',

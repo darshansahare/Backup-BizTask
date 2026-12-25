@@ -155,7 +155,7 @@ export default function OrganizationSettingsPanel({
         <div className="flex justify-end border-t border-[#E4E1E0] pt-4">
           <button
             type="submit"
-            className="h-[36px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            className="h-[36px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             Save Organization
           </button>

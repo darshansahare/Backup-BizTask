@@ -60,7 +60,7 @@ export default function LeaveWfhRequestsView({
               onClick={() => setStatusFilter(status)}
               aria-pressed={active}
               className={[
-                'inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border px-3.5 text-[12px] font-medium transition-colors cursor-pointer',
+                'inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border px-3.5 text-[12px] font-medium transition-colors cursor-pointer',
                 active
                   ? 'border-[#292929] bg-[#292929] text-white'
                   : 'border-[#E4E1E0] bg-white text-[#52524E] hover:border-[#292929] hover:text-[#292929]',
@@ -148,14 +148,14 @@ export default function LeaveWfhRequestsView({
                     <button
                       type="button"
                       onClick={() => onRequestAction(req, 'reject')}
-                      className="h-[32px] rounded-[24px] border border-[#E9C1C1] bg-white px-3.5 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
+                      className="h-[32px] rounded-[8px] border border-[#E9C1C1] bg-white px-3.5 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
                     >
                       Reject
                     </button>
                     <button
                       type="button"
                       onClick={() => onRequestAction(req, 'approve')}
-                      className="h-[32px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                      className="h-[32px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                     >
                       Approve
                     </button>

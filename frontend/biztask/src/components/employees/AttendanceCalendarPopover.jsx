@@ -119,7 +119,7 @@ export default function AttendanceCalendarPopover({
           onClick={onPrevMonth}
           disabled={!canPrev}
           aria-label="Previous month"
-          className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
           <IconChevronLeft />
         </button>
@@ -133,7 +133,7 @@ export default function AttendanceCalendarPopover({
           onClick={onNextMonth}
           disabled={!canNext}
           aria-label="Next month"
-          className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
         >
           <IconChevronRight />
         </button>

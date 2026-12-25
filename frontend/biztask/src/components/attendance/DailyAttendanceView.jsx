@@ -165,7 +165,7 @@ export default function DailyAttendanceView({
                       <button
                         type="button"
                         onClick={() => onSelectRecord(employee, record)}
-                        className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                        className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                       >
                         <IconEye className="w-[13px] h-[13px]" />
                         <span>View</span>
@@ -188,7 +188,7 @@ export default function DailyAttendanceView({
                           aria-haspopup="dialog"
                           title="View Attendance Calendar"
                           className={[
-                            'flex h-8 w-8 items-center justify-center rounded-[10px] border transition-colors cursor-pointer',
+                            'flex h-8 w-8 items-center justify-center rounded-[6px] border transition-colors cursor-pointer',
                             isCalOpen
                               ? 'border-[#292929] bg-[#292929] text-[#F5D66F]'
                               : 'border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929]',
@@ -297,7 +297,7 @@ export default function DailyAttendanceView({
                 <button
                   type="button"
                   onClick={() => onSelectRecord(employee, record)}
-                  className="h-[32px] rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+                  className="h-[32px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
                 >
                   View Attendance
                 </button>
@@ -317,7 +317,7 @@ export default function DailyAttendanceView({
                     aria-label={`View attendance calendar for ${employee.fullName}`}
                     aria-expanded={isCalOpen}
                     aria-haspopup="dialog"
-                    className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#E4E1E0] bg-white text-[#292929] cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] cursor-pointer"
                   >
                     <IconContentCalendar className="w-[14px] h-[14px]" />
                   </button>
