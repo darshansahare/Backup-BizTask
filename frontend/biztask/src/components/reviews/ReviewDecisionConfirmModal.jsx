@@ -65,7 +65,7 @@ export default function ReviewDecisionConfirmModal({
             type="button"
             onClick={onCancel}
             aria-label="Close confirmation dialog"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             <IconClose className="w-[15px] h-[15px]" />
           </button>
@@ -136,7 +136,7 @@ export default function ReviewDecisionConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Cancel
           </button>
@@ -144,7 +144,7 @@ export default function ReviewDecisionConfirmModal({
             type="button"
             onClick={onConfirm}
             className={[
-              'h-[36px] rounded-[24px] px-4 text-[12px] font-medium cursor-pointer',
+              'h-[36px] rounded-[8px] px-4 text-[12px] font-medium cursor-pointer',
               isApprove
                 ? 'bg-[#292929] text-white hover:bg-[#3A3A3A]'
                 : 'bg-[#8E2A2A] text-white hover:bg-[#742020]',

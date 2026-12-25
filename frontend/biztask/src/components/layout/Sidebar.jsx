@@ -67,7 +67,7 @@ export default function Sidebar({
         aria-label={!showLabels ? item.label : undefined}
         aria-describedby={tooltip?.id === tooltipId ? tooltipId : undefined}
         className={[
-          'group flex w-full items-center rounded-[12px] transition-colors duration-150 cursor-pointer',
+          'group flex w-full items-center rounded-[8px] transition-colors duration-150 cursor-pointer',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5D66F]',
           showLabels ? 'h-[40px] px-3 gap-3 justify-start' : 'h-[42px] px-0 justify-center',
           isActive
@@ -117,7 +117,7 @@ export default function Sidebar({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation menu"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[#D2D2D0] hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#F5D66F] cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#D2D2D0] hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#F5D66F] cursor-pointer"
           >
             <IconClose className="w-[18px] h-[18px]" />
           </button>
@@ -152,7 +152,7 @@ export default function Sidebar({
           aria-label={!showLabels ? 'Logout' : undefined}
           aria-describedby={tooltip?.id === 'sidebar-tooltip-logout' ? 'sidebar-tooltip-logout' : undefined}
           className={[
-            'flex w-full items-center rounded-[12px] text-[#D2D2D0] hover:bg-white/10 hover:text-white transition-colors duration-150 cursor-pointer',
+            'flex w-full items-center rounded-[8px] text-[#D2D2D0] hover:bg-white/10 hover:text-white transition-colors duration-150 cursor-pointer',
             'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5D66F]',
             showLabels ? 'h-[40px] px-3 gap-3 justify-start' : 'h-[42px] px-0 justify-center',
           ].join(' ')}

@@ -390,7 +390,7 @@ function MeetingFormDrawerContent({
             type="button"
             onClick={onClose}
             aria-label="Close meeting drawer"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] hover:text-[#292929] cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] hover:text-[#292929] cursor-pointer"
           >
             <IconClose className="w-[16px] h-[16px]" />
           </button>
@@ -536,7 +536,7 @@ function MeetingFormDrawerContent({
                         });
                       }}
                       className={[
-                        'h-[36px] rounded-[10px] border px-2 text-[11px] font-medium transition-colors',
+                        'h-[36px] rounded-[8px] border px-2 text-[11px] font-medium transition-colors',
                         selected
                           ? 'border-[#292929] bg-[#292929] text-[#F5D66F] cursor-pointer'
                           : slotPast
@@ -701,7 +701,7 @@ function MeetingFormDrawerContent({
                   <button
                     type="button"
                     onClick={handleAddTeamMembers}
-                    className="h-[40px] shrink-0 rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6] px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                    className="h-[40px] shrink-0 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                   >
                     + Team
                   </button>
@@ -757,7 +757,7 @@ function MeetingFormDrawerContent({
                         type="button"
                         onClick={() => toggleParticipant(id)}
                         aria-label={`Remove ${emp ? emp.fullName : id}`}
-                        className="flex h-4 w-4 items-center justify-center rounded-full text-[#666662] hover:bg-[#E4E1E0] hover:text-[#292929] cursor-pointer"
+                        className="flex h-4 w-4 items-center justify-center rounded-[8px] text-[#666662] hover:bg-[#E4E1E0] hover:text-[#292929] cursor-pointer"
                       >
                         ×
                       </button>
@@ -939,7 +939,7 @@ function MeetingFormDrawerContent({
                       disabled={isSubmitting}
                       onClick={() => handleRemoveRetainedAttachment(att.id)}
                       aria-label={`Remove ${att.originalName}`}
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#8E2A2A] hover:bg-[#FBE4E4]/70 cursor-pointer disabled:opacity-50"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[#8E2A2A] hover:bg-[#FBE4E4]/70 cursor-pointer disabled:opacity-50"
                     >
                       <IconTrash className="w-[14px] h-[14px]" />
                     </button>
@@ -965,7 +965,7 @@ function MeetingFormDrawerContent({
                         disabled={isSubmitting}
                         onClick={() => handleRemovePendingFile(item.tempId)}
                         aria-label={`Remove ${item.name}`}
-                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#8E2A2A] hover:bg-[#FBE4E4]/70 cursor-pointer disabled:opacity-50"
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[#8E2A2A] hover:bg-[#FBE4E4]/70 cursor-pointer disabled:opacity-50"
                       >
                         <IconTrash className="w-[14px] h-[14px]" />
                       </button>
@@ -996,14 +996,14 @@ function MeetingFormDrawerContent({
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="h-[38px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer disabled:opacity-50"
+              className="h-[38px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-[38px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer disabled:opacity-50"
+              className="h-[38px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer disabled:opacity-50"
             >
               {isSubmitting
                 ? 'Saving...'

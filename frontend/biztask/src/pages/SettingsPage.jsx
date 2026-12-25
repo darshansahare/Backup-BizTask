@@ -30,6 +30,7 @@ export default function SettingsPage({
   onSelectNotification,
   onCreateUserAccount,
   onUserAccountAction,
+  onDeleteUserAccount,
   onLogout,
   apiLoading = false,
   apiError = '',
@@ -83,7 +84,7 @@ export default function SettingsPage({
               onClick={() => setActiveSection(sec.id)}
               aria-current={active ? 'page' : undefined}
               className={[
-                'inline-flex h-[32px] items-center gap-1.5 rounded-[20px] px-3 text-[12px] font-medium transition-colors cursor-pointer',
+                'inline-flex h-[32px] items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium transition-colors cursor-pointer',
                 active
                   ? 'bg-[#292929] text-white'
                   : 'bg-[#F8F8F6] text-[#52524E] hover:text-[#292929]',
@@ -115,7 +116,7 @@ export default function SettingsPage({
                 onClick={() => setActiveSection(sec.id)}
                 aria-current={active ? 'page' : undefined}
                 className={[
-                  'flex w-full items-center justify-between gap-2 rounded-[12px] px-3.5 py-2.5 text-left transition-colors cursor-pointer',
+                  'flex w-full items-center justify-between gap-2 rounded-[8px] px-3.5 py-2.5 text-left transition-colors cursor-pointer',
                   active
                     ? 'bg-[#F5D66F] text-[#292929]'
                     : 'text-[#52524E] hover:bg-[#F8F8F6] hover:text-[#292929]',
@@ -150,6 +151,7 @@ export default function SettingsPage({
               pendingOnboardingCount={pendingOnboardingCount}
               onCreateAccount={onCreateUserAccount}
               onAccountAction={onUserAccountAction}
+              onDeleteAccount={onDeleteUserAccount}
             />
           )}
 

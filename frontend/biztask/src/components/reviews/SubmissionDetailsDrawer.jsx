@@ -161,7 +161,7 @@ function SubmissionDetailsDrawerContent({
                 type="button"
                 onClick={onClose}
                 aria-label="Close submission drawer"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] cursor-pointer"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] cursor-pointer"
               >
                 <IconClose className="w-[16px] h-[16px]" />
               </button>
@@ -286,7 +286,7 @@ function SubmissionDetailsDrawerContent({
                               onClick={() =>
                                 setPreviewDeliverableId((prev) => (prev === del.id ? null : del.id))
                               }
-                              className="h-[30px] rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                              className="h-[30px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                             >
                               {isPreviewOpen ? 'Hide Preview' : 'Preview'}
                             </button>
@@ -296,7 +296,7 @@ function SubmissionDetailsDrawerContent({
                                 setDownloadNotice(`Demo download prepared for ${del.name} (backend signed URL required).`);
                                 setTimeout(() => setDownloadNotice(''), 3000);
                               }}
-                              className="h-[30px] rounded-[20px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                              className="h-[30px] rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                             >
                               Download
                             </button>
@@ -497,7 +497,7 @@ function SubmissionDetailsDrawerContent({
                     <button
                       type="button"
                       onClick={() => onEmployeeResubmit(task)}
-                      className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                      className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                     >
                       Resubmit Revised Work
                     </button>
@@ -547,14 +547,14 @@ function SubmissionDetailsDrawerContent({
                       <button
                         type="button"
                         onClick={() => handleActionClick('approve-internal')}
-                        className="h-[36px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                        className="h-[36px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                       >
                         Approve Work
                       </button>
                       <button
                         type="button"
                         onClick={() => handleActionClick('changes')}
-                        className="h-[36px] rounded-[24px] border border-[#E9C1C1] bg-white px-4 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
+                        className="h-[36px] rounded-[8px] border border-[#E9C1C1] bg-white px-4 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
                       >
                         Request Changes
                       </button>
@@ -563,7 +563,7 @@ function SubmissionDetailsDrawerContent({
                     <button
                       type="button"
                       onClick={() => handleActionClick('start-internal')}
-                      className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                      className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                     >
                       Move to Internal Review
                     </button>
@@ -572,7 +572,7 @@ function SubmissionDetailsDrawerContent({
                       <button
                         type="button"
                         onClick={() => handleActionClick('approve-internal')}
-                        className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                        className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                       >
                         {review.clientApprovalRequired
                           ? 'Approve Internally -> Client Review'
@@ -581,7 +581,7 @@ function SubmissionDetailsDrawerContent({
                       <button
                         type="button"
                         onClick={() => handleActionClick('changes')}
-                        className="h-[34px] rounded-[24px] border border-[#E9C1C1] bg-white px-3.5 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
+                        className="h-[34px] rounded-[8px] border border-[#E9C1C1] bg-white px-3.5 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
                       >
                         Request Changes
                       </button>

@@ -207,7 +207,7 @@ function UserAccountFormDrawerContent({
             type="button"
             onClick={onClose}
             aria-label="Close create user account drawer"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             <IconClose className="w-[15px] h-[15px]" />
           </button>
@@ -444,7 +444,7 @@ function UserAccountFormDrawerContent({
           <button
             type="button"
             onClick={onClose}
-            className="h-[38px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="h-[38px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Cancel
           </button>
@@ -452,7 +452,7 @@ function UserAccountFormDrawerContent({
             type="submit"
             form="create-user-account-form"
             disabled={isClientRole && availableClients.length === 0}
-            className="h-[38px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="h-[38px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             Create & Send Invite
           </button>

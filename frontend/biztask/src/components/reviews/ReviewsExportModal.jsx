@@ -135,7 +135,7 @@ function ReviewsExportModalContent({
             type="button"
             onClick={onClose}
             aria-label="Close export modal"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] cursor-pointer"
           >
             <IconClose className="w-[15px] h-[15px]" />
           </button>
@@ -266,7 +266,7 @@ function ReviewsExportModalContent({
               onClick={() => setFormat(opt.id)}
               aria-pressed={format === opt.id}
               className={[
-                'rounded-[12px] border p-2.5 text-left cursor-pointer',
+                'rounded-[8px] border p-2.5 text-left cursor-pointer',
                 format === opt.id
                   ? 'border-[#292929] bg-[#F5D66F]/30'
                   : 'border-[#E4E1E0] bg-[#F8F8F6]',
@@ -288,14 +288,14 @@ function ReviewsExportModalContent({
           <button
             type="button"
             onClick={onClose}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={isExporting}
-            className="inline-flex h-[36px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             <IconUpload className="w-[13px] h-[13px] text-[#F5D66F]" />
             <span>{isExporting ? 'Generating…' : `Download ${format.toUpperCase()} Report`}</span>

@@ -181,7 +181,7 @@ export default function EmployeePerformanceGraph({
           onClick={onClose}
           aria-label="Close performance graph"
           title="Close graph"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
         >
           <IconClose className="w-[14px] h-[14px]" />
         </button>

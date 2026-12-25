@@ -140,7 +140,7 @@ function PersonalWorkSubmissionContent({ task, onClose, onSubmitWork }) {
             type="button"
             onClick={onClose}
             aria-label="Close submission modal"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             <IconClose className="w-[15px] h-[15px]" />
           </button>
@@ -280,7 +280,7 @@ function PersonalWorkSubmissionContent({ task, onClose, onSubmitWork }) {
                     type="button"
                     onClick={() => setAttachedFile(null)}
                     aria-label="Remove attached file"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#8E2A2A] hover:bg-[#FBE4E4] cursor-pointer"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[#8E2A2A] hover:bg-[#FBE4E4] cursor-pointer"
                   >
                     <IconTrash className="w-[13px] h-[13px]" />
                   </button>
@@ -304,14 +304,14 @@ function PersonalWorkSubmissionContent({ task, onClose, onSubmitWork }) {
           <button
             type="button"
             onClick={onClose}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             form="personal-work-submission-form"
-            className="h-[36px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            className="h-[36px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             {isResubmit ? 'Resubmit Work' : 'Submit Work'}
           </button>

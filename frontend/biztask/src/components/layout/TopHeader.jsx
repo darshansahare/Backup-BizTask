@@ -100,7 +100,7 @@ export default function TopHeader({
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="flex md:hidden h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0]/60 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
+            className="flex md:hidden h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0]/60 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
           >
             <IconMenu className="w-[18px] h-[18px]" />
           </button>
@@ -112,7 +112,7 @@ export default function TopHeader({
             aria-label={isSidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
             aria-expanded={isSidebarExpanded}
             title={isSidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
-            className="hidden md:flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0]/60 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
+            className="hidden md:flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0]/60 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
           >
             <IconSidebarToggle expanded={isSidebarExpanded} className="w-[18px] h-[18px]" />
           </button>
@@ -142,7 +142,7 @@ export default function TopHeader({
                 type="button"
                 onClick={() => onSearchChange('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 flex h-5 w-5 items-center justify-center rounded-full text-[#6E6E6B] hover:bg-[#E4E1E0] hover:text-[#292929] cursor-pointer"
+                className="absolute right-2.5 flex h-5 w-5 items-center justify-center rounded-[8px] text-[#6E6E6B] hover:bg-[#E4E1E0] hover:text-[#292929] cursor-pointer"
               >
                 <IconClose className="w-[12px] h-[12px]" />
               </button>
@@ -156,7 +156,7 @@ export default function TopHeader({
             aria-label={isMobileSearchOpen ? 'Close search' : 'Open search'}
             aria-expanded={isMobileSearchOpen}
             className={[
-              'flex md:hidden h-[38px] w-[38px] items-center justify-center rounded-full border transition-colors duration-150 cursor-pointer',
+              'flex md:hidden h-[38px] w-[38px] items-center justify-center rounded-[8px] border transition-colors duration-150 cursor-pointer',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929]',
               isMobileSearchOpen
                 ? 'border-[#292929] bg-[#292929] text-white'
@@ -174,7 +174,7 @@ export default function TopHeader({
               aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
               aria-expanded={openMenu === 'notifications'}
               aria-haspopup="true"
-              className="relative flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0]/60 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
+              className="relative flex h-[38px] w-[38px] items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0]/60 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
             >
               <IconBell className="w-[18px] h-[18px]" />
               {unreadCount > 0 && (
@@ -221,7 +221,7 @@ export default function TopHeader({
                           onSelectNotification?.(item);
                         }}
                         className={[
-                          'flex w-full items-start gap-2.5 rounded-[12px] px-2 py-2.5 text-left transition-colors cursor-pointer',
+                          'flex w-full items-start gap-2.5 rounded-[8px] px-2 py-2.5 text-left transition-colors cursor-pointer',
                           item.unread ? 'bg-[#F5D66F]/12 hover:bg-[#F5D66F]/20' : 'hover:bg-[#F8F8F6]',
                         ].join(' ')}
                       >
@@ -292,7 +292,7 @@ export default function TopHeader({
               aria-label="Account menu"
               aria-expanded={openMenu === 'profile'}
               aria-haspopup="menu"
-              className="flex h-[38px] w-[38px] sm:w-auto items-center justify-center sm:justify-start gap-2 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] sm:pl-[3px] sm:pr-3 hover:bg-[#E4E1E0]/60 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
+              className="flex h-[38px] w-[38px] sm:w-auto items-center justify-center sm:justify-start gap-2 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] sm:pl-[3px] sm:pr-3 hover:bg-[#E4E1E0]/60 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
             >
               {user.avatarUrl ? (
                 <img
@@ -338,7 +338,7 @@ export default function TopHeader({
                       setOpenMenu(null);
                       onOpenProfile();
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] transition-colors duration-150 cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] transition-colors duration-150 cursor-pointer"
                   >
                     <IconUser className="w-[16px] h-[16px] text-[#52524E]" />
                     <span>My Profile</span>
@@ -351,7 +351,7 @@ export default function TopHeader({
                       setOpenMenu(null);
                       onOpenSettings();
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] transition-colors duration-150 cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] transition-colors duration-150 cursor-pointer"
                   >
                     <IconSettings className="w-[16px] h-[16px] text-[#52524E]" />
                     <span>Settings</span>
@@ -382,7 +382,7 @@ export default function TopHeader({
                                 devPortalSwitch.onSwitchRole(opt.id);
                               }}
                               className={[
-                                'h-[28px] rounded-[10px] px-1.5 text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap',
+                                'h-[28px] rounded-[8px] px-1.5 text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap',
                                 selected
                                   ? 'bg-[#292929] text-[#F5D66F]'
                                   : 'border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929]',
@@ -403,7 +403,7 @@ export default function TopHeader({
                       setOpenMenu(null);
                       onLogout();
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-[12px] font-medium text-[#292929] hover:bg-[#F5D66F]/40 transition-colors duration-150 cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-[12px] font-medium text-[#292929] hover:bg-[#F5D66F]/40 transition-colors duration-150 cursor-pointer"
                   >
                     <IconLogout className="w-[16px] h-[16px] text-[#292929]" />
                     <span>Logout</span>
@@ -436,7 +436,7 @@ export default function TopHeader({
                 type="button"
                 onClick={() => onSearchChange('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 flex h-6 w-6 items-center justify-center rounded-full text-[#6E6E6B] hover:bg-[#E4E1E0]"
+                className="absolute right-2.5 flex h-6 w-6 items-center justify-center rounded-[8px] text-[#6E6E6B] hover:bg-[#E4E1E0]"
               >
                 <IconClose className="w-[14px] h-[14px]" />
               </button>

@@ -242,7 +242,7 @@ function EmployeeCheckInModalContent({
               onClose();
             }}
             aria-label="Close check-in verification"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] cursor-pointer"
           >
             <IconClose className="w-[15px] h-[15px]" />
           </button>
@@ -264,7 +264,7 @@ function EmployeeCheckInModalContent({
                   type="button"
                   onClick={() => setWorkMode(opt.id)}
                   className={[
-                    'h-[36px] rounded-[12px] border text-[12px] font-medium cursor-pointer',
+                    'h-[36px] rounded-[8px] border text-[12px] font-medium cursor-pointer',
                     workMode === opt.id
                       ? 'border-[#292929] bg-[#292929] text-[#F5D66F]'
                       : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#292929]',
@@ -327,7 +327,7 @@ function EmployeeCheckInModalContent({
                 <button
                   type="button"
                   onClick={handleEnableCamera}
-                  className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                  className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                 >
                   Enable Camera
                 </button>
@@ -336,7 +336,7 @@ function EmployeeCheckInModalContent({
                 <button
                   type="button"
                   onClick={handleCapturePhoto}
-                  className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-[#F5D66F] hover:bg-[#3A3A3A] cursor-pointer"
+                  className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-[#F5D66F] hover:bg-[#3A3A3A] cursor-pointer"
                 >
                   Capture Photo
                 </button>
@@ -345,7 +345,7 @@ function EmployeeCheckInModalContent({
                 <button
                   type="button"
                   onClick={handleRetakePhoto}
-                  className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                  className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                 >
                   Retake Photo
                 </button>
@@ -385,7 +385,7 @@ function EmployeeCheckInModalContent({
               type="button"
               onClick={handleCaptureGps}
               disabled={gpsStatus === 'requesting'}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-50 cursor-pointer"
             >
               <IconMapPin className="w-[14px] h-[14px]" />
               <span>{gpsStatus === 'captured' ? 'Refresh GPS Location' : 'Capture GPS Location'}</span>
@@ -413,7 +413,7 @@ function EmployeeCheckInModalContent({
               stopCameraStream();
               onClose();
             }}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
           >
             Cancel
           </button>
@@ -421,7 +421,7 @@ function EmployeeCheckInModalContent({
             type="button"
             disabled={!canConfirm}
             onClick={handleConfirm}
-            className="h-[36px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+            className="h-[36px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
           >
             {submitting ? 'Verifying...' : 'Submit Check-In'}
           </button>

@@ -78,7 +78,7 @@ export default function TaskDetailsDrawer({
               <button
                 type="button"
                 onClick={() => onEdit(task)}
-                className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <IconEdit className="w-[14px] h-[14px]" />
                 <span>Edit</span>
@@ -88,7 +88,7 @@ export default function TaskDetailsDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close task details"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
             >
               <IconClose />
             </button>
@@ -205,7 +205,7 @@ export default function TaskDetailsDrawer({
                 <button
                   type="button"
                   onClick={() => onAssignTask(task)}
-                  className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                  className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                 >
                   <span>Assign Employee</span>
                   <IconArrowRight className="w-[12px] h-[12px] text-[#F5D66F]" />
@@ -216,7 +216,7 @@ export default function TaskDetailsDrawer({
                 <button
                   type="button"
                   onClick={() => onReassignTask(task)}
-                  className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border border-[#292929] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:bg-[#F5D66F]/45 cursor-pointer"
+                  className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#292929] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:bg-[#F5D66F]/45 cursor-pointer"
                 >
                   <span>Reassign Task</span>
                 </button>
@@ -226,7 +226,7 @@ export default function TaskDetailsDrawer({
                 <button
                   type="button"
                   onClick={() => onOpenTaskReviews(task)}
-                  className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                  className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                 >
                   <span>Go to Task Reviews</span>
                   <IconArrowRight className="w-[12px] h-[12px] text-[#F5D66F]" />
@@ -238,7 +238,7 @@ export default function TaskDetailsDrawer({
                   key={nextStage}
                   type="button"
                   onClick={() => onTransitionTask(task.id, nextStage)}
-                  className="h-[34px] rounded-[24px] border border-[#292929] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:bg-[#F5D66F] transition-colors duration-150 cursor-pointer"
+                  className="h-[34px] rounded-[8px] border border-[#292929] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:bg-[#F5D66F] transition-colors duration-150 cursor-pointer"
                 >
                   Move to {nextStage}
                 </button>

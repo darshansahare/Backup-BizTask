@@ -424,7 +424,7 @@ export default function SalesPipelinePage({
             setEditingLead(null);
             setIsFormOpen(true);
           }}
-          className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 cursor-pointer"
+          className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 cursor-pointer"
         >
           <IconPlus className="w-[15px] h-[15px] text-[#F5D66F]" />
           <span>Add Lead</span>
@@ -512,7 +512,7 @@ export default function SalesPipelinePage({
               type="button"
               onClick={() => setShowMobileFilters((p) => !p)}
               aria-expanded={showMobileFilters}
-              className="inline-flex md:hidden h-[38px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[12px] font-medium text-[#292929] cursor-pointer"
+              className="inline-flex md:hidden h-[38px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[12px] font-medium text-[#292929] cursor-pointer"
             >
               <IconFilter />
               <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
@@ -543,7 +543,7 @@ export default function SalesPipelinePage({
                 onClick={() => setViewMode('kanban')}
                 aria-pressed={viewMode === 'kanban'}
                 className={[
-                  'inline-flex h-[28px] items-center gap-1.5 rounded-[24px] px-3 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+                  'inline-flex h-[28px] items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
                   viewMode === 'kanban'
                     ? 'bg-[#292929] text-white'
                     : 'text-[#52524E] hover:text-[#292929]',
@@ -557,7 +557,7 @@ export default function SalesPipelinePage({
                 onClick={() => setViewMode('list')}
                 aria-pressed={viewMode === 'list'}
                 className={[
-                  'inline-flex h-[28px] items-center gap-1.5 rounded-[24px] px-3 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+                  'inline-flex h-[28px] items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
                   viewMode === 'list'
                     ? 'bg-[#292929] text-white'
                     : 'text-[#52524E] hover:text-[#292929]',
@@ -647,7 +647,7 @@ export default function SalesPipelinePage({
             type="button"
             disabled={!hasActiveFilters}
             onClick={handleClearFilters}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             Clear Filters
           </button>

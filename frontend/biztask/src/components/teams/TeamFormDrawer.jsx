@@ -198,7 +198,7 @@ function TeamFormDrawerContent({
             type="button"
             onClick={onClose}
             aria-label="Close team form"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
           >
             <IconClose />
           </button>
@@ -424,13 +424,13 @@ function TeamFormDrawerContent({
             <button
               type="button"
               onClick={onClose}
-              className="h-[38px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[38px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="h-[38px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+              className="h-[38px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
             >
               {editingTeam ? 'Save Team' : 'Create Team'}
             </button>

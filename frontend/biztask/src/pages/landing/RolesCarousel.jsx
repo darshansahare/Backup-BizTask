@@ -127,7 +127,7 @@ export default function RolesCarousel() {
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
-                  className={`relative rounded-full border px-4 py-2 font-body text-[13px] font-semibold transition-colors ${
+                  className={`relative rounded-[8px] border px-4 py-2 font-body text-[13px] font-semibold transition-colors ${
                     isSelected
                       ? 'border-ink bg-white text-ink'
                       : 'border-line bg-white text-muted hover:border-[#C8C4C2] hover:text-ink'
@@ -152,7 +152,7 @@ export default function RolesCarousel() {
               <>
                 <button
                   type="button"
-                  className="grid h-10 w-10 place-items-center rounded-full border border-line bg-white transition-all hover:-translate-y-0.5 hover:border-ink hover:bg-ink hover:text-white"
+                  className="grid h-10 w-10 place-items-center rounded-[8px] border border-line bg-white transition-all hover:-translate-y-0.5 hover:border-ink hover:bg-ink hover:text-white"
                   aria-label="Previous role"
                   onClick={goPrev}
                 >
@@ -160,7 +160,7 @@ export default function RolesCarousel() {
                 </button>
                 <button
                   type="button"
-                  className="grid h-10 w-10 place-items-center rounded-full border border-line bg-white transition-all hover:-translate-y-0.5 hover:border-ink hover:bg-ink hover:text-white"
+                  className="grid h-10 w-10 place-items-center rounded-[8px] border border-line bg-white transition-all hover:-translate-y-0.5 hover:border-ink hover:bg-ink hover:text-white"
                   aria-label="Next role"
                   onClick={goNext}
                 >
@@ -168,7 +168,7 @@ export default function RolesCarousel() {
                 </button>
                 <button
                   type="button"
-                  className="grid h-10 w-10 place-items-center rounded-full border border-line bg-white transition-all hover:-translate-y-0.5 hover:border-ink hover:bg-ink hover:text-white"
+                  className="grid h-10 w-10 place-items-center rounded-[8px] border border-line bg-white transition-all hover:-translate-y-0.5 hover:border-ink hover:bg-ink hover:text-white"
                   aria-label={autoPlay ? 'Pause autoplay' : 'Start autoplay'}
                   title={autoPlay ? 'Pause autoplay' : 'Resume autoplay'}
                   onClick={() => setAutoPlay((v) => !v)}
@@ -180,7 +180,7 @@ export default function RolesCarousel() {
 
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 font-body text-[12px] font-semibold text-muted transition-all hover:border-ink hover:text-ink"
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-line bg-white px-3.5 py-2 font-body text-[12px] font-semibold text-muted transition-all hover:border-ink hover:text-ink"
               aria-pressed={viewMode === 'grid'}
               onClick={() => setViewMode((m) => (m === 'carousel' ? 'grid' : 'carousel'))}
             >

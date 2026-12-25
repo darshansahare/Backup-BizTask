@@ -242,7 +242,7 @@ export default function GrowthAnalyticsChart({
                 onClick={() => setSelectedMetric(m.id)}
                 aria-pressed={active}
                 className={[
-                  'h-[30px] rounded-[20px] border px-3 text-[11px] font-medium transition-colors cursor-pointer',
+                  'h-[30px] rounded-[8px] border px-3 text-[11px] font-medium transition-colors cursor-pointer',
                   active
                     ? 'border-[#292929] bg-[#292929] text-white'
                     : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E] hover:border-[#292929] hover:text-[#292929]',

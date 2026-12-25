@@ -155,7 +155,7 @@ function ClientProfileDrawerContent({
               <button
                 type="button"
                 onClick={() => onEdit(client)}
-                className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <IconEdit className="w-[14px] h-[14px]" />
                 <span>Edit</span>
@@ -165,7 +165,7 @@ function ClientProfileDrawerContent({
               type="button"
               onClick={onClose}
               aria-label="Close client profile"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
             >
               <IconClose />
             </button>
@@ -208,7 +208,7 @@ function ClientProfileDrawerContent({
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
                   className={[
-                    'h-[32px] rounded-[24px] px-3 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+                    'h-[32px] rounded-[8px] px-3 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
                     active
                       ? 'bg-[#292929] text-[#F5D66F]'
                       : 'border border-[#E4E1E0] bg-white text-[#52524E] hover:text-[#292929]',
@@ -374,7 +374,7 @@ function ClientProfileDrawerContent({
                       <button
                         type="button"
                         onClick={() => onOpenTaskDetails(task)}
-                        className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[24px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                        className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                       >
                         <span>Open Task</span>
                         <IconArrowRight className="w-[12px] h-[12px]" />
@@ -476,7 +476,7 @@ function ClientProfileDrawerContent({
                               )
                             }
                             className={[
-                              'h-[28px] rounded-[24px] px-3 text-[11px] font-medium transition-colors duration-150 cursor-pointer',
+                              'h-[28px] rounded-[8px] px-3 text-[11px] font-medium transition-colors duration-150 cursor-pointer',
                               active
                                 ? 'bg-[#292929] text-[#F5D66F]'
                                 : 'border border-[#E4E1E0] bg-white text-[#52524E] hover:border-[#292929]',

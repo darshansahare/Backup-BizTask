@@ -112,14 +112,14 @@ function InvoiceConfirmModalContent({ confirmAction, onClose, onConfirm }) {
           <button
             type="button"
             onClick={onClose}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
           >
             Back
           </button>
           <button
             type="submit"
             className={[
-              'h-[36px] rounded-[24px] px-4 text-[12px] font-medium text-white cursor-pointer',
+              'h-[36px] rounded-[8px] px-4 text-[12px] font-medium text-white cursor-pointer',
               isCancel ? 'bg-[#8E2A2A] hover:bg-[#742121]' : 'bg-[#292929] hover:bg-[#3A3A3A]',
             ].join(' ')}
           >

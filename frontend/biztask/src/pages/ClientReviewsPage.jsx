@@ -268,7 +268,7 @@ export default function ClientReviewsPage({
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={[
-                'inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border px-3.5 text-[12px] font-medium cursor-pointer',
+                'inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border px-3.5 text-[12px] font-medium cursor-pointer',
                 activeTab === tab.id
                   ? 'border-[#292929] bg-[#292929] text-white'
                   : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E]',
@@ -351,7 +351,7 @@ export default function ClientReviewsPage({
                     setFeedbackText('');
                     setFeedbackError('');
                   }}
-                  className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                  className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                 >
                   <IconEye className="w-[13px] h-[13px] text-[#F5D66F]" />
                   <span>{rev.task.status === 'Client Review' ? 'Review & Decide' : 'View Details'}</span>
@@ -393,7 +393,7 @@ export default function ClientReviewsPage({
                 type="button"
                 onClick={() => setSelectedTaskId(null)}
                 aria-label="Close client review drawer"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] cursor-pointer"
               >
                 <IconClose className="w-[15px] h-[15px]" />
               </button>
@@ -422,7 +422,7 @@ export default function ClientReviewsPage({
                           <button
                             type="button"
                             onClick={() => setPreviewFileId((p) => (p === del.id ? null : del.id))}
-                            className="h-[28px] rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium cursor-pointer"
+                            className="h-[28px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium cursor-pointer"
                           >
                             {open ? 'Hide' : 'Preview'}
                           </button>
@@ -431,7 +431,7 @@ export default function ClientReviewsPage({
                             onClick={() =>
                               setNotice(`Authorized download prepared for ${del.name} (backend signed URL required).`)
                             }
-                            className="h-[28px] rounded-[20px] bg-[#292929] px-3 text-[11px] font-medium text-white cursor-pointer"
+                            className="h-[28px] rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white cursor-pointer"
                           >
                             Download
                           </button>
@@ -497,21 +497,21 @@ export default function ClientReviewsPage({
                     <button
                       type="button"
                       onClick={() => handleClientDecision('approve')}
-                      className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                      className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                     >
                       Approve Work
                     </button>
                     <button
                       type="button"
                       onClick={() => handleClientDecision('changes')}
-                      className="h-[34px] rounded-[24px] border border-[#ECC5A1] bg-white px-3.5 text-[12px] font-medium text-[#9A4A12] cursor-pointer"
+                      className="h-[34px] rounded-[8px] border border-[#ECC5A1] bg-white px-3.5 text-[12px] font-medium text-[#9A4A12] cursor-pointer"
                     >
                       Request Changes
                     </button>
                     <button
                       type="button"
                       onClick={() => handleClientDecision('reject')}
-                      className="h-[34px] rounded-[24px] border border-[#E9C1C1] bg-white px-3.5 text-[12px] font-medium text-[#8E2A2A] cursor-pointer"
+                      className="h-[34px] rounded-[8px] border border-[#E9C1C1] bg-white px-3.5 text-[12px] font-medium text-[#8E2A2A] cursor-pointer"
                     >
                       Reject
                     </button>

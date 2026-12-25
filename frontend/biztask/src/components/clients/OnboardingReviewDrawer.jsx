@@ -55,7 +55,7 @@ export default function OnboardingReviewDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close onboarding review"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
           >
             <IconClose />
           </button>
@@ -159,7 +159,7 @@ export default function OnboardingReviewDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Close
           </button>
@@ -168,14 +168,14 @@ export default function OnboardingReviewDrawer({
               <button
                 type="button"
                 onClick={() => onReject(request)}
-                className="h-[36px] rounded-[24px] border border-[#E6B8B8] bg-[#FBE4E4] px-4 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#F7D0D0] cursor-pointer"
+                className="h-[36px] rounded-[8px] border border-[#E6B8B8] bg-[#FBE4E4] px-4 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#F7D0D0] cursor-pointer"
               >
                 Reject
               </button>
               <button
                 type="button"
                 onClick={() => onApprove(request)}
-                className="h-[36px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-[#F5D66F] hover:bg-[#3A3A3A] cursor-pointer"
+                className="h-[36px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-[#F5D66F] hover:bg-[#3A3A3A] cursor-pointer"
               >
                 Approve Client
               </button>

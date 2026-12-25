@@ -177,7 +177,7 @@ function AddMetricDrawerContent({ editingMetric, clients, projects = [], onClose
             type="button"
             onClick={onClose}
             aria-label="Close metric drawer"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E1E0] text-[#52524E] cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E4E1E0] text-[#52524E] cursor-pointer"
           >
             <IconClose className="w-[16px] h-[16px]" />
           </button>
@@ -426,13 +426,13 @@ function AddMetricDrawerContent({ editingMetric, clients, projects = [], onClose
             <button
               type="button"
               onClick={onClose}
-              className="h-[38px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
+              className="h-[38px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="h-[38px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+              className="h-[38px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
             >
               {editingMetric ? 'Save Changes' : 'Save Metric'}
             </button>

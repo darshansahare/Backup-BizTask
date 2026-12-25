@@ -294,7 +294,7 @@ export default function MyTeamPage({
         <button
           type="button"
           onClick={() => setAssignState({ isOpen: true, employee: null })}
-          className="inline-flex h-[38px] shrink-0 items-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-center"
+          className="inline-flex h-[38px] shrink-0 items-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-center"
         >
           <IconPlus className="w-[15px] h-[15px] text-[#F5D66F]" />
           <span>Assign Task</span>
@@ -374,7 +374,7 @@ export default function MyTeamPage({
               type="button"
               onClick={() => setShowMobileFilters((p) => !p)}
               aria-expanded={showMobileFilters}
-              className="md:hidden inline-flex h-[34px] items-center gap-1.5 rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+              className="md:hidden inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
             >
               <IconFilter className="w-[13px] h-[13px]" />
               <span>Filters</span>
@@ -390,7 +390,7 @@ export default function MyTeamPage({
                 aria-pressed={viewMode === 'cards'}
                 onClick={() => setViewMode('cards')}
                 className={[
-                  'inline-flex h-[28px] items-center gap-1 rounded-[18px] px-2.5 text-[11px] font-medium cursor-pointer',
+                  'inline-flex h-[28px] items-center gap-1 rounded-[8px] px-2.5 text-[11px] font-medium cursor-pointer',
                   viewMode === 'cards' ? 'bg-[#292929] text-white' : 'text-[#52524E]',
                 ].join(' ')}
               >
@@ -402,7 +402,7 @@ export default function MyTeamPage({
                 aria-pressed={viewMode === 'list'}
                 onClick={() => setViewMode('list')}
                 className={[
-                  'inline-flex h-[28px] items-center gap-1 rounded-[18px] px-2.5 text-[11px] font-medium cursor-pointer',
+                  'inline-flex h-[28px] items-center gap-1 rounded-[8px] px-2.5 text-[11px] font-medium cursor-pointer',
                   viewMode === 'list' ? 'bg-[#292929] text-white' : 'text-[#52524E]',
                 ].join(' ')}
               >
@@ -552,7 +552,7 @@ export default function MyTeamPage({
                   <button
                     type="button"
                     onClick={() => setSelectedEmployeeId(member.id)}
-                    className="inline-flex h-[32px] items-center gap-1.5 rounded-[18px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                    className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                   >
                     <IconEye className="w-[12px] h-[12px]" />
                     <span>View Profile</span>
@@ -562,7 +562,7 @@ export default function MyTeamPage({
                     <button
                       type="button"
                       onClick={() => setAssignState({ isOpen: true, employee: member })}
-                      className="inline-flex h-[32px] items-center gap-1 rounded-[18px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                      className="inline-flex h-[32px] items-center gap-1 rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                     >
                       <IconPlus className="w-[11px] h-[11px] text-[#F5D66F]" />
                       <span>Assign Task</span>
@@ -623,7 +623,7 @@ export default function MyTeamPage({
                         <button
                           type="button"
                           onClick={() => setSelectedEmployeeId(member.id)}
-                          className="h-[28px] rounded-[16px] border border-[#E4E1E0] bg-white px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                          className="h-[28px] rounded-[8px] border border-[#E4E1E0] bg-white px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                         >
                           View Profile
                         </button>
@@ -631,7 +631,7 @@ export default function MyTeamPage({
                           <button
                             type="button"
                             onClick={() => setAssignState({ isOpen: true, employee: member })}
-                            className="h-[28px] rounded-[16px] bg-[#292929] px-2.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                            className="h-[28px] rounded-[8px] bg-[#292929] px-2.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                           >
                             Assign
                           </button>

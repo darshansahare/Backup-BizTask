@@ -200,7 +200,7 @@ export default function ClientWorkRequestsPage({
         <button
           type="button"
           onClick={() => setIsDrawerOpen(true)}
-          className="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-auto"
+          className="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-auto"
         >
           <IconPlus className="w-[14px] h-[14px] text-[#F5D66F]" />
           <span>New Request</span>
@@ -272,7 +272,7 @@ export default function ClientWorkRequestsPage({
               type="button"
               onClick={() => setStatusFilter(st)}
               className={[
-                'h-[32px] rounded-[24px] px-3.5 text-[12px] font-medium cursor-pointer',
+                'h-[32px] rounded-[8px] px-3.5 text-[12px] font-medium cursor-pointer',
                 statusFilter === st
                   ? 'bg-[#292929] text-white'
                   : 'border border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E]',
@@ -369,7 +369,7 @@ export default function ClientWorkRequestsPage({
                 type="button"
                 onClick={() => setIsDrawerOpen(false)}
                 aria-label="Close work request drawer"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] cursor-pointer"
               >
                 <IconClose className="w-[15px] h-[15px]" />
               </button>
@@ -512,13 +512,13 @@ export default function ClientWorkRequestsPage({
                 <button
                   type="button"
                   onClick={() => setIsDrawerOpen(false)}
-                  className="h-[36px] rounded-[24px] border border-[#E4E1E0] px-4 text-[12px] font-medium cursor-pointer"
+                  className="h-[36px] rounded-[8px] border border-[#E4E1E0] px-4 text-[12px] font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-[36px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                  className="h-[36px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                 >
                   {isSubmitting ? 'Submitting...' : 'Submit Request'}
                 </button>

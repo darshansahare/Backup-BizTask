@@ -96,7 +96,7 @@ function RecordPaymentModalContent({ invoice, onClose, onRecordPayment }) {
             type="button"
             onClick={onClose}
             aria-label="Close payment modal"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] text-[#52524E] cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] text-[#52524E] cursor-pointer"
           >
             <IconClose className="w-[15px] h-[15px]" />
           </button>
@@ -194,13 +194,13 @@ function RecordPaymentModalContent({ invoice, onClose, onRecordPayment }) {
           <button
             type="button"
             onClick={onClose}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="h-[36px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            className="h-[36px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             Save Payment
           </button>

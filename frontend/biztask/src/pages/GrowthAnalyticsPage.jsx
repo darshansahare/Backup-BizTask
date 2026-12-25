@@ -146,7 +146,7 @@ export default function GrowthAnalyticsPage({
           <button
             type="button"
             onClick={() => setDrawerState({ isOpen: true, editingMetric: null })}
-            className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
           >
             <IconPlus className="w-[15px] h-[15px] text-[#F5D66F]" />
             <span>Add Metrics</span>
@@ -185,7 +185,7 @@ export default function GrowthAnalyticsPage({
               <button
                 type="button"
                 onClick={() => setAnalyticsAttempt((n) => n + 1)}
-                className="rounded-full border border-[#E4E1E0] bg-[#F8F8F6] px-2.5 py-0.5 text-[11px] font-medium text-[#292929] hover:bg-[#E4E1E0]/50 cursor-pointer"
+                className="rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-2.5 py-0.5 text-[11px] font-medium text-[#292929] hover:bg-[#E4E1E0]/50 cursor-pointer"
               >
                 Retry
               </button>
@@ -208,7 +208,7 @@ export default function GrowthAnalyticsPage({
                 aria-selected={activeTab === 'business'}
                 onClick={() => setActiveTab('business')}
                 className={[
-                  'h-[36px] rounded-[24px] border px-4 text-[12px] font-medium transition-colors cursor-pointer',
+                  'h-[36px] rounded-[8px] border px-4 text-[12px] font-medium transition-colors cursor-pointer',
                   activeTab === 'business'
                     ? 'border-[#292929] bg-[#292929] text-white'
                     : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E] hover:border-[#292929] hover:text-[#292929]',
@@ -224,7 +224,7 @@ export default function GrowthAnalyticsPage({
               aria-selected={activeTab === 'client'}
               onClick={() => setActiveTab('client')}
               className={[
-                'h-[36px] rounded-[24px] border px-4 text-[12px] font-medium transition-colors cursor-pointer',
+                'h-[36px] rounded-[8px] border px-4 text-[12px] font-medium transition-colors cursor-pointer',
                 activeTab === 'client'
                   ? 'border-[#292929] bg-[#292929] text-white'
                   : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E] hover:border-[#292929] hover:text-[#292929]',
@@ -249,7 +249,7 @@ export default function GrowthAnalyticsPage({
                     onClick={() => setRangeId(opt.id)}
                     aria-pressed={active}
                     className={[
-                      'h-[28px] rounded-[20px] px-3 text-[11px] font-medium transition-colors cursor-pointer',
+                      'h-[28px] rounded-[8px] px-3 text-[11px] font-medium transition-colors cursor-pointer',
                       active
                         ? 'bg-[#292929] text-white'
                         : 'text-[#52524E] hover:text-[#292929]',
@@ -304,7 +304,7 @@ export default function GrowthAnalyticsPage({
             <button
               type="button"
               onClick={() => setAnalyticsAttempt((n) => n + 1)}
-              className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white cursor-pointer"
+              className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white cursor-pointer"
             >
               Retry
             </button>

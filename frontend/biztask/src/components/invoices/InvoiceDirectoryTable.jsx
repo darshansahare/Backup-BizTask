@@ -141,7 +141,7 @@ export default function InvoiceDirectoryTable({
                         type="button"
                         onClick={() => onSelectInvoice(inv)}
                         aria-label={`View ${inv.invoiceNumber}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer"
                       >
                         <IconEye className="w-[14px] h-[14px]" />
                       </button>
@@ -153,7 +153,7 @@ export default function InvoiceDirectoryTable({
                             setOpenMenuId((prev) => (prev === inv.id ? null : inv.id))
                           }
                           aria-label={`More actions for ${inv.invoiceNumber}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#52524E] hover:border-[#292929] hover:text-[#292929] cursor-pointer"
+                          className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#52524E] hover:border-[#292929] hover:text-[#292929] cursor-pointer"
                         >
                           <IconMoreVertical className="w-[14px] h-[14px]" />
                         </button>
@@ -309,7 +309,7 @@ export default function InvoiceDirectoryTable({
                 <button
                   type="button"
                   onClick={() => onSelectInvoice(inv)}
-                  className="h-[30px] rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+                  className="h-[30px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
                 >
                   Details
                 </button>
@@ -317,7 +317,7 @@ export default function InvoiceDirectoryTable({
                   <button
                     type="button"
                     onClick={() => onPreviewInvoice(inv)}
-                    className="h-[30px] rounded-[20px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+                    className="h-[30px] rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
                   >
                     Preview
                   </button>
@@ -328,7 +328,7 @@ export default function InvoiceDirectoryTable({
                       <button
                         type="button"
                         onClick={() => onRecordPayment(inv)}
-                        className="h-[30px] rounded-[20px] bg-[#292929] px-3 text-[11px] font-medium text-white cursor-pointer"
+                        className="h-[30px] rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white cursor-pointer"
                       >
                         Record Pay
                       </button>
@@ -354,7 +354,7 @@ export default function InvoiceDirectoryTable({
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
               aria-label="Previous page"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] disabled:opacity-40 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] disabled:opacity-40 cursor-pointer"
             >
               <IconChevronLeft className="w-[14px] h-[14px]" />
             </button>
@@ -365,7 +365,7 @@ export default function InvoiceDirectoryTable({
                 type="button"
                 onClick={() => onPageChange(p)}
                 className={[
-                  'h-8 min-w-[32px] rounded-full px-2 text-[12px] font-semibold cursor-pointer',
+                  'h-8 min-w-[32px] rounded-[6px] px-2 text-[12px] font-semibold cursor-pointer',
                   p === page
                     ? 'bg-[#292929] text-[#F5D66F]'
                     : 'border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6]',
@@ -380,7 +380,7 @@ export default function InvoiceDirectoryTable({
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
               aria-label="Next page"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] disabled:opacity-40 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] disabled:opacity-40 cursor-pointer"
             >
               <IconChevronRight className="w-[14px] h-[14px]" />
             </button>

@@ -487,14 +487,14 @@ export default function TeamLeadDashboard({
           </p>
         </div>
 
-        {!attendanceLoaded ? attendanceLoadFailed ? <button type="button" onClick={() => window.dispatchEvent(new Event('focus'))} className="inline-flex h-[38px] shrink-0 items-center justify-center rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer self-start sm:self-center">Retry Attendance Load</button> : <button type="button" disabled className="inline-flex h-[38px] shrink-0 items-center justify-center rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#666662] cursor-wait self-start sm:self-center">Loading Attendance…</button> : !isCheckedIn ? <button
+        {!attendanceLoaded ? attendanceLoadFailed ? <button type="button" onClick={() => window.dispatchEvent(new Event('focus'))} className="inline-flex h-[38px] shrink-0 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer self-start sm:self-center">Retry Attendance Load</button> : <button type="button" disabled className="inline-flex h-[38px] shrink-0 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#666662] cursor-wait self-start sm:self-center">Loading Attendance…</button> : !isCheckedIn ? <button
           type="button"
           onClick={() => setIsCheckInOpen(true)}
-          className="inline-flex h-[38px] shrink-0 items-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer self-start sm:self-center"
+          className="inline-flex h-[38px] shrink-0 items-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer self-start sm:self-center"
         >
           <IconAttendance className="w-[15px] h-[15px] text-[#F5D66F]" />
           <span>Check In</span>
-        </button> : !isCheckedOut ? <button type="button" onClick={handleCheckOut} className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-center"><IconAttendance className="w-[15px] h-[15px] text-[#F5D66F]" /><span>Check Out</span></button> : <span className="inline-flex h-[38px] items-center gap-2 rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929]"><IconCheckCircle className="w-[15px] h-[15px] text-[#1F4A2E]" />Checked Out ({formatTime12hSimple(todayAttendance.checkOut)})</span>}
+        </button> : !isCheckedOut ? <button type="button" onClick={handleCheckOut} className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-center"><IconAttendance className="w-[15px] h-[15px] text-[#F5D66F]" /><span>Check Out</span></button> : <span className="inline-flex h-[38px] items-center gap-2 rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929]"><IconCheckCircle className="w-[15px] h-[15px] text-[#1F4A2E]" />Checked Out ({formatTime12hSimple(todayAttendance.checkOut)})</span>}
       </section>
 
       {attendanceNotice && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#D7CCB1] bg-[#E7DDC5]/65 px-4 py-2.5 text-[12px] text-[#292929]"><span>{attendanceNotice}</span><button type="button" onClick={() => setAttendanceNotice('')} className="text-[11px] font-semibold underline cursor-pointer">Dismiss</button></div>}
@@ -586,7 +586,7 @@ export default function TeamLeadDashboard({
                       aria-pressed={active}
                       onClick={() => setTaskPeriod(opt.id)}
                       className={[
-                        'h-[28px] rounded-[20px] px-2.5 text-[11px] font-medium transition-colors cursor-pointer',
+                        'h-[28px] rounded-[8px] px-2.5 text-[11px] font-medium transition-colors cursor-pointer',
                         active
                           ? 'bg-[#292929] text-white'
                           : 'text-[#52524E] hover:text-[#292929]',
@@ -686,7 +686,7 @@ export default function TeamLeadDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('reviews-reports')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>Task Reviews</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -724,7 +724,7 @@ export default function TeamLeadDashboard({
                       onClick={() =>
                         onNavigate('reviews-reports', { openReviewTaskId: item.taskId })
                       }
-                      className="inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-[20px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-center"
+                      className="inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-[8px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-center"
                     >
                       <span>Review</span>
                       <IconArrowRight className="w-[12px] h-[12px] text-[#F5D66F]" />
@@ -744,7 +744,7 @@ export default function TeamLeadDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('daily-reports')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>View Reports</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -797,7 +797,7 @@ export default function TeamLeadDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('tasks')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>Team Tasks</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -855,7 +855,7 @@ export default function TeamLeadDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('meetings')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>Meetings</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -876,7 +876,7 @@ export default function TeamLeadDashboard({
                       <button
                         type="button"
                         onClick={() => onNavigate('meetings')}
-                        className="flex w-full items-start justify-between gap-2.5 rounded-[14px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 text-left hover:border-[#292929] hover:bg-[#F8F8F6] transition-colors cursor-pointer"
+                        className="flex w-full items-start justify-between gap-2.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 text-left hover:border-[#292929] hover:bg-[#F8F8F6] transition-colors cursor-pointer"
                       >
                         <div className="flex items-start gap-2.5 min-w-0">
                           <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white border border-[#E4E1E0] text-[#292929]">

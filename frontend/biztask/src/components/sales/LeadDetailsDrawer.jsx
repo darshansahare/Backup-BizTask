@@ -109,7 +109,7 @@ function LeadDetailsDrawerContent({
             <button
               type="button"
               onClick={() => onEdit(lead)}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               <IconEdit className="w-[14px] h-[14px]" />
               <span>Edit</span>
@@ -118,7 +118,7 @@ function LeadDetailsDrawerContent({
               type="button"
               onClick={onClose}
               aria-label="Close lead details"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
             >
               <IconClose />
             </button>
@@ -150,7 +150,7 @@ function LeadDetailsDrawerContent({
               <button
                 type="button"
                 onClick={onNavigateOnboarding}
-                className="inline-flex h-[30px] items-center gap-1 rounded-[24px] bg-[#292929] px-3 text-[11px] font-medium text-[#F5D66F] cursor-pointer"
+                className="inline-flex h-[30px] items-center gap-1 rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-[#F5D66F] cursor-pointer"
               >
                 <span>Client Onboarding</span>
                 <IconArrowRight className="w-[12px] h-[12px]" />
@@ -279,7 +279,7 @@ function LeadDetailsDrawerContent({
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="h-[32px] rounded-[24px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                className="h-[32px] rounded-[8px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
               >
                 Schedule Follow-up
               </button>
@@ -304,7 +304,7 @@ function LeadDetailsDrawerContent({
               <button
                 type="submit"
                 disabled={!newNote.trim()}
-                className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-45 cursor-pointer"
+                className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-45 cursor-pointer"
               >
                 Log Note
               </button>

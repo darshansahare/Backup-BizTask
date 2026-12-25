@@ -146,7 +146,7 @@ export default function NotificationsSettingsPanel({
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="h-[32px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[32px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               Mark all as read
             </button>
@@ -164,7 +164,7 @@ export default function NotificationsSettingsPanel({
                 type="button"
                 onClick={() => setFilterMode(tab.id)}
                 className={[
-                  'h-[32px] rounded-[20px] border px-3 text-[11px] font-medium cursor-pointer',
+                  'h-[32px] rounded-[8px] border px-3 text-[11px] font-medium cursor-pointer',
                   filterMode === tab.id
                     ? 'border-[#292929] bg-[#292929] text-white'
                     : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E]',
@@ -227,7 +227,7 @@ export default function NotificationsSettingsPanel({
                 <button
                   type="button"
                   onClick={() => onSelectNotification(item)}
-                  className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-[20px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer self-start sm:self-center"
+                  className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer self-start sm:self-center"
                 >
                   <span>Open</span>
                   <IconArrowRight className="w-[12px] h-[12px]" />

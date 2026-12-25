@@ -42,14 +42,14 @@ export default function ContentDeleteModal({ item, onClose, onConfirmDelete }) {
           <button
             type="button"
             onClick={onClose}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Keep Content
           </button>
           <button
             type="button"
             onClick={() => onConfirmDelete(item)}
-            className="h-[36px] rounded-[24px] bg-[#8E2A2A] px-4 text-[12px] font-medium text-white hover:bg-[#742121] cursor-pointer"
+            className="h-[36px] rounded-[8px] bg-[#8E2A2A] px-4 text-[12px] font-medium text-white hover:bg-[#742121] cursor-pointer"
           >
             Confirm Delete
           </button>

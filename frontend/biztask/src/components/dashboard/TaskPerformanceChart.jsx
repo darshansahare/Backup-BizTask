@@ -201,7 +201,7 @@ export default function TaskPerformanceChart({
                 onClick={() => onPeriodChange(tab.id)}
                 aria-pressed={active}
                 className={[
-                  'h-[28px] rounded-[24px] px-3 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+                  'h-[28px] rounded-[8px] px-3 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
                   active
                     ? 'bg-[#292929] text-white'
                     : 'text-[#52524E] hover:text-[#292929]',

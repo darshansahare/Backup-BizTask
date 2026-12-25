@@ -67,7 +67,7 @@ export default function ClientFeedbackView({ feedbackItems, onSelectFeedback }) 
                   <button
                     type="button"
                     onClick={() => onSelectFeedback(fb)}
-                    className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                    className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                   >
                     <IconEye className="w-[13px] h-[13px]" />
                     <span>View Feedback</span>
@@ -103,7 +103,7 @@ export default function ClientFeedbackView({ feedbackItems, onSelectFeedback }) 
               <button
                 type="button"
                 onClick={() => onSelectFeedback(fb)}
-                className="h-[32px] rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+                className="h-[32px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
               >
                 View
               </button>
