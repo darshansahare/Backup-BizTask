@@ -24,6 +24,19 @@ export const fetchMyAttendance = async (token) => {
   return data;
 };
 
+export const verifyOfficeCheckIn = async (token, payload) => {
+  const res = await fetch(`${API_BASE_URL}/attendance/verify-office`, {
+    method: 'POST',
+    headers: headers(token, true),
+    body: JSON.stringify(payload),
+  });
+  const data = await parseJsonSafe(res);
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || 'Unable to verify office network and location.');
+  }
+  return data;
+};
+
 export const checkInAttendance = async (token, payload) => {
   const res = await fetch(`${API_BASE_URL}/attendance/check-in`, {
     method: 'POST',

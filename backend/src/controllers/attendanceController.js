@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import pool from '../config/postgres.js';
+import { parseCoordinate, verifyOfficeGeofence } from '../utils/officeGeofence.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { notifyAdmins, notifyEmployeeCode } from '../services/notificationService.js';
 import { awardPerformancePoints } from '../services/performanceService.js';
@@ -108,86 +109,25 @@ const getServerHHMM = (date = new Date()) =>
 
 const toDateOnly = (val) => formatPgDate(val);
 
-const haversineMeters = (lat1, lon1, lat2, lon2) => {
-  const R = 6371000;
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
+export const verifyOfficeCheckIn = async (req, res) => {
+  try {
+    const workMode = req.body?.workMode === 'WFH' ? 'WFH' : 'Present';
+    const geo = verifyOfficeGeofence(req.body?.lat, req.body?.lng, workMode);
 
-const verifyGeofence = (lat, lng, workMode) => {
-  const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
-  if (!hasCoords) {
-    return { valid: false, verified: false, distanceMeters: null, reason: 'Valid GPS coordinates are required for check-in.' };
+    return res.status(200).json({
+      success: true,
+      workMode,
+      location: {
+        verified: geo.valid,
+        distanceMeters: geo.distanceMeters,
+        message: geo.reason,
+      },
+      ready: Boolean(geo.valid),
+    });
+  } catch (error) {
+    console.error('Verify office check-in error:', error);
+    return res.status(500).json({ success: false, message: 'Unable to verify office location.' });
   }
-
-  const officeLat = Number(process.env.OFFICE_LAT);
-  const officeLng = Number(process.env.OFFICE_LNG);
-  const radius = Number(process.env.OFFICE_GEOFENCE_RADIUS_METERS || 500);
-
-  if (!Number.isFinite(officeLat) || !Number.isFinite(officeLng)) {
-    return { valid: true, verified: true, distanceMeters: null, reason: 'GPS captured (no office geofence coordinates configured).' };
-  }
-
-  const distanceMeters = Math.round(haversineMeters(lat, lng, officeLat, officeLng));
-  if (workMode === 'WFH') {
-    return { valid: true, verified: true, distanceMeters, reason: 'WFH location recorded.' };
-  }
-
-  if (distanceMeters > radius) {
-    return {
-      valid: false,
-      verified: false,
-      distanceMeters,
-      reason: `You are ${distanceMeters}m away from the office geofence (allowed: ${radius}m). Switch to WFH if working remotely.`,
-    };
-  }
-
-  return { valid: true, verified: true, distanceMeters, reason: `Within office geofence (${distanceMeters}m).` };
-};
-
-const verifyOfficeNetwork = (req, workMode) => {
-  const forwarded = req.headers['x-forwarded-for'];
-  const rawIp = Array.isArray(forwarded)
-    ? forwarded[0]
-    : typeof forwarded === 'string'
-      ? forwarded.split(',')[0].trim()
-      : req.socket?.remoteAddress || req.ip || '';
-  const clientIp = rawIp.replace(/^::ffff:/, '');
-
-  const configured = (process.env.OFFICE_TRUSTED_IPS || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  if (workMode === 'WFH') {
-    return {
-      verified: true,
-      ip: clientIp,
-      note: 'Remote WFH network session recorded by server.',
-    };
-  }
-
-  if (configured.length === 0) {
-    return {
-      verified: true,
-      ip: clientIp,
-      note: `Server network check recorded (${clientIp || 'unknown IP'}). Configure OFFICE_TRUSTED_IPS for strict subnet enforcement.`,
-    };
-  }
-
-  const matched = configured.some((prefix) => clientIp === prefix || clientIp.startsWith(prefix));
-  return {
-    verified: matched,
-    ip: clientIp,
-    note: matched
-      ? `Verified trusted office network (${clientIp}).`
-      : `Client IP (${clientIp}) is outside configured office network ranges.`,
-  };
 };
 
 const resolveEmployeeContext = async (userId) => {
@@ -346,8 +286,8 @@ export const checkIn = async (req, res) => {
     const serverDate = getServerDateStr(now);
     const serverTime = getServerHHMM(now);
     const workMode = req.body?.workMode === 'WFH' ? 'WFH' : 'Present';
-    const lat = Number(req.body?.lat);
-    const lng = Number(req.body?.lng);
+    const lat = parseCoordinate(req.body?.lat);
+    const lng = parseCoordinate(req.body?.lng);
     const accuracy = req.body?.accuracy != null ? Number(req.body.accuracy) : null;
     const selfieDataUrl = req.body?.selfieDataUrl;
 
@@ -363,15 +303,16 @@ export const checkIn = async (req, res) => {
       });
     }
 
-    const geo = verifyGeofence(lat, lng, workMode);
+    const geo = verifyOfficeGeofence(req.body?.lat, req.body?.lng, workMode);
     if (!geo.valid) {
       return res.status(403).json({ success: false, message: geo.reason });
     }
 
-    const net = verifyOfficeNetwork(req, workMode);
-    if (!net.verified && process.env.OFFICE_TRUSTED_IPS) {
-      return res.status(403).json({ success: false, message: net.note });
-    }
+    const net = {
+      verified: true,
+      ip: String(req.ip || req.socket?.remoteAddress || '').replace(/^::ffff:/, '') || null,
+      note: workMode === 'WFH' ? 'WFH location recorded.' : 'Office location verification active.',
+    };
 
     const selfie = await saveTemporarySelfie({
       employeeCode: ctx.attendanceCode,
