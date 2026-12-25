@@ -265,10 +265,7 @@ export default function TopHeader({
                   ))}
                 </ul>}
 
-                <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#E4E1E0] pt-2.5">
-                  <span className="text-[10px] text-[#8A8A85]">
-                    Prepared for Socket.IO stream
-                  </span>
+                <div className="mt-2 flex items-center justify-end gap-2 border-t border-[#E4E1E0] pt-2.5">
                   <button
                     type="button"
                     onClick={() => {

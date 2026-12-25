@@ -77,7 +77,7 @@ export default function GrowthAnalyticsPage({
     }).catch((error) => {
       if (cancelled) return;
       setLiveAnalytics(null);
-      setAnalyticsError(error.message || 'Could not load Growth Analytics from the backend.');
+      setAnalyticsError(error.message || 'Could not load Growth Analytics.');
     }).finally(() => {
       if (!cancelled) setAnalyticsLoading(false);
     });
@@ -300,7 +300,7 @@ export default function GrowthAnalyticsPage({
         ) : analyticsError || !businessData ? (
           <div className="rounded-[14px] border border-[#E9C1C1] bg-[#FBE4E4]/50 px-5 py-10 text-center space-y-3" role="alert">
             <p className="text-[14px] font-semibold text-[#8E2A2A]">Unable to load Business Growth Analytics</p>
-            <p className="text-[12px] text-[#52524E]">{analyticsError || 'Backend analytics data is currently unavailable.'}</p>
+            <p className="text-[12px] text-[#52524E]">{analyticsError || 'Analytics data is currently unavailable.'}</p>
             <button
               type="button"
               onClick={() => setAnalyticsAttempt((n) => n + 1)}

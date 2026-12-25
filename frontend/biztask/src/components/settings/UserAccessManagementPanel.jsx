@@ -152,7 +152,7 @@ export default function UserAccessManagementPanel({
         </div>
         <p className="text-[12px] text-[#52524E]">
           Account provisioning and credential workflows are restricted to authorized Super Admin and
-          Admin portals and enforced by the backend.
+          Admin portals.
         </p>
       </div>
     );

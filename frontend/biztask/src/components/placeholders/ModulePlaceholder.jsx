@@ -31,7 +31,7 @@ export default function ModulePlaceholder({
           className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#E4E1E0] bg-[#E7DDC5]/60 px-4 py-3"
         >
           <p className="text-[12px] font-medium text-[#292929]">
-            Mock logout triggered for {user.name} ({user.roleTitle}). Backend authentication will handle session termination.
+            You have signed out of {user.name} ({user.roleTitle}).
           </p>
           <button
             type="button"

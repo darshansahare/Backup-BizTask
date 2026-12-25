@@ -109,8 +109,7 @@ export default function InvoicePreviewModal({ invoice, onClose, apiToken = '' })
                 Managed Agency Billing · BizTask Platform
               </p>
               <p className="mt-0.5 text-[11px] text-[#6E6E6B]">
-                Official tax & remittance coordinates are populated by backend billing services upon
-                issuance.
+                Official tax & remittance details are included automatically upon issuance.
               </p>
             </div>
 

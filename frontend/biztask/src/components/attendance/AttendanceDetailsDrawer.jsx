@@ -55,7 +55,7 @@ export default function AttendanceDetailsDrawer({ detail, authToken = '', onClos
         loading: false,
         dataUrl: null,
         expired: false,
-        error: 'Authenticated backend session required to load selfie image.',
+        error: 'Please sign in to view the check-in selfie.',
       });
       return undefined;
     }
@@ -187,7 +187,7 @@ export default function AttendanceDetailsDrawer({ detail, authToken = '', onClos
               </h3>
               <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#666662]">
                 <IconLock className="w-[11px] h-[11px]" />
-                Backend-Controlled
+                Protected
               </span>
             </div>
 
@@ -218,7 +218,7 @@ export default function AttendanceDetailsDrawer({ detail, authToken = '', onClos
                         Verified Check-in Selfie Token · {employee.id}
                       </p>
                       <p className="mt-1 text-[11px] text-[#666662]">
-                        Authenticated backend session required to stream selfie image.
+                        Please sign in to view the check-in selfie.
                       </p>
                     </div>
                   )}
@@ -251,8 +251,8 @@ export default function AttendanceDetailsDrawer({ detail, authToken = '', onClos
               <div>
                 <p className="font-medium text-[#292929]">{record.gpsZone}</p>
                 <p className="mt-0.5 text-[11px] text-[#666662]">
-                  GPS verification runs server-side during check-in; raw coordinates are excluded from
-                  frontend mock storage.
+                  Location is verified during check-in; raw coordinates are not stored in the
+                  browser.
                 </p>
               </div>
             </div>
@@ -278,8 +278,8 @@ export default function AttendanceDetailsDrawer({ detail, authToken = '', onClos
                 />
               </div>
               <p className="text-[11px] text-[#52524E]">
-                Employees must submit a daily work report prior to manual checkout. Automated 7:00 PM
-                In-app and email report reminders are sent by the backend at 7:00 PM IST.
+                Employees must submit a daily work report prior to manual checkout. Automated report
+                reminders are sent at 7:00 PM IST.
               </p>
             </div>
           </section>

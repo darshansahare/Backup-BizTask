@@ -183,9 +183,8 @@ export default function ActivityDetailsDrawer({
           <div className="flex items-start gap-2.5 rounded-[12px] border border-[#E4E1E0] bg-[#E7DDC5]/35 px-3.5 py-3 text-[11px] text-[#3F3522]">
             <IconLock className="w-[14px] h-[14px] mt-0.5 shrink-0" />
             <p>
-              Activity logs are immutable and strictly read-only. Secrets, passwords, JWTs,
-              attendance photos, and raw GPS coordinates are excluded by policy. Production events
-              are stored in Cassandra and retrieved via backend REST APIs + Socket.IO.
+              Activity logs are immutable and strictly read-only. Secrets, passwords, tokens,
+              attendance photos, and raw GPS coordinates are excluded by policy.
             </p>
           </div>
         </div>

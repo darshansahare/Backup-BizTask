@@ -17,7 +17,9 @@ export default function Footer({ onNavigate }) {
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1.2fr_2fr]">
           <div>
-            <img src="/biztask-logo.png" alt="BizTask" className="h-10 w-auto" />
+            <div className="inline-flex items-center rounded-[10px] bg-black px-3.5 py-2">
+              <img src="/assets/biztask-logo.png" alt="BizTask" className="h-9 w-auto object-contain" />
+            </div>
             <p className="mt-3.5 max-w-[340px] text-[14.5px] text-muted">
               Bringing people, projects and progress together. One connected workspace to help teams
               collaborate, stay organized and deliver better work.

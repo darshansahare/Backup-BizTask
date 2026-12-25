@@ -293,7 +293,7 @@ function SubmissionDetailsDrawerContent({
                             <button
                               type="button"
                               onClick={() => {
-                                setDownloadNotice(`Demo download prepared for ${del.name} (backend signed URL required).`);
+                                setDownloadNotice(`File download is currently unavailable for ${del.name}.`);
                                 setTimeout(() => setDownloadNotice(''), 3000);
                               }}
                               className="h-[30px] rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
@@ -308,8 +308,7 @@ function SubmissionDetailsDrawerContent({
                             <p className="font-semibold text-[#292929]">Deliverable File Preview</p>
                             <p className="mt-1">
                               Asset: <span className="font-medium text-[#292929]">{del.name}</span> ·
-                              Author: {del.submittedBy}. Signed file previews stream from secure object
-                              storage once backend integration is connected.
+                              Author: {del.submittedBy}. File preview is currently unavailable.
                             </p>
                           </div>
                         )}

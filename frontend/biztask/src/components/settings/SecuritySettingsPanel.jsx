@@ -34,7 +34,7 @@ export default function SecuritySettingsPanel() {
     setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
     setErrors({});
     setStatusNotice(
-      'Password input validated. Actual password update requires backend authentication API confirmation (and supports first-login password reset policy).',
+      'Password format validated. Password updates require active session confirmation.',
     );
   };
 
@@ -121,8 +121,8 @@ export default function SecuritySettingsPanel() {
         <div className="flex items-start gap-2 rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 py-2.5 text-[11px] text-[#52524E]">
           <IconLock className="w-[14px] h-[14px] mt-0.5 shrink-0" />
           <span>
-            Passwords are never stored or persisted in browser storage. Mandatory first-login
-            password changes and password hashing are enforced by backend authentication services.
+            Passwords are never stored in browser storage. Password updates and first-login
+            password resets are verified securely.
           </span>
         </div>
 

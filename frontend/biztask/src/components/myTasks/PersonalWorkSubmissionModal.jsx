@@ -294,8 +294,7 @@ function PersonalWorkSubmissionContent({ task, onClose, onSubmitWork }) {
           </div>
 
           <p className="rounded-[10px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 py-2 text-[11px] text-[#52524E]">
-            Mock submission records are saved to shared task state. Actual file storage and
-            authorized review routing are handled by the backend API.
+            Your submission is saved and routed to the appropriate reviewer.
           </p>
         </form>
 

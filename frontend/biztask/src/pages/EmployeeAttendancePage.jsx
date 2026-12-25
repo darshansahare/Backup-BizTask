@@ -441,7 +441,7 @@ export default function EmployeeAttendancePage({
           <div className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6] p-3.5 space-y-1">
             <p className="font-semibold text-[#292929]">7:00 PM Reminder Policy</p>
             <p className="text-[11px] text-[#52524E]">
-              Backend scheduler sends a mandatory in-app and email reminder every day at 7:00 PM IST.
+              An automated in-app and email reminder is sent every day at 7:00 PM IST.
             </p>
           </div>
         </div>

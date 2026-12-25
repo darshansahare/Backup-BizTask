@@ -429,7 +429,7 @@ export default function ClientReviewsPage({
                           <button
                             type="button"
                             onClick={() =>
-                              setNotice(`Authorized download prepared for ${del.name} (backend signed URL required).`)
+                              setNotice(`File download is currently unavailable for ${del.name}.`)
                             }
                             className="h-[28px] rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white cursor-pointer"
                           >
@@ -439,7 +439,7 @@ export default function ClientReviewsPage({
                       </div>
                       {open && (
                         <p className="rounded-[8px] bg-[#F8F8F6] p-2.5 text-[11px] text-[#52524E]">
-                          Preview stream for <strong>{del.name}</strong> loads via authorized backend storage URL.
+                          Preview is currently unavailable for <strong>{del.name}</strong>.
                         </p>
                       )}
                     </div>

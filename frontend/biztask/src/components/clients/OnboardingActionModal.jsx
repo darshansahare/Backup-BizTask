@@ -69,7 +69,7 @@ function OnboardingActionModalContent({
               Approve <strong className="text-[#292929]">{request.companyName}</strong> ({request.contactPerson}) and add them to the active Client Directory?
             </p>
             <p className="mt-2 rounded-[12px] border border-[#D7CCB1] bg-[#E7DDC5]/50 px-3 py-2 text-[11px] text-[#52524E]">
-              Backend integration will provision the client portal account and email temporary login credentials to {request.email}.
+              Approving this request will set up the client portal account and send login instructions to {request.email}.
             </p>
             <div className="mt-5 flex items-center justify-end gap-2.5">
               <button

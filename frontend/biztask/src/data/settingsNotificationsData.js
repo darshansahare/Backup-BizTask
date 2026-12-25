@@ -94,7 +94,7 @@ export const INITIAL_NOTIFICATION_PREFERENCES = [
     email: true,
     whatsapp: false,
     mandatory: true,
-    policyNote: 'Mandatory backend policy (cannot be disabled)',
+    policyNote: 'Mandatory policy (cannot be disabled)',
   },
   {
     id: 'pref-security',
@@ -645,7 +645,7 @@ export const ROLE_PERMISSIONS_OVERVIEW = [
     capabilities: [
       'Full operational parity across Tasks, Employees, Teams, Clients & Finance',
       'Approve client onboarding requests synced from Google Forms',
-      'Review daily reports, export ExcelJS / PDFKit summaries & inspect Activity Logs',
+      'Review daily reports, export Excel / PDF summaries & inspect Activity Logs',
       'Cannot modify, deactivate, or delete Super Admin or fellow Admin accounts',
     ],
   },
@@ -677,7 +677,7 @@ export const ROLE_PERMISSIONS_OVERVIEW = [
     role: 'Client',
     badgeLabel: 'Client',
     summary: 'Tenant-isolated view of own projects, approvals, invoices, content calendar, and growth.',
-    protectionRule: 'Backend isolates all data strictly to authenticated client account.',
+    protectionRule: 'Data is isolated strictly to the authenticated client account.',
     capabilities: [
       'Review and approve/request changes on deliverables marked for Client Review',
       'View and download own issued invoices & payment history',

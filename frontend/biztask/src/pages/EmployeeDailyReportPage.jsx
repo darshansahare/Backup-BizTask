@@ -375,7 +375,7 @@ export default function EmployeeDailyReportPage({
         <KpiCard
           title="Reminder Policy"
           value="7:00 PM"
-          subtitle="Backend WhatsApp alert if pending"
+          subtitle="Daily reminder if pending"
           tone="beige"
           icon={<IconAttendance className="w-[18px] h-[18px]" />}
         />

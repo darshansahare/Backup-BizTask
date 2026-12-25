@@ -432,9 +432,8 @@ function UserAccountFormDrawerContent({
           <div className="rounded-[12px] border border-[#D7CCB1] bg-[#E7DDC5]/45 px-3.5 py-2.5 text-[11px] text-[#3F3522] space-y-1">
             <p className="font-semibold text-[#292929]">Secure Account Setup Email</p>
             <p>
-              No password is generated or stored in the frontend. After the backend creates an
-              Employee or Team Lead account, it emails a one-time password setup link. Delivery
-              status is reported after the backend responds.
+              No password is displayed or stored here. After the Employee or Team Lead account is
+              created, a one-time password setup link is emailed automatically.
             </p>
           </div>
         </form>

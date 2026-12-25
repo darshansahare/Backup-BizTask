@@ -257,8 +257,8 @@ function ReviewsExportModalContent({
 
         <div className="grid grid-cols-2 gap-2.5">
           {[
-            { id: 'xlsx', title: 'Excel (.xlsx)', subtitle: 'Backend ExcelJS' },
-            { id: 'pdf', title: 'PDF (.pdf)', subtitle: 'Backend PDFKit' },
+            { id: 'xlsx', title: 'Excel (.xlsx)', subtitle: 'Spreadsheet workbook' },
+            { id: 'pdf', title: 'PDF (.pdf)', subtitle: 'Printable report' },
           ].map((opt) => (
             <button
               key={opt.id}

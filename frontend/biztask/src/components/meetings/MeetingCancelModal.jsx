@@ -74,8 +74,7 @@ function MeetingCancelModalContent({ meeting, onClose, onConfirmCancel }) {
         </div>
 
         <p className="mt-2 text-[11px] text-[#666662]">
-          Participant cancellation alerts will be dispatched by backend & Socket.IO services upon
-          integration.
+          Meeting cancellation notifications will be sent to the participants.
         </p>
 
         <div className="mt-4 flex items-center justify-end gap-2">
