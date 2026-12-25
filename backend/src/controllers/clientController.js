@@ -1,7 +1,10 @@
 import 'dotenv/config';
+import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import { recordActivity } from '../services/activityLogService.js';
 import { notifyAdmins } from '../services/notificationService.js';
 import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
+import { sendWelcomeEmail } from '../services/emailService.js';
 import pool from '../config/postgres.js';
 let initialized;
 const init = () => (initialized ||= pool.query(`
@@ -14,6 +17,14 @@ const init = () => (initialized ||= pool.query(`
   )
 `));
 const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const assertClientSetupOrigin = () => {
+  const configuredUrl = String(process.env.FRONTEND_URL || '').trim();
+  if (!configuredUrl) throw new Error('FRONTEND_URL is not configured.');
+  const hostname = new URL(configuredUrl).hostname.toLowerCase();
+  if (process.env.NODE_ENV === 'production' && ['localhost', '127.0.0.1', '::1'].includes(hostname)) {
+    throw new Error('Production Client invitations require the deployed Vercel FRONTEND_URL.');
+  }
+};
 
 export const listClientRecords = async (req, res) => {
   try {
@@ -47,13 +58,42 @@ export const saveClientRecord = async (req, res) => {
   }
   try {
     await init();
-    const previous = await pool.query('SELECT record_type, payload, deleted FROM client_management_records WHERE id=$1', [id]);
-    const result = await pool.query(`
-      INSERT INTO client_management_records (id, record_type, payload, deleted)
-      VALUES ($1, $2, $3::jsonb, FALSE)
-      ON CONFLICT (id) DO UPDATE SET record_type = EXCLUDED.record_type, payload = EXCLUDED.payload, deleted = FALSE, updated_at = NOW()
-      RETURNING id, record_type, payload
-    `, [id, type, JSON.stringify(payload)]);
+    const db = await pool.connect();
+    let previous;
+    let result;
+    let clientUser = null;
+    let isNewClient = false;
+    try {
+      await db.query('BEGIN');
+      previous = await db.query('SELECT record_type, payload, deleted FROM client_management_records WHERE id=$1', [id]);
+      isNewClient = type === 'client' && (!previous.rowCount || previous.rows[0].deleted || previous.rows[0].record_type !== 'client');
+      if (isNewClient) {
+        const normalizedEmail = String(payload.email).trim().toLowerCase();
+        const existingUser = await db.query('SELECT id, role FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1', [normalizedEmail]);
+        if (existingUser.rowCount) {
+          await db.query('ROLLBACK');
+          return res.status(409).json({ success: false, message: 'A user account with this email already exists.' });
+        }
+        const userId = crypto.randomUUID();
+        const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('base64url'), 12);
+        await db.query(`INSERT INTO users (id, "fullName", email, "contactNumber", "passwordHash", role, "accountStatus", "mustChangePassword", "isInitialSuperAdmin", "createdAt")
+          VALUES ($1,$2,$3,$4,$5,'client','Active',TRUE,FALSE,NOW())`,
+        [userId, String(payload.primaryContact || payload.companyName).trim(), normalizedEmail, String(payload.phone || '').trim() || null, passwordHash]);
+        clientUser = { userId, fullName: String(payload.primaryContact || payload.companyName).trim(), email: normalizedEmail };
+      }
+      result = await db.query(`
+        INSERT INTO client_management_records (id, record_type, payload, deleted)
+        VALUES ($1, $2, $3::jsonb, FALSE)
+        ON CONFLICT (id) DO UPDATE SET record_type = EXCLUDED.record_type, payload = EXCLUDED.payload, deleted = FALSE, updated_at = NOW()
+        RETURNING id, record_type, payload
+      `, [id, type, JSON.stringify(payload)]);
+      await db.query('COMMIT');
+    } catch (error) {
+      await db.query('ROLLBACK');
+      throw error;
+    } finally {
+      db.release();
+    }
     recordActivity(req, {
       module: type === 'client' ? 'Clients' : 'Clients',
       action: previous.rowCount && !previous.rows[0].deleted ? 'client_record_updated' : 'client_record_created',
@@ -77,10 +117,40 @@ export const saveClientRecord = async (req, res) => {
       summary: { id, type },
     });
 
-    return res.json({ success: true, record: { id, type: result.rows[0].record_type, payload: result.rows[0].payload } });
+    let emailDelivery;
+    if (clientUser) {
+      try {
+        assertClientSetupOrigin();
+        const sent = await sendWelcomeEmail({ ...clientUser, role: 'client' });
+        emailDelivery = { sent: true, messageId: sent.messageId };
+      } catch (emailError) {
+        console.error('Client welcome email failed after account creation.', { userId: clientUser.userId, error: emailError.message });
+        emailDelivery = { sent: false, error: emailError.message };
+      }
+    }
+    return res.json({ success: true, ...(emailDelivery ? { emailDelivery, message: emailDelivery.sent ? 'Client account created and password setup email sent.' : `Client account created, but password setup email failed: ${emailDelivery.error}` } : {}), record: { id, type: result.rows[0].record_type, payload: result.rows[0].payload } });
   } catch (error) {
     console.error('Save client record error:', error);
     return res.status(500).json({ success: false, message: 'Failed to save client record.' });
+  }
+};
+
+export const resendClientInvite = async (req, res) => {
+  const id = String(req.params.id || '').trim();
+  try {
+    await init();
+    const result = await pool.query(`SELECT record.payload, account.id AS user_id, account."fullName" AS full_name, account.email
+      FROM client_management_records record JOIN users account ON LOWER(account.email)=LOWER(record.payload->>'email')
+      WHERE record.id=$1 AND record.record_type='client' AND record.deleted=FALSE AND account.role='client'
+        AND account."accountStatus"='Active' AND account."mustChangePassword"=TRUE LIMIT 1`, [id]);
+    const account = result.rows[0];
+    if (!account) return res.status(409).json({ success: false, message: 'An invitation can only be resent while the active Client account is awaiting password setup.' });
+    assertClientSetupOrigin();
+    const emailResult = await sendWelcomeEmail({ userId: account.user_id, fullName: account.full_name, email: account.email, role: 'client' });
+    return res.json({ success: true, message: 'Client invitation email sent successfully.', emailDelivery: { sent: true, messageId: emailResult.messageId } });
+  } catch (error) {
+    console.error('Client invitation resend failed.', { clientId: id, error: error.message });
+    return res.status(502).json({ success: false, message: `Invitation email failed: ${error.message}`, emailDelivery: { sent: false, error: error.message } });
   }
 };
 

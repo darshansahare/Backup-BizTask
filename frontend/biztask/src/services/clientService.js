@@ -25,5 +25,7 @@ const request = async (token, path, options = {}) => {
 export const fetchClientRecords = (token) => request(token, '/');
 export const saveClientRecord = (token, type, payload) =>
   request(token, `/${encodeURIComponent(payload.id)}`, { method: 'PUT', body: JSON.stringify({ type, payload }) });
+export const resendClientInvite = (token, id) =>
+  request(token, `/${encodeURIComponent(id)}/resend-invite`, { method: 'POST' });
 export const deleteClientRecord = (token, id) =>
   request(token, `/${encodeURIComponent(id)}`, { method: 'DELETE' });

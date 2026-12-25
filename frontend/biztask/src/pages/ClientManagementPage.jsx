@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { deleteClientRecord, saveClientRecord } from '../services/clientService';
+import { deleteClientRecord, resendClientInvite, saveClientRecord } from '../services/clientService';
 import ClientDirectoryTable from '../components/clients/ClientDirectoryTable';
 import ClientEditDrawer from '../components/clients/ClientEditDrawer';
 import ClientProfileDrawer from '../components/clients/ClientProfileDrawer';
@@ -224,6 +224,16 @@ export default function ClientManagementPage({
     }
   };
 
+  const handleResendClientInvite = async (client) => {
+    try {
+      if (!apiToken) throw new Error('A backend session is required to resend the invitation.');
+      const result = await resendClientInvite(apiToken, client.id);
+      setFeedback({ type: 'success', message: result.message || `Invitation sent to ${client.email}.` });
+    } catch (error) {
+      setFeedback({ type: 'error', message: error.message });
+    }
+  };
+
   const handleConfirmToggleClientStatus = async (clientId, nextStatus) => {
     const target = clients.find((c) => c.id === clientId);
     if (!target) return;
@@ -309,10 +319,13 @@ export default function ClientManagementPage({
       ],
     };
 
+    let createdRecord;
     try {
       if (apiToken) {
-        await saveClientRecord(apiToken, 'client', newClient);
+        createdRecord = await saveClientRecord(apiToken, 'client', newClient);
         await saveClientRecord(apiToken, 'onboarding', { ...req, approvalStatus: 'Approved' });
+      } else {
+        throw new Error('A backend session is required to create a Client account.');
       }
     } catch (error) {
       setFeedback({ type: 'error', message: error.message });
@@ -327,8 +340,8 @@ export default function ClientManagementPage({
     setActionModal(null);
     setReviewingRequestId(null);
     setFeedback({
-      type: 'success',
-      message: `${req.companyName} (${newClient.clientCode}) approved and added to Client Directory. Credential provisioning & email delivery require backend integration.`,
+      type: createdRecord?.emailDelivery?.sent === false ? 'error' : 'success',
+      message: createdRecord?.message || `${req.companyName} (${newClient.clientCode}) approved and added to Client Directory.`,
     });
   };
 
@@ -666,6 +679,7 @@ export default function ClientManagementPage({
             setActionModal({ type: 'toggle-client-status', client })
           }
           onDeleteClient={handleDeleteClient}
+          onResendInvite={handleResendClientInvite}
           onClearFilters={handleClearFilters}
         />
       ) : activeTab === 'work-requests' ? (

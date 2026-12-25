@@ -23,6 +23,7 @@ export default function ClientDirectoryTable({
   onEditClient,
   onRequestToggleStatus,
   onDeleteClient,
+  onResendInvite,
   onClearFilters,
 }) {
   const [menuState, setMenuState] = useState(null); // { client, top, right }
@@ -325,6 +326,19 @@ export default function ClientDirectoryTable({
 
           {canManage && (
             <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  const target = menuState.client;
+                  setMenuState(null);
+                  onResendInvite(target);
+                }}
+                className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+              >
+                Resend Invite
+              </button>
+
               <button
                 type="button"
                 role="menuitem"
