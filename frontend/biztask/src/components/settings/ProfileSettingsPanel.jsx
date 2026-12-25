@@ -22,6 +22,11 @@ export default function ProfileSettingsPanel({ user, onSaveProfile, apiLoading =
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
+    if (file.size > 1_400_000) {
+      setFeedback({ type: 'error', message: 'Image must be smaller than 1.4 MB.' });
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {

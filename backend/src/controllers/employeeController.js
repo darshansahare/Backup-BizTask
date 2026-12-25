@@ -6,6 +6,7 @@ import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
 import { sendWelcomeEmail } from '../services/emailService.js';
 import { notifyUserIds } from '../services/notificationService.js';
 import pool from '../config/postgres.js';
+import { initializeSettingsTable } from './settingsController.js';
 import { getOrgToday } from '../utils/orgDateTime.js';
 
 const PROTECTED_ROLES = new Set(['Super Admin', 'Admin']);
@@ -75,10 +76,13 @@ const generateNextEmployeeCode = async (client) => {
 
 export const listEmployees = async (req, res) => {
   try {
+    await initializeSettingsTable();
     const result =
       req.user?.role === 'team_lead'
         ? await pool.query(
-            `SELECT e.* FROM employees e
+            `SELECT e.*, COALESCE(NULLIF(us.avatar_url, ''), NULLIF(e.avatar_url, '')) AS avatar_url
+             FROM employees e
+             LEFT JOIN user_settings us ON us.user_id = e.user_id
              JOIN employees lead ON lead.user_id = $1
              WHERE e.user_id = $1
                 OR e.reporting_manager_id = lead.employee_code
@@ -87,7 +91,10 @@ export const listEmployees = async (req, res) => {
             [req.user.id],
           )
         : await pool.query(
-            `SELECT * FROM employees ORDER BY employee_code ASC, created_at ASC`,
+            `SELECT e.*, COALESCE(NULLIF(us.avatar_url, ''), NULLIF(e.avatar_url, '')) AS avatar_url
+             FROM employees e
+             LEFT JOIN user_settings us ON us.user_id = e.user_id
+             ORDER BY e.employee_code ASC, e.created_at ASC`,
           );
 
     return res.status(200).json({
@@ -568,6 +575,12 @@ export const updateEmployee = async (req, res) => {
           existing.user_id,
         ],
       );
+      if (avatarUrl !== undefined) {
+        await client.query(
+          `UPDATE user_settings SET avatar_url = $1, updated_at = NOW() WHERE user_id = $2`,
+          [avatarUrl || null, existing.user_id],
+        );
+      }
     }
 
     await client.query('COMMIT');
