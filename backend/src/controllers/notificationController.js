@@ -16,7 +16,7 @@ export const listMyNotifications = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Use a valid type/status and page/limit values (limit 1–100).' });
   }
   const params = [req.user.id];
-  const filters = ['recipient_user_id=$1'];
+  const filters = ['recipient_user_id=$1', 'in_app_enabled=TRUE'];
   if (type) { params.push(type); filters.push(`notification_type=$${params.length}`); }
   if (status === 'read') filters.push('read_at IS NOT NULL');
   if (status === 'unread') filters.push('read_at IS NULL');
@@ -24,7 +24,7 @@ export const listMyNotifications = async (req, res) => {
   try {
     await initializeNotificationTable();
     const countResult = await pool.query(`SELECT COUNT(*)::int AS total FROM notifications WHERE ${where}`, params);
-    const unreadResult = await pool.query('SELECT COUNT(*)::int AS total FROM notifications WHERE recipient_user_id=$1 AND read_at IS NULL', [req.user.id]);
+    const unreadResult = await pool.query('SELECT COUNT(*)::int AS total FROM notifications WHERE recipient_user_id=$1 AND in_app_enabled=TRUE AND read_at IS NULL', [req.user.id]);
     const listParams = [...params, limit, (page - 1) * limit];
     const result = await pool.query(`SELECT * FROM notifications WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, listParams);
     return res.json({ success: true, notifications: result.rows.map(mapNotification), total: countResult.rows[0].total, page, limit, unreadCount: unreadResult.rows[0].total, hasMore: page * limit < countResult.rows[0].total });
@@ -37,7 +37,7 @@ export const listMyNotifications = async (req, res) => {
 export const getUnreadNotificationCount = async (req, res) => {
   try {
     await initializeNotificationTable();
-    const result = await pool.query('SELECT COUNT(*)::int AS count FROM notifications WHERE recipient_user_id=$1 AND read_at IS NULL', [req.user.id]);
+    const result = await pool.query('SELECT COUNT(*)::int AS count FROM notifications WHERE recipient_user_id=$1 AND in_app_enabled=TRUE AND read_at IS NULL', [req.user.id]);
     return res.json({ success: true, count: result.rows[0].count });
   } catch (error) {
     console.error('Unread notification count error:', error);
@@ -48,7 +48,7 @@ export const getUnreadNotificationCount = async (req, res) => {
 export const getMyNotification = async (req, res) => {
   try {
     await initializeNotificationTable();
-    const result = await pool.query('SELECT * FROM notifications WHERE id=$1 AND recipient_user_id=$2', [req.params.id, req.user.id]);
+    const result = await pool.query('SELECT * FROM notifications WHERE id=$1 AND recipient_user_id=$2 AND in_app_enabled=TRUE', [req.params.id, req.user.id]);
     if (!result.rowCount) return res.status(404).json({ success: false, message: 'Notification not found.' });
     return res.json({ success: true, notification: mapNotification(result.rows[0]) });
   } catch (error) {
@@ -78,7 +78,7 @@ export const createMyNotification = async (req, res) => {
 export const markMyNotificationRead = async (req, res) => {
   try {
     await initializeNotificationTable();
-    const result = await pool.query('UPDATE notifications SET read_at=COALESCE(read_at,NOW()) WHERE id=$1 AND recipient_user_id=$2 RETURNING *', [req.params.id, req.user.id]);
+    const result = await pool.query('UPDATE notifications SET read_at=COALESCE(read_at,NOW()) WHERE id=$1 AND recipient_user_id=$2 AND in_app_enabled=TRUE RETURNING *', [req.params.id, req.user.id]);
     if (!result.rowCount) return res.status(404).json({ success: false, message: 'Notification not found.' });
     return res.json({ success: true, notification: mapNotification(result.rows[0]) });
   } catch (error) {
@@ -91,7 +91,7 @@ export const markMyNotificationRead = async (req, res) => {
 export const markMyNotificationUnread = async (req, res) => {
   try {
     await initializeNotificationTable();
-    const result = await pool.query('UPDATE notifications SET read_at=NULL WHERE id=$1 AND recipient_user_id=$2 RETURNING *', [req.params.id, req.user.id]);
+    const result = await pool.query('UPDATE notifications SET read_at=NULL WHERE id=$1 AND recipient_user_id=$2 AND in_app_enabled=TRUE RETURNING *', [req.params.id, req.user.id]);
     if (!result.rowCount) return res.status(404).json({ success: false, message: 'Notification not found.' });
     return res.json({ success: true, notification: mapNotification(result.rows[0]) });
   } catch (error) {
@@ -104,7 +104,7 @@ export const markMyNotificationUnread = async (req, res) => {
 export const markAllMyNotificationsRead = async (req, res) => {
   try {
     await initializeNotificationTable();
-    const result = await pool.query('UPDATE notifications SET read_at=NOW() WHERE recipient_user_id=$1 AND read_at IS NULL', [req.user.id]);
+    const result = await pool.query('UPDATE notifications SET read_at=NOW() WHERE recipient_user_id=$1 AND in_app_enabled=TRUE AND read_at IS NULL', [req.user.id]);
     return res.json({ success: true, updated: result.rowCount });
   } catch (error) {
     console.error('Mark all notifications read error:', error);
@@ -115,7 +115,7 @@ export const markAllMyNotificationsRead = async (req, res) => {
 export const deleteMyNotification = async (req, res) => {
   try {
     await initializeNotificationTable();
-    const result = await pool.query('DELETE FROM notifications WHERE id=$1 AND recipient_user_id=$2 RETURNING id', [req.params.id, req.user.id]);
+    const result = await pool.query('DELETE FROM notifications WHERE id=$1 AND recipient_user_id=$2 AND in_app_enabled=TRUE RETURNING id', [req.params.id, req.user.id]);
     if (!result.rowCount) return res.status(404).json({ success: false, message: 'Notification not found.' });
     return res.json({ success: true, id: result.rows[0].id });
   } catch (error) {

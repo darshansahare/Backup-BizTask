@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import client from '../config/postgres.js';
+import { notifyUserIds } from '../services/notificationService.js';
 
 const PORTAL_LABELS = {
   super_admin: 'Super Admin',
@@ -57,6 +58,7 @@ export const login = async (req, res) => {
     }
 
     if (user.accountStatus !== 'Active') {
+      notifyUserIds([user.id], { type: 'security_account_inactive_login', mandatory: true, title: 'Blocked login attempt', body: 'A sign-in attempt was made while your account was inactive.', module: 'Security', entityId: user.id, targetRoute: 'settings', dedupeKey: `security:inactive-login:${user.id}:${Date.now()}` });
       return res.status(403).json({
         success: false,
         message: 'Your account is inactive.',
@@ -69,6 +71,7 @@ export const login = async (req, res) => {
     );
 
     if (!isPasswordValid) {
+      notifyUserIds([user.id], { type: 'security_failed_login', mandatory: true, title: 'Unsuccessful sign-in attempt', body: `An unsuccessful sign-in attempt was made for your account from ${req.ip || 'an unknown network'}.`, module: 'Security', entityId: user.id, targetRoute: 'settings', dedupeKey: `security:failed-login:${user.id}:${Date.now()}` });
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.',
@@ -107,6 +110,7 @@ export const login = async (req, res) => {
     recordActivity({ ...req, user: { id: user.id, username: user.fullName, role: user.role }, ip: req.ip }, {
       module: 'Authentication', action: 'login', entityId: user.id, description: 'User signed in successfully.',
     });
+    notifyUserIds([user.id], { type: 'security_successful_login', mandatory: true, title: 'New sign-in to BizTask', body: `Your account signed in successfully from ${req.ip || 'an unknown network'}.`, module: 'Security', entityId: user.id, targetRoute: 'settings', dedupeKey: `security:successful-login:${user.id}:${Date.now()}` });
 
     return res.status(200).json({
       success: true,
@@ -238,6 +242,7 @@ export const getCurrentUser = async (req, res) => {
       module: 'Users', action: 'password_changed', entityId: userId,
       description: 'User changed their password.',
     });
+    notifyUserIds([userId], { type: 'security_password_changed', mandatory: true, title: 'Your password was changed', body: 'Your BizTask account password was changed successfully.', module: 'Security', entityId: userId, targetRoute: 'settings', dedupeKey: `security:password-changed:${userId}:${Date.now()}` });
 
     return res.status(200).json({
       success: true,

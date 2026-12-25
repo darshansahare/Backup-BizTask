@@ -7,7 +7,7 @@ import { notifyUsersByEmail } from '../services/notificationService.js';
 import pool from '../config/postgres.js';
 import { formatPgDate, getOrgToday, isValidDateString } from '../utils/orgDateTime.js';
 let initialized;
-const initializeInvoiceTables = () => (initialized ||= pool.query(`
+export const initializeInvoiceTables = () => (initialized ||= pool.query(`
   CREATE TABLE IF NOT EXISTS client_management_records (
     id TEXT PRIMARY KEY,
     record_type TEXT NOT NULL CHECK (record_type IN ('client', 'onboarding')),
@@ -618,6 +618,12 @@ export const queueInvoiceReminder = async (req, res) => {
     const reminder = { timestamp: new Date().toISOString(), note: `Overdue payment reminder queued by ${req.user.id}.` };
     const result = await pool.query(`UPDATE invoice_records SET reminder_history=reminder_history || $1::jsonb, timeline=timeline || $1::jsonb,updated_by=$2,updated_at=NOW() WHERE id=$3 AND deleted_at IS NULL RETURNING id`, [JSON.stringify([{ ...reminder, text: reminder.note }]),req.user.id,req.params.id]);
     if (!result.rowCount) return res.status(404).json({ success: false, message: 'Invoice not found.' });
+    notifyUsersByEmail([invoice.billingEmail], {
+      type: 'payment_overdue', title: `Payment overdue: ${invoice.invoiceNumber}`,
+      body: `Invoice ${invoice.invoiceNumber} has an outstanding balance of ${Math.max(0, invoice.totalAmount - invoice.amountPaid)} ${invoice.currency}. Please review the payment details.`,
+      module: 'Invoices', entityId: invoice.id, targetRoute: 'invoices-finance',
+      dedupeKey: `invoice:${invoice.id}:overdue-reminder:${reminder.timestamp}`,
+    }, req.user?.id);
     return res.json({ success: true, invoice: await loadInvoice(req.params.id, req.user) });
   } catch (error) {
     console.error('Queue invoice reminder error:', error);

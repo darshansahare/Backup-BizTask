@@ -4,6 +4,7 @@ import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
 import { emitDomainEvent, SOCKET_EVENTS } from '../services/socketService.js';
 import { sendWelcomeEmail } from '../services/emailService.js';
+import { notifyUserIds } from '../services/notificationService.js';
 import pool from '../config/postgres.js';
 import { getOrgToday } from '../utils/orgDateTime.js';
 
@@ -680,6 +681,13 @@ export const updateEmployeeStatus = async (req, res) => {
       module: 'Users', action: 'user_status_changed', entityId: employeeCode,
       description: `Changed account status to ${nextStatus}.`,
       oldValue: { status: existing.status }, newValue: { status: nextStatus },
+    });
+    if (existing.user_id) notifyUserIds([existing.user_id], {
+      type: 'security_account_status_changed', mandatory: true,
+      title: `Your account was ${nextStatus === 'Active' ? 'activated' : 'deactivated'}`,
+      body: `A BizTask administrator changed your account status to ${nextStatus}.`,
+      module: 'Security', entityId: existing.user_id, targetRoute: 'settings',
+      dedupeKey: `security:account-status:${existing.user_id}:${nextStatus}:${Date.now()}`,
     });
 
     emitDomainEvent({

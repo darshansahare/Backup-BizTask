@@ -887,8 +887,20 @@ export const updateTask = async (req, res) => {
         oldValue: { taskId: updatedTask.id, title: existing.title, status: STATUS_TO_UI[existing.status] || existing.status },
         newValue: { taskId: updatedTask.id, title: updatedTask.title, status: updatedTask.status },
       });
+      const notificationType = updatedTask.status === 'Submitted'
+        ? 'task_submission_received'
+        : updatedTask.status === 'Changes Requested'
+          ? 'review_rejected'
+          : ['Completed', 'Client Review'].includes(updatedTask.status) && existing.status === 'internal_review'
+            ? 'review_approved'
+            : 'task_updated';
+      const notificationTitle = notificationType === 'task_submission_received'
+        ? 'Task submission received'
+        : notificationType === 'review_rejected'
+          ? 'Task review requested changes'
+          : notificationType === 'review_approved' ? 'Task review approved' : 'Task updated';
       notifyTaskRecipients(updatedTask, {
-        type: 'task_updated', title: 'Task updated',
+        type: notificationType, title: notificationTitle,
         body: `${updatedTask.title} is now ${updatedTask.status}.`,
         module: updatedTask.projectId ? 'Projects' : 'Tasks', entityId: updatedTask.id, targetRoute: 'tasks', excludeUserId: req.user?.id,
         dedupeKey: `task:${updatedTask.id}:updated:${new Date(updatedTask.updatedAt).getTime()}`,

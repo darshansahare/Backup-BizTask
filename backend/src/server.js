@@ -30,6 +30,8 @@ import performanceRoutes from './routes/performanceRoutes.js';
 import { startSelfieCleanupWorker } from './services/selfieStorageService.js';
 import { startAttendanceAbsenceWorker } from './services/attendanceAbsenceWorker.js';
 import { startDailyWorkReportReminderWorker } from './services/dailyWorkReportReminderWorker.js';
+import { startTaskDeadlineNotificationWorker } from './services/taskDeadlineNotificationWorker.js';
+import { startInvoiceOverdueNotificationWorker } from './services/invoiceOverdueNotificationWorker.js';
 import { getOrgClock } from './utils/orgDateTime.js';
 
 const app = express();
@@ -100,6 +102,8 @@ app.use('/api/performance', performanceRoutes);
 startSelfieCleanupWorker();
 startAttendanceAbsenceWorker();
 startDailyWorkReportReminderWorker();
+startTaskDeadlineNotificationWorker();
+startInvoiceOverdueNotificationWorker();
 
 const PORT = process.env.PORT || 5000;
 

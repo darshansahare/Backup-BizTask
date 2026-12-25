@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 import 'dotenv/config';
 import { recordActivity } from '../services/activityLogService.js';
-import { notifyEmployeeCode } from '../services/notificationService.js';
+import { notifyAdmins, notifyEmployeeCode, notifyUsersByEmail } from '../services/notificationService.js';
 import pool from '../config/postgres.js';
 import { formatPgDate } from '../utils/orgDateTime.js';
 let initialized;
@@ -315,6 +315,11 @@ export const createClientFeedback = async (req, res) => {
         getOrgToday(),
       ],
     );
+    notifyAdmins({
+      type: 'client_feedback_submitted', title: `Client feedback received: ${clientName}`,
+      body: comment, module: 'Client Reviews', entityId: id, targetRoute: 'reviews-reports',
+      dedupeKey: `client-feedback:${id}:submitted`,
+    }, req.user.id);
     return res.status(201).json({ success: true, feedback: mapFeedbackRow(result.rows[0]) });
   } catch (error) {
     console.error('Create client feedback error:', error);
@@ -342,6 +347,14 @@ export const acknowledgeClientFeedback = async (req, res) => {
       [req.user.id, reviewerName, internalNote, req.params.id],
     );
     if (!result.rowCount) return res.status(404).json({ success: false, message: 'Feedback record not found.' });
+    const recipient = await pool.query(`SELECT payload->>'email' AS email FROM client_management_records
+      WHERE id=$1 AND record_type='client' AND deleted=FALSE`, [result.rows[0].client_id]);
+    notifyUsersByEmail([recipient.rows[0]?.email], {
+      type: 'client_feedback_acknowledged', title: 'Your feedback was reviewed',
+      body: internalNote || 'Your feedback has been reviewed by the BizTask team.',
+      module: 'Client Reviews', entityId: result.rows[0].id, targetRoute: 'clients',
+      dedupeKey: `client-feedback:${result.rows[0].id}:acknowledged`,
+    }, req.user.id);
     return res.json({ success: true, feedback: mapFeedbackRow(result.rows[0]) });
   } catch (error) {
     console.error('Acknowledge client feedback error:', error);

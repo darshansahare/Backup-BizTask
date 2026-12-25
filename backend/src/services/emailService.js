@@ -118,3 +118,32 @@ export const sendDailyWorkReportReminderEmail = async ({ fullName, email }) => {
     htmlContent,
   });
 };
+
+export const sendNotificationEmail = async ({ fullName, email, title, body, targetUrl }) => {
+  const apiKey = String(process.env.BREVO_API_KEY || '').trim();
+  if (!apiKey) throw new Error('BREVO_API_KEY is not configured.');
+  const sender = parseSender(process.env.EMAIL_FROM);
+  const recipientEmail = String(email || '').trim();
+  if (!recipientEmail) throw new Error('A recipient email is required to send a notification.');
+  const safeName = escapeHtml(String(fullName || 'there').trim() || 'there');
+  const safeTitle = escapeHtml(title);
+  const safeBody = escapeHtml(body);
+  const safeUrl = targetUrl ? escapeHtml(targetUrl) : '';
+  const client = new BrevoClient({ apiKey });
+  try {
+    const response = await client.transactionalEmails.sendTransacEmail({
+      sender,
+      to: [{ email: recipientEmail, name: String(fullName || 'BizTask user').trim() }],
+      subject: String(title || 'BizTask notification').slice(0, 200),
+      textContent: `Hello ${String(fullName || 'there').trim()},\n\n${String(body || '').trim()}${targetUrl ? `\n\nOpen BizTask: ${targetUrl}` : ''}`,
+      htmlContent: `<html><body style="font-family:Arial,sans-serif;color:#292929;line-height:1.55"><p>Hello ${safeName},</p><h2>${safeTitle}</h2><p>${safeBody}</p>${safeUrl ? `<p><a href="${safeUrl}">Open BizTask</a></p>` : ''}</body></html>`,
+    });
+    return { response, messageId: response?.messageId || response?.messageIds?.[0] || null };
+  } catch (error) {
+    const details = { recipientEmail, title: String(title || '').slice(0, 200), message: error?.message || 'Brevo request failed.', status: error?.status || error?.response?.status || null };
+    console.error('BizTask notification email failed.', details);
+    const deliveryError = new Error(details.message);
+    deliveryError.details = details;
+    throw deliveryError;
+  }
+};

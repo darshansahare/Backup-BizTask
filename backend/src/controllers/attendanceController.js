@@ -952,6 +952,13 @@ export const updateLeaveRequestStatus = async (req, res) => {
     }
 
     const updatedLeave = mapLeaveRow(result.rows[0]);
+    notifyEmployeeCode(existing.employee_code, {
+      type: status === 'Approved' ? 'leave_approved' : 'leave_rejected',
+      title: `${existing.request_type} request ${status.toLowerCase()}`,
+      body: reviewNote || `Your ${existing.request_type} request (${toDateOnly(existing.start_date)} to ${toDateOnly(existing.end_date)}) was ${status.toLowerCase()}.`,
+      module: 'Attendance & Leave', entityId: updatedLeave.id, targetRoute: 'attendance',
+      excludeUserId: req.user.id, dedupeKey: `leave:${updatedLeave.id}:${status.toLowerCase()}`,
+    });
     emitDomainEvent({
       eventType: status === 'Approved' ? SOCKET_EVENTS.LEAVE_APPROVED : SOCKET_EVENTS.LEAVE_REJECTED,
       entityId: updatedLeave.id,

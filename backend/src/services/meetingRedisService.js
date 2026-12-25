@@ -1,4 +1,6 @@
 import redisClient, { isRedisReady } from '../config/redis.js';
+import pool from '../config/postgres.js';
+import { notifyMeetingRecipients } from './notificationService.js';
 
 const REMINDER_SET = 'biztask:meetings:reminders';
 const NOTIFICATION_QUEUE = 'biztask:notifications:queue';
@@ -85,7 +87,33 @@ export const startMeetingReminderWorker = () => {
         const removed = await redisClient.zRem(REMINDER_SET, meetingId);
         if (removed) await redisClient.rPush(NOTIFICATION_QUEUE, JSON.stringify({ id: `meeting-reminder:${meetingId}`, type: 'meeting_reminder', meetingId, createdAt: new Date().toISOString() }));
       }
+      for (let index = 0; index < 100; index += 1) {
+        const queued = await redisClient.lPop(NOTIFICATION_QUEUE);
+        if (!queued) break;
+        try {
+          const item = JSON.parse(queued);
+          if (item.type !== 'meeting_reminder' || !item.meetingId) continue;
+          const result = await pool.query(`SELECT id,title,meeting_date AS date,start_time AS start_time,
+            organizer_id,organizer_name,participant_ids,status FROM meetings WHERE id=$1`, [item.meetingId]);
+          const meeting = result.rows[0];
+          if (!meeting || ['Cancelled', 'Completed'].includes(meeting.status)) continue;
+          const participantIds = Array.isArray(meeting.participant_ids) ? meeting.participant_ids : jsonArray(meeting.participant_ids);
+          notifyMeetingRecipients({ ...meeting, participantIds, organizerId: meeting.organizer_id, organizerName: meeting.organizer_name }, {
+            type: 'meeting_reminder', title: `Meeting reminder: ${meeting.title}`,
+            body: `${meeting.title} starts at ${meeting.start_time}.`, module: 'Meetings', entityId: meeting.id,
+            targetRoute: 'meetings', dedupeKey: `meeting:${meeting.id}:reminder:${item.id}`,
+          });
+        } catch (error) {
+          console.error('Meeting reminder notification delivery failed:', error.message);
+        }
+      }
     } catch (error) { console.error('Meeting reminder worker error:', error.message); }
   }, 10_000);
   worker.unref?.();
+};
+
+const jsonArray = (value) => {
+  if (Array.isArray(value)) return value;
+  try { const parsed = JSON.parse(value || '[]'); return Array.isArray(parsed) ? parsed : []; }
+  catch { return []; }
 };
