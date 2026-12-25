@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { verifyOfficeCheckIn } from '../../services/attendanceService';
 import { IconClose, IconLock, IconMapPin } from '../icons/NavIcons';
 
 /**
@@ -9,6 +10,7 @@ import { IconClose, IconLock, IconMapPin } from '../icons/NavIcons';
  */
 export default function EmployeeCheckInModal({
   isOpen,
+  authToken = '',
   employee,
   dateLabel,
   onClose,
@@ -17,6 +19,7 @@ export default function EmployeeCheckInModal({
   if (!isOpen) return null;
   return (
     <EmployeeCheckInModalContent
+      authToken={authToken}
       employee={employee}
       dateLabel={dateLabel}
       onClose={onClose}
@@ -26,6 +29,7 @@ export default function EmployeeCheckInModal({
 }
 
 function EmployeeCheckInModalContent({
+  authToken,
   employee,
   dateLabel,
   onClose,
@@ -47,6 +51,9 @@ function EmployeeCheckInModalContent({
   const [gpsStatus, setGpsStatus] = useState('idle'); // 'idle' | 'requesting' | 'captured' | 'denied' | 'unavailable' | 'error'
   const [gpsError, setGpsError] = useState('');
   const [gpsSummary, setGpsSummary] = useState(null);
+  const [officeChecking, setOfficeChecking] = useState(false);
+  const [officeVerification, setOfficeVerification] = useState(null);
+  const [officeCheckError, setOfficeCheckError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
@@ -130,7 +137,12 @@ function EmployeeCheckInModalContent({
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      // Flip horizontally once during capture so the saved image matches the mirrored selfie preview
+      ctx.save();
+      ctx.translate(width, 0);
+      ctx.scale(-1, 1);
       ctx.drawImage(video, 0, 0, width, height);
+      ctx.restore();
       setCapturedPhotoUrl(canvas.toDataURL('image/jpeg', 0.82));
       setCameraStatus('captured');
     }
@@ -142,16 +154,51 @@ function EmployeeCheckInModalContent({
     handleEnableCamera();
   };
 
+  const runOfficeVerification = useCallback(
+    async (targetMode, lat, lng) => {
+      if (targetMode !== 'Present' || !authToken || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+        setOfficeVerification(null);
+        setOfficeCheckError('');
+        return;
+      }
+      setOfficeChecking(true);
+      setOfficeCheckError('');
+      try {
+        const res = await verifyOfficeCheckIn(authToken, { workMode: targetMode, lat, lng });
+        setOfficeVerification(res);
+      } catch (err) {
+        setOfficeVerification(null);
+        setOfficeCheckError(err?.message || 'Unable to verify office network and location.');
+      } finally {
+        setOfficeChecking(false);
+      }
+    },
+    [authToken],
+  );
+
+  const handleWorkModeChange = (nextMode) => {
+    setWorkMode(nextMode);
+    setSubmitError('');
+    if (nextMode === 'Present' && gpsStatus === 'captured' && gpsSummary) {
+      runOfficeVerification(nextMode, gpsSummary.lat, gpsSummary.lng);
+    } else if (nextMode === 'WFH') {
+      setOfficeVerification(null);
+      setOfficeCheckError('');
+    }
+  };
+
   const handleCaptureGps = () => {
     setGpsError('');
+    setOfficeVerification(null);
+    setOfficeCheckError('');
     if (typeof window !== 'undefined' && !window.isSecureContext) {
       setGpsStatus('unavailable');
-      setGpsError('Geolocation requires a secure context (HTTPS or localhost).');
+      setGpsError('Unable to verify your current location. Please enable location services and try again.');
       return;
     }
     if (!navigator?.geolocation?.getCurrentPosition) {
       setGpsStatus('unavailable');
-      setGpsError('Geolocation API is not supported by this browser.');
+      setGpsError('Unable to verify your current location. Please enable location services and try again.');
       return;
     }
 
@@ -159,9 +206,11 @@ function EmployeeCheckInModalContent({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const accuracy = Math.round(pos.coords?.accuracy || 0);
+        const lat = pos.coords?.latitude;
+        const lng = pos.coords?.longitude;
         setGpsSummary({
-          lat: pos.coords?.latitude,
-          lng: pos.coords?.longitude,
+          lat,
+          lng,
           accuracyMeters: accuracy,
           capturedAt: new Date().toLocaleTimeString('en-US', {
             hour: '2-digit',
@@ -169,27 +218,35 @@ function EmployeeCheckInModalContent({
           }),
         });
         setGpsStatus('captured');
+        if (workMode === 'Present') {
+          runOfficeVerification('Present', lat, lng);
+        }
       },
       (err) => {
         if (err?.code === 1) {
           setGpsStatus('denied');
-          setGpsError('Location permission denied. Enable GPS access to verify check-in.');
-        } else if (err?.code === 2) {
-          setGpsStatus('unavailable');
-          setGpsError('Location signal unavailable. Try again from an open area or Wi-Fi.');
-        } else if (err?.code === 3) {
-          setGpsStatus('error');
-          setGpsError('Location request timed out. Please retry.');
+          setGpsError(
+            workMode === 'Present'
+              ? 'Location permission is required for Office Check-In.'
+              : 'Location permission denied. Enable GPS access to verify check-in.',
+          );
         } else {
-          setGpsStatus('error');
-          setGpsError(err?.message || 'Unable to capture GPS location.');
+          setGpsStatus('unavailable');
+          setGpsError('Unable to verify your current location. Please enable location services and try again.');
         }
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
     );
   };
 
-  const canConfirm = cameraStatus === 'captured' && gpsStatus === 'captured' && !submitting;
+  const isOfficeReady =
+    workMode === 'WFH' || (officeVerification ? Boolean(officeVerification.ready) : !authToken);
+  const canConfirm =
+    cameraStatus === 'captured' &&
+    gpsStatus === 'captured' &&
+    isOfficeReady &&
+    !officeChecking &&
+    !submitting;
 
   const handleConfirm = async () => {
     if (!canConfirm) return;
@@ -262,7 +319,7 @@ function EmployeeCheckInModalContent({
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => setWorkMode(opt.id)}
+                  onClick={() => handleWorkModeChange(opt.id)}
                   className={[
                     'h-[36px] rounded-[8px] border text-[12px] font-medium cursor-pointer',
                     workMode === opt.id
@@ -370,9 +427,41 @@ function EmployeeCheckInModalContent({
               <p className="flex items-center gap-1.5 rounded-[10px] border border-[#C3DEC9] bg-[#D7E8DC]/55 px-3 py-2 text-[11px] text-[#1F4A2E]">
                 <IconMapPin className="w-[13px] h-[13px] shrink-0" />
                 <span>
-                  Location verified at {gpsSummary.capturedAt} (accuracy ±{gpsSummary.accuracyMeters}m). Raw coordinates are not persisted in browser storage.
+                  Location captured at {gpsSummary.capturedAt} (accuracy ±{gpsSummary.accuracyMeters}m).
                 </span>
               </p>
+            )}
+
+            {workMode === 'Present' && officeChecking && (
+              <div className="rounded-[10px] border border-[#E4E1E0] bg-white px-3 py-2 text-[11px] text-[#52524E]">
+                <p>Verifying office location...</p>
+              </div>
+            )}
+
+            {workMode === 'Present' && !officeChecking && officeCheckError && (
+              <p role="alert" className="rounded-[10px] border border-[#E9C1C1] bg-[#FBE4E4]/65 px-3 py-2 text-[11px] text-[#8E2A2A]">
+                {officeCheckError}
+              </p>
+            )}
+
+            {workMode === 'Present' && !officeChecking && officeVerification && (
+              <div className="space-y-1.5">
+                <p
+                  className={[
+                    'rounded-[10px] border px-3 py-2 text-[11px]',
+                    officeVerification.location?.verified
+                      ? 'border-[#C3DEC9] bg-[#D7E8DC]/55 text-[#1F4A2E]'
+                      : 'border-[#E9C1C1] bg-[#FBE4E4]/65 text-[#8E2A2A]',
+                  ].join(' ')}
+                >
+                  {officeVerification.location?.message}
+                </p>
+                {officeVerification.ready && cameraStatus === 'captured' && (
+                  <p className="rounded-[10px] border border-[#C3DEC9] bg-[#D7E8DC]/75 px-3 py-2 text-[11px] font-semibold text-[#1F4A2E]">
+                    Ready for check-in.
+                  </p>
+                )}
+              </div>
             )}
 
             {gpsError && (
@@ -401,7 +490,7 @@ function EmployeeCheckInModalContent({
           <p className="flex items-start gap-1.5 text-[11px] text-[#666662]">
             <IconLock className="w-[13px] h-[13px] mt-0.5 shrink-0" />
             <span>
-              Your selfie and GPS/network verification are validated by the server. Selfies are automatically deleted after 24 hours.
+              Your selfie and GPS location are validated by the server. Selfies are automatically deleted after 24 hours.
             </span>
           </p>
         </div>

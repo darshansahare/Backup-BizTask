@@ -13,6 +13,7 @@ import {
   listHolidays,
   reconcileAbsences,
   updateLeaveRequestStatus,
+  verifyOfficeCheckIn,
 } from '../controllers/attendanceController.js';
 import { verifyToken } from '../middleware/authMiddleware.js';
 
@@ -23,6 +24,7 @@ router.use(verifyToken);
 router.get('/me', getMyAttendance);
 router.get('/export', exportAttendanceReport);
 router.get('/selfie/:selfieId', getAttendanceSelfie);
+router.post('/verify-office', verifyOfficeCheckIn);
 router.post('/check-in', checkIn);
 router.post('/check-out', checkOut);
 router.get('/', listAuthorizedAttendance);

@@ -693,6 +693,7 @@ export default function EmployeeDashboard({
 
       <EmployeeCheckInModal
         isOpen={isCheckInOpen}
+        authToken={authToken}
         employee={employeeRecord}
         dateLabel={formatShortDate(effectiveToday)}
         onClose={() => setIsCheckInOpen(false)}

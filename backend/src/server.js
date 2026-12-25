@@ -36,6 +36,15 @@ import { getOrgClock } from './utils/orgDateTime.js';
 
 const app = express();
 
+const parseTrustProxy = (val) => {
+  if (val === undefined || val === '') return false;
+  if (val === 'true') return true;
+  if (val === 'false') return false;
+  const num = Number(val);
+  return Number.isInteger(num) && num >= 0 ? num : val;
+};
+app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
+
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
 

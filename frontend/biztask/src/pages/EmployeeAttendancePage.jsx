@@ -449,6 +449,7 @@ export default function EmployeeAttendancePage({
 
       <EmployeeCheckInModal
         isOpen={isCheckInOpen}
+        authToken={authToken}
         employee={employeeObj}
         dateLabel={formatAttendanceDate(effectiveToday)}
         onClose={() => setIsCheckInOpen(false)}
