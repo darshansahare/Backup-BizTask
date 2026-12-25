@@ -152,7 +152,7 @@ export default function EmployeeAttendanceHistoryPage({
               )
             }
             aria-label="Previous month"
-            className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] disabled:opacity-40 cursor-pointer"
+            className="flex h-[34px] w-[34px] items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] disabled:opacity-40 cursor-pointer"
           >
             <IconChevronLeft className="w-[14px] h-[14px]" />
           </button>
@@ -171,7 +171,7 @@ export default function EmployeeAttendanceHistoryPage({
               )
             }
             aria-label="Next month"
-            className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] disabled:opacity-40 cursor-pointer"
+            className="flex h-[34px] w-[34px] items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] disabled:opacity-40 cursor-pointer"
           >
             <IconChevronRight className="w-[14px] h-[14px]" />
           </button>
@@ -319,7 +319,7 @@ export default function EmployeeAttendanceHistoryPage({
                       <button
                         type="button"
                         onClick={() => setSelectedDetail({ employee: employeeObj, record })}
-                        className="inline-flex h-[28px] items-center gap-1 rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                        className="inline-flex h-[28px] items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                       >
                         <IconEye className="w-[12px] h-[12px]" />
                         <span>View</span>

@@ -387,7 +387,7 @@ export default function ClientGrowthView({
                             onClick={() =>
                               setHistoryOpenId((prev) => (prev === m.id ? null : m.id))
                             }
-                            className="h-[30px] rounded-[20px] border border-[#E4E1E0] bg-white px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                            className="h-[30px] rounded-[8px] border border-[#E4E1E0] bg-white px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                           >
                             {historyOpen ? 'Hide Log' : 'History'}
                           </button>
@@ -396,7 +396,7 @@ export default function ClientGrowthView({
                               type="button"
                               onClick={() => onEditMetric(m)}
                               aria-label={`Edit ${m.metricName}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer"
+                              className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer"
                             >
                               <IconEdit className="w-[13px] h-[13px]" />
                             </button>

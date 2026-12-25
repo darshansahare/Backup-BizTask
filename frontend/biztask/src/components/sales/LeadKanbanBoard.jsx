@@ -137,7 +137,7 @@ export default function LeadKanbanBoard({
               type="button"
               onClick={(e) => openMenu(e, lead)}
               aria-label={`Actions for ${lead.companyName}`}
-              className="flex h-6 w-6 items-center justify-center rounded-full text-[#52524E] hover:bg-[#F8F8F6] hover:text-[#292929] cursor-pointer"
+              className="flex h-6 w-6 items-center justify-center rounded-[8px] text-[#52524E] hover:bg-[#F8F8F6] hover:text-[#292929] cursor-pointer"
             >
               <IconMoreVertical className="w-[14px] h-[14px]" />
             </button>
@@ -221,7 +221,7 @@ export default function LeadKanbanBoard({
               onClick={() => setActiveMobileStage(stage)}
               aria-pressed={active}
               className={[
-                'h-[32px] rounded-[24px] px-3 text-[11px] font-medium transition-colors cursor-pointer',
+                'h-[32px] rounded-[8px] px-3 text-[11px] font-medium transition-colors cursor-pointer',
                 active
                   ? 'bg-[#292929] text-[#F5D66F]'
                   : 'border border-[#E4E1E0] bg-white text-[#292929]',
@@ -340,7 +340,7 @@ export default function LeadKanbanBoard({
               setMenuState(null);
               onSelectLead(target);
             }}
-            className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+            className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
           >
             View Details
           </button>
@@ -352,7 +352,7 @@ export default function LeadKanbanBoard({
               setMenuState(null);
               onEditLead(target);
             }}
-            className="flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+            className="flex w-full items-center rounded-[8px] px-3 py-2 text-left text-[12px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
           >
             Edit Lead
           </button>

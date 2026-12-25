@@ -102,7 +102,7 @@ function PersonalTaskDetailsContent({
             type="button"
             onClick={onClose}
             aria-label="Close task details"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
           >
             <IconClose />
           </button>
@@ -210,7 +210,7 @@ function PersonalTaskDetailsContent({
                     type="button"
                     onClick={handleSaveProgress}
                     disabled={draftProgress === savedProgress}
-                    className="h-[30px] rounded-[18px] border border-[#292929] bg-white px-3 text-[11px] font-medium text-[#292929] hover:bg-[#292929] hover:text-white disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    className="h-[30px] rounded-[8px] border border-[#292929] bg-white px-3 text-[11px] font-medium text-[#292929] hover:bg-[#292929] hover:text-white disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
                     Update Progress
                   </button>
@@ -350,7 +350,7 @@ function PersonalTaskDetailsContent({
                 <button
                   type="button"
                   onClick={() => onStartTask(task)}
-                  className="inline-flex h-[36px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                  className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                 >
                   <span>Start Task</span>
                   <IconArrowRight className="w-[13px] h-[13px] text-[#F5D66F]" />
@@ -361,7 +361,7 @@ function PersonalTaskDetailsContent({
                 <button
                   type="button"
                   onClick={() => onOpenSubmitModal(task)}
-                  className="inline-flex h-[36px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                  className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                 >
                   <span>
                     {task.status === 'Changes Requested' ? 'Resubmit Work' : 'Submit Work'}

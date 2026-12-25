@@ -97,7 +97,7 @@ export default function ClientGrowthPage({
               aria-pressed={period === p.id}
               onClick={() => setPeriod(p.id)}
               className={[
-                'h-[30px] rounded-[20px] px-3.5 text-[12px] font-medium cursor-pointer',
+                'h-[30px] rounded-[8px] px-3.5 text-[12px] font-medium cursor-pointer',
                 period === p.id
                   ? 'bg-[#292929] text-[#F5D66F]'
                   : 'text-[#52524E] hover:text-[#292929]',
@@ -121,7 +121,7 @@ export default function ClientGrowthPage({
           <button
             type="button"
             onClick={() => setAttempt((n) => n + 1)}
-            className="h-[34px] rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white cursor-pointer"
+            className="h-[34px] rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white cursor-pointer"
           >
             Retry
           </button>

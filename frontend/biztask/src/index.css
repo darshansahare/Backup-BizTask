@@ -35,8 +35,9 @@
   --panel-gap: 16px;
   --radius-card: 14px;
   --radius-panel: 20px;
-  --radius-button: 24px;
-  --radius-input: 24px;
+  --radius-button: 8px;
+  --radius-button-sm: 6px;
+  --radius-input: 10px;
   --text-xs: 10px;
   --text-sm: 11px;
   --text-base: 13px;
@@ -58,6 +59,7 @@
 }
 
 @layer base {
+
   html,
   body {
     margin: 0;
@@ -75,6 +77,110 @@
   *::before,
   *::after {
     box-sizing: border-box;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: 2px solid #292929;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .biz-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: var(--radius-button);
+    font-weight: 500;
+    font-size: 13px;
+    line-height: 1.25;
+    min-height: 36px;
+    padding: 0 14px;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 100ms ease;
+    cursor: pointer;
+  }
+
+  .biz-btn:active:not(:disabled) {
+    transform: translateY(0.5px);
+  }
+
+  .biz-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .biz-btn-primary {
+    background-color: #292929;
+    color: #FFFFFF;
+    border: 1px solid #292929;
+  }
+
+  .biz-btn-primary:hover:not(:disabled) {
+    background-color: #3A3A3A;
+    border-color: #3A3A3A;
+  }
+
+  .biz-btn-secondary {
+    background-color: #F8F8F6;
+    color: #292929;
+    border: 1px solid #E4E1E0;
+  }
+
+  .biz-btn-secondary:hover:not(:disabled) {
+    background-color: #EFEEEC;
+    border-color: #292929;
+  }
+
+  .biz-btn-outline {
+    background-color: #FFFFFF;
+    color: #292929;
+    border: 1px solid #E4E1E0;
+  }
+
+  .biz-btn-outline:hover:not(:disabled) {
+    border-color: #292929;
+    background-color: #F8F8F6;
+  }
+
+  .biz-btn-destructive {
+    background-color: #FFFFFF;
+    color: #8E2A2A;
+    border: 1px solid #E9C1C1;
+  }
+
+  .biz-btn-destructive:hover:not(:disabled) {
+    background-color: #FBE4E4;
+  }
+
+  .biz-btn-success {
+    background-color: #D7E8DC;
+    color: #1F4A2E;
+    border: 1px solid #C3DEC9;
+  }
+
+  .biz-btn-success:hover:not(:disabled) {
+    background-color: #C6DEC9;
+  }
+
+  .biz-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-button);
+    border: 1px solid #E4E1E0;
+    background-color: #F8F8F6;
+    color: #292929;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    cursor: pointer;
+  }
+
+  .biz-btn-icon:hover:not(:disabled) {
+    background-color: #E4E1E0;
   }
 }
 

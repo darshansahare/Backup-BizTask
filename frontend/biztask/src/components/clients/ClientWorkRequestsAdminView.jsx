@@ -108,7 +108,7 @@ export default function ClientWorkRequestsAdminView({
             type="button"
             onClick={() => setStatusTab(pill.id)}
             className={[
-              'h-[32px] rounded-[24px] px-3.5 text-[12px] font-medium cursor-pointer transition-colors',
+              'h-[32px] rounded-[8px] px-3.5 text-[12px] font-medium cursor-pointer transition-colors',
               statusTab === pill.id
                 ? 'bg-[#292929] text-[#F5D66F]'
                 : 'border border-[#E4E1E0] bg-white text-[#52524E] hover:text-[#292929]',
@@ -179,7 +179,7 @@ export default function ClientWorkRequestsAdminView({
                       <button
                         type="button"
                         onClick={() => setSelectedRequest(req)}
-                        className="inline-flex h-[30px] items-center gap-1 rounded-[20px] border border-[#E4E1E0] bg-white px-2.5 text-[11px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+                        className="inline-flex h-[30px] items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-white px-2.5 text-[11px] font-medium text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
                       >
                         <IconEye className="w-[13px] h-[13px]" />
                         <span>View</span>
@@ -189,7 +189,7 @@ export default function ClientWorkRequestsAdminView({
                           <button
                             type="button"
                             onClick={() => openModal('approve', req)}
-                            className="inline-flex h-[30px] items-center gap-1 rounded-[20px] bg-[#1F4A2E] px-2.5 text-[11px] font-medium text-white hover:bg-[#173822] cursor-pointer"
+                            className="inline-flex h-[30px] items-center gap-1 rounded-[8px] bg-[#1F4A2E] px-2.5 text-[11px] font-medium text-white hover:bg-[#173822] cursor-pointer"
                           >
                             <IconCheckCircle className="w-[13px] h-[13px]" />
                             <span>Approve</span>
@@ -197,7 +197,7 @@ export default function ClientWorkRequestsAdminView({
                           <button
                             type="button"
                             onClick={() => openModal('reject', req)}
-                            className="inline-flex h-[30px] items-center gap-1 rounded-[20px] border border-[#E9C1C1] bg-[#FBE4E4]/70 px-2.5 text-[11px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4] cursor-pointer"
+                            className="inline-flex h-[30px] items-center gap-1 rounded-[8px] border border-[#E9C1C1] bg-[#FBE4E4]/70 px-2.5 text-[11px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4] cursor-pointer"
                           >
                             <IconClose className="w-[13px] h-[13px]" />
                             <span>Reject</span>
@@ -236,7 +236,7 @@ export default function ClientWorkRequestsAdminView({
               <button
                 type="button"
                 onClick={() => setSelectedRequest(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] cursor-pointer"
               >
                 <IconClose className="w-[14px] h-[14px]" />
               </button>
@@ -291,14 +291,14 @@ export default function ClientWorkRequestsAdminView({
                 <button
                   type="button"
                   onClick={() => openModal('reject', selectedRequest)}
-                  className="h-[36px] rounded-[24px] border border-[#E9C1C1] bg-[#FBE4E4]/70 px-4 text-[12px] font-medium text-[#8E2A2A] cursor-pointer"
+                  className="h-[36px] rounded-[8px] border border-[#E9C1C1] bg-[#FBE4E4]/70 px-4 text-[12px] font-medium text-[#8E2A2A] cursor-pointer"
                 >
                   Reject
                 </button>
                 <button
                   type="button"
                   onClick={() => openModal('approve', selectedRequest)}
-                  className="h-[36px] rounded-[24px] bg-[#1F4A2E] px-4 text-[12px] font-medium text-white cursor-pointer"
+                  className="h-[36px] rounded-[8px] bg-[#1F4A2E] px-4 text-[12px] font-medium text-white cursor-pointer"
                 >
                   Approve
                 </button>
@@ -357,7 +357,7 @@ export default function ClientWorkRequestsAdminView({
                 type="button"
                 disabled={submitting}
                 onClick={() => setModalState(null)}
-                className="h-[36px] rounded-[24px] border border-[#E4E1E0] px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
+                className="h-[36px] rounded-[8px] border border-[#E4E1E0] px-4 text-[12px] font-medium text-[#292929] cursor-pointer"
               >
                 Cancel
               </button>
@@ -365,7 +365,7 @@ export default function ClientWorkRequestsAdminView({
                 type="submit"
                 disabled={submitting}
                 className={[
-                  'h-[36px] rounded-[24px] px-4 text-[12px] font-medium text-white cursor-pointer disabled:opacity-60',
+                  'h-[36px] rounded-[8px] px-4 text-[12px] font-medium text-white cursor-pointer disabled:opacity-60',
                   modalState.type === 'approve' ? 'bg-[#1F4A2E]' : 'bg-[#8E2A2A]',
                 ].join(' ')}
               >

@@ -87,7 +87,7 @@ export default function ContentListView({
                         type="button"
                         onClick={() => onSelect(item)}
                         aria-label={`View ${item.title}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer"
                       >
                         <IconEye className="w-[14px] h-[14px]" />
                       </button>
@@ -96,7 +96,7 @@ export default function ContentListView({
                           type="button"
                           onClick={() => onEdit(item)}
                           aria-label={`Edit ${item.title}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer"
+                          className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer"
                         >
                           <IconEdit className="w-[14px] h-[14px]" />
                         </button>
@@ -106,7 +106,7 @@ export default function ContentListView({
                           type="button"
                           onClick={() => onRequestDelete(item)}
                           aria-label={`Delete ${item.title}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#8E2A2A] hover:border-[#8E2A2A] cursor-pointer"
+                          className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#8E2A2A] hover:border-[#8E2A2A] cursor-pointer"
                         >
                           <IconTrash className="w-[14px] h-[14px]" />
                         </button>
@@ -160,7 +160,7 @@ export default function ContentListView({
                   <button
                     type="button"
                     onClick={() => onSelect(item)}
-                    className="h-[30px] rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+                    className="h-[30px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
                   >
                     View
                   </button>
@@ -168,7 +168,7 @@ export default function ContentListView({
                     <button
                       type="button"
                       onClick={() => onEdit(item)}
-                      className="h-[30px] rounded-[20px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+                      className="h-[30px] rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
                     >
                       Edit
                     </button>

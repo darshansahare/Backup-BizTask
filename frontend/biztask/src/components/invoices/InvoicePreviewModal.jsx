@@ -67,7 +67,7 @@ export default function InvoicePreviewModal({ invoice, onClose, apiToken = '' })
             <button
               type="button"
               onClick={() => window.print()}
-              className="h-[32px] rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[32px] rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               Print
             </button>
@@ -75,7 +75,7 @@ export default function InvoicePreviewModal({ invoice, onClose, apiToken = '' })
               type="button"
               onClick={handleDownload}
               disabled={isDownloading}
-              className="h-[32px] rounded-[24px] bg-[#292929] px-3.5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+              className="h-[32px] rounded-[8px] bg-[#292929] px-3.5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
             >
               {isDownloading ? 'Generating PDF…' : 'Download PDF'}
             </button>
@@ -83,7 +83,7 @@ export default function InvoicePreviewModal({ invoice, onClose, apiToken = '' })
               type="button"
               onClick={onClose}
               aria-label="Close invoice preview"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#52524E] hover:text-[#292929] cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#52524E] hover:text-[#292929] cursor-pointer"
             >
               <IconClose className="w-[15px] h-[15px]" />
             </button>

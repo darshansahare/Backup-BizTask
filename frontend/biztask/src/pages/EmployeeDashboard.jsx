@@ -311,7 +311,7 @@ export default function EmployeeDashboard({
           <button
             type="button"
             onClick={() => setIsCheckInOpen(true)}
-            className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
           >
             <IconAttendance className="w-[15px] h-[15px] text-[#F5D66F]" />
             <span>Check In</span>
@@ -320,7 +320,7 @@ export default function EmployeeDashboard({
           <button
             type="button"
             onClick={handleDashboardCheckOutClick}
-            className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
           >
             <IconAttendance className="w-[15px] h-[15px] text-[#F5D66F]" />
             <span>Check Out</span>
@@ -329,7 +329,7 @@ export default function EmployeeDashboard({
           <button
             type="button"
             onClick={() => onNavigate('attendance')}
-            className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] transition-colors cursor-pointer self-start sm:self-auto"
           >
             <IconCheckCircle className="w-[15px] h-[15px] text-[#1F4A2E]" />
             <span>Checked Out ({formatTime12hSimple(todayAttendance.checkOut)})</span>
@@ -428,7 +428,7 @@ export default function EmployeeDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('attendance')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>Attendance</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -470,7 +470,7 @@ export default function EmployeeDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('daily-reports')}
-                className="flex w-full h-[34px] items-center justify-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="flex w-full h-[34px] items-center justify-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>Open Daily Work Report</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -487,7 +487,7 @@ export default function EmployeeDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('task-submissions')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>Submissions</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -528,7 +528,7 @@ export default function EmployeeDashboard({
                       <button
                         type="button"
                         onClick={() => onNavigate('task-submissions')}
-                        className="inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-[20px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-center"
+                        className="inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-[8px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-center"
                       >
                         <span>Resubmit</span>
                         <IconArrowRight className="w-[12px] h-[12px] text-[#F5D66F]" />
@@ -552,7 +552,7 @@ export default function EmployeeDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('my-tasks')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>My Tasks</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -610,7 +610,7 @@ export default function EmployeeDashboard({
                       key={t.id}
                       type="button"
                       onClick={() => onNavigate('my-tasks')}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E1E0] bg-white px-2.5 py-1 text-[11px] text-[#292929] hover:border-[#292929] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-white px-2.5 py-1 text-[11px] text-[#292929] hover:border-[#292929] cursor-pointer"
                     >
                       <span className="font-semibold">{t.id}</span>
                       <span className="max-w-[160px] truncate text-[#52524E]">{t.title}</span>
@@ -630,7 +630,7 @@ export default function EmployeeDashboard({
               <button
                 type="button"
                 onClick={() => onNavigate('meetings')}
-                className="inline-flex h-[32px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[32px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <span>Meetings</span>
                 <IconArrowRight className="w-[13px] h-[13px]" />
@@ -651,7 +651,7 @@ export default function EmployeeDashboard({
                       <button
                         type="button"
                         onClick={() => onNavigate('meetings')}
-                        className="flex w-full items-start justify-between gap-2.5 rounded-[14px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 text-left hover:border-[#292929] transition-colors cursor-pointer"
+                        className="flex w-full items-start justify-between gap-2.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 text-left hover:border-[#292929] transition-colors cursor-pointer"
                       >
                         <div className="flex items-start gap-2.5 min-w-0">
                           <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white border border-[#E4E1E0] text-[#292929]">

@@ -467,7 +467,7 @@ export default function TeamTaskReviewsPage({
                     setPage(1);
                   }}
                   className={[
-                    'inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border px-3.5 text-[12px] font-medium transition-colors cursor-pointer',
+                    'inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border px-3.5 text-[12px] font-medium transition-colors cursor-pointer',
                     active
                       ? 'border-[#292929] bg-[#292929] text-white'
                       : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E] hover:border-[#292929] hover:text-[#292929]',
@@ -506,7 +506,7 @@ export default function TeamTaskReviewsPage({
             <button
               type="button"
               onClick={() => setShowMobileFilters((prev) => !prev)}
-              className="lg:hidden inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
+              className="lg:hidden inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
             >
               <IconFilter className="w-[14px] h-[14px]" />
               <span>Filters</span>
@@ -527,7 +527,7 @@ export default function TeamTaskReviewsPage({
                 aria-pressed={viewMode === 'cards'}
                 onClick={() => setViewMode('cards')}
                 className={[
-                  'inline-flex h-[30px] items-center gap-1.5 rounded-[20px] px-3 text-[12px] font-medium transition-colors cursor-pointer',
+                  'inline-flex h-[30px] items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium transition-colors cursor-pointer',
                   viewMode === 'cards' ? 'bg-[#292929] text-white' : 'text-[#52524E] hover:text-[#292929]',
                 ].join(' ')}
               >
@@ -539,7 +539,7 @@ export default function TeamTaskReviewsPage({
                 aria-pressed={viewMode === 'list'}
                 onClick={() => setViewMode('list')}
                 className={[
-                  'inline-flex h-[30px] items-center gap-1.5 rounded-[20px] px-3 text-[12px] font-medium transition-colors cursor-pointer',
+                  'inline-flex h-[30px] items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium transition-colors cursor-pointer',
                   viewMode === 'list' ? 'bg-[#292929] text-white' : 'text-[#52524E] hover:text-[#292929]',
                 ].join(' ')}
               >
@@ -642,7 +642,7 @@ export default function TeamTaskReviewsPage({
             <button
               type="button"
               onClick={resetFilters}
-              className="h-[34px] rounded-[14px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               Clear Filters
             </button>
@@ -673,7 +673,7 @@ export default function TeamTaskReviewsPage({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="h-[30px] rounded-[20px] border border-[#E4E1E0] px-3 text-[11px] font-medium text-[#292929] disabled:opacity-45 hover:border-[#292929] cursor-pointer disabled:cursor-not-allowed"
+              className="h-[30px] rounded-[8px] border border-[#E4E1E0] px-3 text-[11px] font-medium text-[#292929] disabled:opacity-45 hover:border-[#292929] cursor-pointer disabled:cursor-not-allowed"
             >
               Previous
             </button>
@@ -684,7 +684,7 @@ export default function TeamTaskReviewsPage({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="h-[30px] rounded-[20px] border border-[#E4E1E0] px-3 text-[11px] font-medium text-[#292929] disabled:opacity-45 hover:border-[#292929] cursor-pointer disabled:cursor-not-allowed"
+              className="h-[30px] rounded-[8px] border border-[#E4E1E0] px-3 text-[11px] font-medium text-[#292929] disabled:opacity-45 hover:border-[#292929] cursor-pointer disabled:cursor-not-allowed"
             >
               Next
             </button>

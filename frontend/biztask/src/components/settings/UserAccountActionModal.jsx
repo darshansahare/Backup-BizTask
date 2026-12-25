@@ -61,7 +61,7 @@ export default function UserAccountActionModal({ modalState, onCancel, onConfirm
           <button
             type="button"
             onClick={onCancel}
-            className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Cancel
           </button>
@@ -69,7 +69,7 @@ export default function UserAccountActionModal({ modalState, onCancel, onConfirm
             type="button"
             onClick={() => onConfirm(modalState)}
             className={[
-              'h-[36px] rounded-[24px] px-4 text-[12px] font-medium text-white cursor-pointer',
+              'h-[36px] rounded-[8px] px-4 text-[12px] font-medium text-white cursor-pointer',
               isDeactivating
                 ? 'bg-[#8E2A2A] hover:bg-[#742020]'
                 : 'bg-[#292929] hover:bg-[#3A3A3A]',

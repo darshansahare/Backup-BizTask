@@ -456,7 +456,7 @@ export default function TeamTasksPage({
         <button
           type="button"
           onClick={() => setIsCreateTaskOpen(true)}
-          className="inline-flex h-[38px] shrink-0 items-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-center"
+          className="inline-flex h-[38px] shrink-0 items-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-center"
         >
           <IconPlus className="w-[15px] h-[15px] text-[#F5D66F]" />
           <span>Create Task</span>
@@ -558,7 +558,7 @@ export default function TeamTasksPage({
               type="button"
               onClick={() => setShowMobileFilters((p) => !p)}
               aria-expanded={showMobileFilters}
-              className="md:hidden inline-flex h-[34px] items-center gap-1.5 rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
+              className="md:hidden inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] cursor-pointer"
             >
               <IconFilter className="w-[13px] h-[13px]" />
               <span>Filters</span>
@@ -574,7 +574,7 @@ export default function TeamTasksPage({
                 aria-pressed={viewMode === 'list'}
                 onClick={() => setViewMode('list')}
                 className={[
-                  'inline-flex h-[28px] items-center gap-1 rounded-[18px] px-2.5 text-[11px] font-medium cursor-pointer',
+                  'inline-flex h-[28px] items-center gap-1 rounded-[8px] px-2.5 text-[11px] font-medium cursor-pointer',
                   viewMode === 'list' ? 'bg-[#292929] text-white' : 'text-[#52524E]',
                 ].join(' ')}
               >
@@ -586,7 +586,7 @@ export default function TeamTasksPage({
                 aria-pressed={viewMode === 'kanban'}
                 onClick={() => setViewMode('kanban')}
                 className={[
-                  'inline-flex h-[28px] items-center gap-1 rounded-[18px] px-2.5 text-[11px] font-medium cursor-pointer',
+                  'inline-flex h-[28px] items-center gap-1 rounded-[8px] px-2.5 text-[11px] font-medium cursor-pointer',
                   viewMode === 'kanban' ? 'bg-[#292929] text-white' : 'text-[#52524E]',
                 ].join(' ')}
               >
@@ -748,7 +748,7 @@ export default function TeamTasksPage({
                 <button
                   type="button"
                   onClick={() => setAssignDrawerState({ isOpen: true, task })}
-                  className="h-[26px] rounded-[14px] bg-[#292929] px-2.5 text-[10px] font-medium text-white cursor-pointer"
+                  className="h-[26px] rounded-[8px] bg-[#292929] px-2.5 text-[10px] font-medium text-white cursor-pointer"
                 >
                   Assign
                 </button>
@@ -757,7 +757,7 @@ export default function TeamTasksPage({
                 <button
                   type="button"
                   onClick={() => setReassignTarget(task)}
-                  className="h-[26px] rounded-[14px] border border-[#E4E1E0] bg-white px-2.5 text-[10px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                  className="h-[26px] rounded-[8px] border border-[#E4E1E0] bg-white px-2.5 text-[10px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                 >
                   Reassign
                 </button>
@@ -765,7 +765,7 @@ export default function TeamTasksPage({
               <button
                 type="button"
                 onClick={() => setSelectedTaskId(task.id)}
-                className="h-[26px] rounded-[14px] border border-[#E4E1E0] bg-white px-2.5 text-[10px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="h-[26px] rounded-[8px] border border-[#E4E1E0] bg-white px-2.5 text-[10px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 Details
               </button>

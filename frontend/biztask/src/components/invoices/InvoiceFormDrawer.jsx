@@ -228,7 +228,7 @@ function InvoiceFormDrawerContent({
             type="button"
             onClick={onClose}
             aria-label="Close invoice drawer"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] cursor-pointer"
           >
             <IconClose className="w-[16px] h-[16px]" />
           </button>
@@ -406,7 +406,7 @@ function InvoiceFormDrawerContent({
               <button
                 type="button"
                 onClick={addLineItem}
-                className="inline-flex h-[30px] items-center gap-1 rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[30px] items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <IconPlus className="w-[12px] h-[12px]" />
                 <span>Add Item</span>
@@ -439,7 +439,7 @@ function InvoiceFormDrawerContent({
                           type="button"
                           onClick={() => removeLineItem(idx)}
                           aria-label={`Remove item ${idx + 1}`}
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E1E0] text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
                         >
                           <IconTrash className="w-[13px] h-[13px]" />
                         </button>
@@ -592,7 +592,7 @@ function InvoiceFormDrawerContent({
             <button
               type="button"
               onClick={() => validateAndRun((payload) => onPreviewDraft(payload))}
-              className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               Preview Invoice
             </button>
@@ -601,14 +601,14 @@ function InvoiceFormDrawerContent({
               <button
                 type="button"
                 onClick={() => validateAndRun((payload) => onSaveDraft(payload))}
-                className="h-[36px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 Save as Draft
               </button>
               <button
                 type="button"
                 onClick={() => validateAndRun((payload) => onRequestIssue(payload))}
-                className="h-[36px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                className="h-[36px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
               >
                 Issue Invoice
               </button>

@@ -52,7 +52,7 @@ export default function TaskListView({
           <button
             type="button"
             onClick={onClearFilters}
-            className="mt-4 h-[36px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="mt-4 h-[36px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             Clear Filters
           </button>
@@ -188,7 +188,7 @@ export default function TaskListView({
                             <button
                               type="button"
                               onClick={() => onAssignTask(task)}
-                              className="h-[28px] rounded-[16px] bg-[#292929] px-2.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                              className="h-[28px] rounded-[8px] bg-[#292929] px-2.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                             >
                               Assign
                             </button>
@@ -198,7 +198,7 @@ export default function TaskListView({
                             <button
                               type="button"
                               onClick={() => onReassignTask(task)}
-                              className="h-[28px] rounded-[16px] border border-[#E4E1E0] bg-[#F8F8F6] px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                              className="h-[28px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-2.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                             >
                               Reassign
                             </button>
@@ -209,7 +209,7 @@ export default function TaskListView({
                             onClick={() => onViewDetails(task)}
                             aria-label={`View details for ${task.id}`}
                             title="View Details"
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
+                            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6] cursor-pointer"
                           >
                             <IconEye />
                           </button>
@@ -220,7 +220,7 @@ export default function TaskListView({
                               onClick={() => onEditTask(task)}
                               aria-label={`Edit ${task.id}`}
                               title="Edit Task"
-                              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F5D66F]/50 cursor-pointer"
+                              className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F5D66F]/50 cursor-pointer"
                             >
                               <IconEdit />
                             </button>
@@ -232,7 +232,7 @@ export default function TaskListView({
                               onClick={() => onRequestDelete(task)}
                               aria-label={`Delete ${task.id}`}
                               title="Delete Task"
-                              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#8E2A2A] hover:bg-[#FBE4E4] cursor-pointer"
+                              className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#8E2A2A] hover:bg-[#FBE4E4] cursor-pointer"
                             >
                               <IconTrash />
                             </button>
@@ -259,7 +259,7 @@ export default function TaskListView({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => onPageChange(page - 1)}
-                className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
+                className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
               >
                 Prev
               </button>
@@ -273,7 +273,7 @@ export default function TaskListView({
                     onClick={() => onPageChange(pageNum)}
                     aria-current={active ? 'page' : undefined}
                     className={[
-                      'h-[34px] min-w-[34px] rounded-full px-2.5 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+                      'h-[34px] min-w-[34px] rounded-[8px] px-2.5 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
                       active
                         ? 'bg-[#292929] text-[#F5D66F]'
                         : 'border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6]',
@@ -288,7 +288,7 @@ export default function TaskListView({
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => onPageChange(page + 1)}
-                className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
+                className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-45 disabled:cursor-not-allowed hover:border-[#292929] cursor-pointer"
               >
                 Next
               </button>

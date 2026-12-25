@@ -103,7 +103,7 @@ export default function ActivityFeedView({
                         type="button"
                         onClick={() => onSelectActivity(entry)}
                         aria-label={`Inspect ${entry.id}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-white text-[#292929] hover:border-[#292929] cursor-pointer"
                       >
                         <IconEye className="w-[14px] h-[14px]" />
                       </button>
@@ -123,7 +123,7 @@ export default function ActivityFeedView({
                   key={entry.id}
                   type="button"
                   onClick={() => onSelectActivity(entry)}
-                  className="relative flex w-full flex-col gap-2 rounded-[14px] border border-[#E4E1E0] bg-white p-3.5 pl-4 text-left hover:border-[#292929] cursor-pointer"
+                  className="relative flex w-full flex-col gap-2 rounded-[8px] border border-[#E4E1E0] bg-white p-3.5 pl-4 text-left hover:border-[#292929] cursor-pointer"
                 >
                   <span aria-hidden="true" className={`absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full ${barClass}`} />
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -228,7 +228,7 @@ export default function ActivityFeedView({
               type="button"
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
-              className="h-8 rounded-full border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-40 cursor-pointer"
+              className="h-8 rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-40 cursor-pointer"
             >
               Previous
             </button>
@@ -240,7 +240,7 @@ export default function ActivityFeedView({
                 onClick={() => onPageChange(p)}
                 aria-current={p === page ? 'page' : undefined}
                 className={[
-                  'h-8 min-w-[32px] rounded-full px-2 text-[12px] font-semibold cursor-pointer',
+                  'h-8 min-w-[32px] rounded-[6px] px-2 text-[12px] font-semibold cursor-pointer',
                   p === page
                     ? 'bg-[#292929] text-[#F5D66F]'
                     : 'border border-[#E4E1E0] bg-white text-[#292929] hover:bg-[#F8F8F6]',
@@ -254,7 +254,7 @@ export default function ActivityFeedView({
               type="button"
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
-              className="h-8 rounded-full border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-40 cursor-pointer"
+              className="h-8 rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-40 cursor-pointer"
             >
               Next
             </button>

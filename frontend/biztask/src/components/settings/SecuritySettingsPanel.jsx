@@ -129,7 +129,7 @@ export default function SecuritySettingsPanel({ user, onLogout }) {
         <div className="flex justify-end border-t border-[#E4E1E0] pt-4">
           <button
             type="submit"
-            className="h-[36px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            className="h-[36px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             Validate Password Update
           </button>
@@ -148,7 +148,7 @@ export default function SecuritySettingsPanel({ user, onLogout }) {
           <button
             type="button"
             onClick={onLogout}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border border-[#E9C1C1] bg-white px-4 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#E9C1C1] bg-white px-4 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/50 cursor-pointer"
           >
             <IconLogout className="w-[14px] h-[14px]" />
             <span>Sign Out Session</span>

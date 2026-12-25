@@ -242,7 +242,7 @@ function EmployeeProfileDrawerContent({
               <button
                 type="button"
                 onClick={() => onEdit(employee)}
-                className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="inline-flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 <IconEdit className="w-[14px] h-[14px]" />
                 <span>Edit</span>
@@ -259,7 +259,7 @@ function EmployeeProfileDrawerContent({
               type="button"
               onClick={onClose}
               aria-label="Close employee profile"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:bg-[#E4E1E0] cursor-pointer"
             >
               <IconClose />
             </button>
@@ -310,7 +310,7 @@ function EmployeeProfileDrawerContent({
                     }
                   }}
                   className={[
-                    'h-[34px] rounded-[24px] px-3.5 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
+                    'h-[34px] rounded-[8px] px-3.5 text-[12px] font-medium transition-colors duration-150 cursor-pointer',
                     active
                       ? 'bg-[#292929] text-[#F5D66F]'
                       : 'border border-[#E4E1E0] bg-white text-[#52524E] hover:text-[#292929]',
@@ -404,7 +404,7 @@ function EmployeeProfileDrawerContent({
                   <button
                     type="button"
                     onClick={() => onAssignTaskToEmployee(employee)}
-                    className="h-[32px] rounded-[20px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                    className="h-[32px] rounded-[8px] bg-[#292929] px-3.5 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
                   >
                     + Assign Task
                   </button>
@@ -502,7 +502,7 @@ function EmployeeProfileDrawerContent({
                           )
                         }
                         className={[
-                          'h-[28px] rounded-[24px] px-3 text-[11px] font-medium transition-colors duration-150 cursor-pointer',
+                          'h-[28px] rounded-[8px] px-3 text-[11px] font-medium transition-colors duration-150 cursor-pointer',
                           isSelected
                             ? 'bg-[#292929] text-[#F5D66F]'
                             : 'border border-[#E4E1E0] bg-white text-[#52524E] hover:border-[#292929] hover:text-[#292929]',
@@ -724,7 +724,7 @@ function EmployeeProfileDrawerContent({
                         <button
                           type="button"
                           onClick={() => setSelectedReport(rep)}
-                          className="inline-flex h-[28px] shrink-0 items-center gap-1 rounded-[18px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                          className="inline-flex h-[28px] shrink-0 items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
                         >
                           <span>View Report</span>
                           <IconArrowRight className="w-[11px] h-[11px]" />

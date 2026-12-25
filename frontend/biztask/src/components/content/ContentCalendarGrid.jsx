@@ -328,7 +328,7 @@ export default function ContentCalendarGrid({
               <button
                 type="button"
                 onClick={() => onCreateForDate(selectedDate)}
-                className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[24px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+                className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[8px] bg-[#292929] px-3 text-[11px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
               >
                 <IconPlus className="w-[12px] h-[12px] text-[#F5D66F]" />
                 <span>Create</span>
@@ -345,7 +345,7 @@ export default function ContentCalendarGrid({
                     <button
                       type="button"
                       onClick={() => onSelectItem(item)}
-                      className="w-full rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 text-left hover:border-[#292929] hover:bg-[#F8F8F6] transition-colors cursor-pointer"
+                      className="w-full rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 text-left hover:border-[#292929] hover:bg-[#F8F8F6] transition-colors cursor-pointer"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
                         <span

@@ -89,7 +89,7 @@ function PersonalTaskFormContent({ editingTask, onClose, onSave, submitting }) {
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="h-8 w-8 rounded-full grid place-items-center text-[#666662] hover:bg-[#F3F2EF] cursor-pointer"
+            className="h-8 w-8 rounded-[6px] grid place-items-center text-[#666662] hover:bg-[#F3F2EF] cursor-pointer"
           >
             <IconClose className="w-4 h-4" />
           </button>
@@ -204,14 +204,14 @@ function PersonalTaskFormContent({ editingTask, onClose, onSave, submitting }) {
             <button
               type="button"
               onClick={onClose}
-              className="h-[36px] rounded-[20px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[36px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="h-[36px] rounded-[20px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-60 cursor-pointer"
+              className="h-[36px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'Saving...' : editingTask ? 'Save Changes' : 'Create Task'}
             </button>

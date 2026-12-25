@@ -279,7 +279,7 @@ export default function EmployeeAttendancePage({
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
               className={[
-                'inline-flex h-[34px] items-center rounded-[24px] border px-4 text-[12px] font-medium transition-colors cursor-pointer',
+                'inline-flex h-[34px] items-center rounded-[8px] border px-4 text-[12px] font-medium transition-colors cursor-pointer',
                 active
                   ? 'border-[#292929] bg-[#292929] text-white'
                   : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E] hover:border-[#292929] hover:text-[#292929]',
@@ -375,7 +375,7 @@ export default function EmployeeAttendancePage({
               type="button"
               disabled={!canCheckIn}
               onClick={() => setIsCheckInOpen(true)}
-              className="h-[38px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+              className="h-[38px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
             >
               {isCheckedIn ? 'Already Checked In' : 'Check In (Photo + GPS)'}
             </button>
@@ -384,7 +384,7 @@ export default function EmployeeAttendancePage({
               type="button"
               disabled={!canCheckOut}
               onClick={handleCheckOut}
-              className="h-[38px] rounded-[24px] border border-[#292929] bg-[#F5D66F] px-5 text-[12px] font-semibold text-[#292929] hover:bg-[#eccb5f] disabled:border-[#E4E1E0] disabled:bg-[#F8F8F6] disabled:text-[#8A8A85] cursor-pointer disabled:cursor-not-allowed"
+              className="h-[38px] rounded-[8px] border border-[#292929] bg-[#F5D66F] px-5 text-[12px] font-semibold text-[#292929] hover:bg-[#eccb5f] disabled:border-[#E4E1E0] disabled:bg-[#F8F8F6] disabled:text-[#8A8A85] cursor-pointer disabled:cursor-not-allowed"
             >
               {isCheckedOut ? 'Checked Out' : 'Check Out'}
             </button>
@@ -395,7 +395,7 @@ export default function EmployeeAttendancePage({
                 onClick={() =>
                   setSelectedTodayDetail({ employee: employeeObj, record: todayRecord })
                 }
-                className="h-[38px] rounded-[24px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+                className="h-[38px] rounded-[8px] border border-[#E4E1E0] bg-white px-4 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
               >
                 {todayRecord.photoStatus === 'expired' ? 'Selfie Expired' : 'View Check-In Selfie'}
               </button>
@@ -418,7 +418,7 @@ export default function EmployeeAttendancePage({
             <button
               type="button"
               onClick={() => onNavigate('daily-reports')}
-              className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-center"
+              className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer self-start sm:self-center"
             >
               <span>Submit Report</span>
               <IconArrowRight className="w-[13px] h-[13px] text-[#F5D66F]" />

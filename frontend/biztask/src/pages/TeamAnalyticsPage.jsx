@@ -319,7 +319,7 @@ export default function TeamAnalyticsPage({
             type="button"
             onClick={() => handlePrepareExport('Excel')}
             disabled={Boolean(exportingFormat)}
-            className="inline-flex h-[36px] items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+            className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             <IconUpload className="w-[14px] h-[14px]" />
             <span>{exportingFormat === 'Excel' ? 'Exporting…' : 'Export Excel'}</span>
@@ -328,7 +328,7 @@ export default function TeamAnalyticsPage({
             type="button"
             onClick={() => handlePrepareExport('PDF')}
             disabled={Boolean(exportingFormat)}
-            className="inline-flex h-[36px] items-center gap-1.5 rounded-[24px] bg-[#292929] px-3.5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#292929] px-3.5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             <IconUpload className="w-[14px] h-[14px] text-[#F5D66F]" />
             <span>{exportingFormat === 'PDF' ? 'Exporting…' : 'Export PDF'}</span>
@@ -416,7 +416,7 @@ export default function TeamAnalyticsPage({
                   aria-pressed={active}
                   onClick={() => handleTogglePeriod(p.id)}
                   className={[
-                    'h-[32px] rounded-[24px] border px-3.5 text-[12px] font-medium transition-colors cursor-pointer',
+                    'h-[32px] rounded-[8px] border px-3.5 text-[12px] font-medium transition-colors cursor-pointer',
                     active
                       ? 'border-[#292929] bg-[#292929] text-[#F5D66F]'
                       : 'border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929]',
@@ -441,7 +441,7 @@ export default function TeamAnalyticsPage({
                       type="button"
                       onClick={() => setActiveGraphView(gv.id)}
                       className={[
-                        'h-[30px] rounded-[20px] px-3 text-[11px] font-medium cursor-pointer',
+                        'h-[30px] rounded-[8px] px-3 text-[11px] font-medium cursor-pointer',
                         active
                           ? 'bg-[#F5D66F] text-[#292929]'
                           : 'border border-[#E4E1E0] bg-[#F8F8F6] text-[#52524E]',
@@ -457,7 +457,7 @@ export default function TeamAnalyticsPage({
                 type="button"
                 onClick={() => setSelectedPeriod(null)}
                 aria-label="Collapse analytics graph"
-                className="inline-flex h-[28px] items-center gap-1 rounded-[20px] border border-[#E4E1E0] px-2.5 text-[11px] font-medium text-[#52524E] hover:text-[#292929] cursor-pointer"
+                className="inline-flex h-[28px] items-center gap-1 rounded-[8px] border border-[#E4E1E0] px-2.5 text-[11px] font-medium text-[#52524E] hover:text-[#292929] cursor-pointer"
               >
                 <IconClose className="w-[12px] h-[12px]" />
                 <span>Hide Graph</span>

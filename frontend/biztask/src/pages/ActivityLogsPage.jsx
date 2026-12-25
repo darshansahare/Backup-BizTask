@@ -192,7 +192,7 @@ export default function ActivityLogsPage({
         <button
           type="button"
           onClick={handleRefresh}
-          className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
+          className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
         >
           <IconActivityLogs className="w-[15px] h-[15px] text-[#F5D66F]" />
           <span>{loading ? 'Refreshing…' : 'Refresh'}</span>
@@ -306,7 +306,7 @@ export default function ActivityLogsPage({
             <button
               type="button"
               onClick={() => setShowMobileFilters((p) => !p)}
-              className="lg:hidden inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
+              className="lg:hidden inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
             >
               <IconFilter className="w-[14px] h-[14px]" />
               <span>Filters</span>
@@ -328,7 +328,7 @@ export default function ActivityLogsPage({
               onClick={() => setViewMode('feed')}
               aria-pressed={viewMode === 'feed'}
               className={[
-                'inline-flex h-[28px] items-center gap-1.5 rounded-[20px] px-3 text-[12px] font-medium cursor-pointer',
+                'inline-flex h-[28px] items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium cursor-pointer',
                 viewMode === 'feed' ? 'bg-[#292929] text-white' : 'text-[#52524E]',
               ].join(' ')}
             >
@@ -340,7 +340,7 @@ export default function ActivityLogsPage({
               onClick={() => setViewMode('table')}
               aria-pressed={viewMode === 'table'}
               className={[
-                'inline-flex h-[28px] items-center gap-1.5 rounded-[20px] px-3 text-[12px] font-medium cursor-pointer',
+                'inline-flex h-[28px] items-center gap-1.5 rounded-[8px] px-3 text-[12px] font-medium cursor-pointer',
                 viewMode === 'table' ? 'bg-[#292929] text-white' : 'text-[#52524E]',
               ].join(' ')}
             >
@@ -461,7 +461,7 @@ export default function ActivityLogsPage({
             <button
               type="button"
               onClick={clearFilters}
-              className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
+              className="h-[34px] rounded-[8px] border border-[#E4E1E0] bg-white px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
             >
               Clear Filters
             </button>

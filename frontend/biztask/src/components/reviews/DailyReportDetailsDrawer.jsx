@@ -101,7 +101,7 @@ function DailyReportDetailsDrawerContent({
             type="button"
             onClick={onClose}
             aria-label="Close daily report drawer"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[#E4E1E0] text-[#52524E] hover:bg-[#F8F8F6] cursor-pointer"
           >
             <IconClose className="w-[16px] h-[16px]" />
           </button>
@@ -256,7 +256,7 @@ function DailyReportDetailsDrawerContent({
                     type="button"
                     onClick={handleSave}
                     disabled={!leadNoteDraft.trim() || leadNoteDraft === savedLeadNote}
-                    className="h-[32px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-50 cursor-pointer"
+                    className="h-[32px] rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[11px] font-medium text-[#292929] hover:border-[#292929] disabled:opacity-50 cursor-pointer"
                   >
                     Save Review Feedback
                   </button>
@@ -270,7 +270,7 @@ function DailyReportDetailsDrawerContent({
           <button
             type="button"
             onClick={onClose}
-            className="h-[36px] rounded-[24px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
+            className="h-[36px] rounded-[8px] bg-[#292929] px-5 text-[12px] font-medium text-white hover:bg-[#3A3A3A] cursor-pointer"
           >
             Close
           </button>

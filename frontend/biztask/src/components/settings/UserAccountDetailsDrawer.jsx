@@ -1,21 +1,22 @@
 import { useEffect } from 'react';
-import {
-  canAdministerUserAccount,
-  isProtectedPortalAccount,
-} from '../../data/userAccessData';
-import StatusBadge from '../dashboard/StatusBadge';
 import EmployeeAvatar from '../employees/EmployeeAvatar';
-import { IconClose, IconLock } from '../icons/NavIcons';
+import { IconClose } from '../icons/NavIcons';
+
+function formatWhatsAppUrl(phone = '') {
+  const digits = String(phone).replace(/\D/g, '');
+  if (!digits) return '';
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${normalized}`;
+}
 
 /**
- * Right-side drawer inspecting a user's portal account, linkage, protection policy,
- * invitation/first-login state, and permitted credential actions.
+ * Centered User Details modal (replacing right-side drawer) displaying
+ * Name, Designation, Role, Contact Number, Email ID, Joining Date,
+ * and WhatsApp / Email action buttons.
  */
 export default function UserAccountDetailsDrawer({
   account,
-  actorRole,
   onClose,
-  onRequestAction,
 }) {
   useEffect(() => {
     if (!account) return undefined;
@@ -28,23 +29,21 @@ export default function UserAccountDetailsDrawer({
 
   if (!account) return null;
 
-  const isProtected = isProtectedPortalAccount(account);
-  const canResend = canAdministerUserAccount(actorRole, account, 'resend-invite');
-  const canReset = canAdministerUserAccount(actorRole, account, 'reset-password');
-  const canToggleStatus = canAdministerUserAccount(actorRole, account, 'toggle-status');
+  const whatsappUrl = formatWhatsAppUrl(account.contactNumber);
+  const mailtoUrl = account.email ? `mailto:${account.email}` : '';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Account details for ${account.fullName}`}
     >
-      <div onClick={onClose} className="fixed inset-0 bg-black/40" />
+      <div onClick={onClose} className="fixed inset-0 bg-black/45" aria-hidden="true" />
 
-      <div className="relative z-10 flex h-full w-full sm:max-w-[460px] flex-col bg-white border-l border-[#E4E1E0]">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#E4E1E0] px-5 py-4">
+      <div className="relative z-10 w-full max-w-[440px] rounded-[20px] border border-[#E4E1E0] bg-white p-5 sm:p-6 shadow-xl">
+        {/* Top Close "X" + Name & Designation */}
+        <div className="flex items-start justify-between gap-3 border-b border-[#E4E1E0] pb-4">
           <div className="flex items-center gap-3 min-w-0">
             <EmployeeAvatar
               name={account.fullName}
@@ -53,19 +52,11 @@ export default function UserAccountDetailsDrawer({
               size="md"
             />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h2 className="truncate text-[17px] font-semibold text-[#292929]">
-                  {account.fullName}
-                </h2>
-                {isProtected && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#E4E1E0] bg-[#F8F8F6] px-2 py-0.5 text-[10px] font-semibold text-[#52524E]">
-                    <IconLock className="w-[10px] h-[10px]" />
-                    Protected
-                  </span>
-                )}
-              </div>
+              <h2 className="truncate text-[18px] font-semibold text-[#292929]">
+                {account.fullName}
+              </h2>
               <p className="truncate text-[12px] text-[#666662]">
-                {account.id} · {account.email}
+                {account.designation || 'Team Member'}
               </p>
             </div>
           </div>
@@ -73,159 +64,81 @@ export default function UserAccountDetailsDrawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close account details drawer"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
+            aria-label="Close user details"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] hover:border-[#292929] cursor-pointer"
           >
             <IconClose className="w-[15px] h-[15px]" />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge label={account.role} />
-            <StatusBadge label={account.accountStatus} />
-            {account.isInitialSuperAdmin && (
-              <span className="rounded-full bg-[#292929] px-2.5 py-0.5 text-[10px] font-medium text-[#F5D66F]">
-                Initial Root Account
-              </span>
-            )}
+        {/* Details Grid */}
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
+          <div className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3">
+            <span className="block text-[11px] font-medium text-[#666662]">Role</span>
+            <p className="mt-1 font-semibold text-[#292929]">{account.role || '—'}</p>
           </div>
 
-          {isProtected && (
-            <div className="rounded-[12px] border border-[#E7C658] bg-[#F5D66F]/20 px-3.5 py-2.5 text-[11px] text-[#292929]">
-              <strong>Protected Account Rule:</strong> Super Admin and Admin accounts are mutually
-              protected and cannot be modified, deactivated, deleted, or credential-reset from
-              another admin account.
-            </div>
-          )}
-
-          {/* Account & Portal Routing Info */}
-          <div className="rounded-[14px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-4 space-y-2.5 text-[12px]">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#666662]">
-              Identity & Portal Routing
+          <div className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3">
+            <span className="block text-[11px] font-medium text-[#666662]">Contact Number</span>
+            <p className="mt-1 font-semibold text-[#292929]">
+              {account.contactNumber || 'Not provided'}
             </p>
-            <div className="grid grid-cols-2 gap-y-2 gap-x-3">
-              <div>
-                <p className="text-[10px] text-[#8A8A85]">Contact Number</p>
-                <p className="font-medium text-[#292929]">{account.contactNumber || '—'}</p>
-              </div>
-              <div>
-                <p className="text-[10px] text-[#8A8A85]">Target Portal</p>
-                <p className="font-medium text-[#292929]">{account.portalLabel}</p>
-              </div>
-              <div>
-                <p className="text-[10px] text-[#8A8A85]">Post-Auth Redirect</p>
-                <p className="font-mono text-[11px] font-medium text-[#292929]">
-                  {account.portalRedirectPath}
-                </p>
-              </div>
-              <div>
-                <p className="text-[10px] text-[#8A8A85]">Linked Directory Record</p>
-                <p className="font-medium text-[#292929]">
-                  {account.linkedEmployeeId || account.linkedClientId || '—'}
-                </p>
-              </div>
-              {account.role === 'Client' ? (
-                <div className="col-span-2">
-                  <p className="text-[10px] text-[#8A8A85]">Approved Client Organization</p>
-                  <p className="font-medium text-[#292929]">
-                    {account.clientCompanyName || account.designation}
-                  </p>
-                </div>
-              ) : (
-                <>
-                  <div>
-                    <p className="text-[10px] text-[#8A8A85]">Department</p>
-                    <p className="font-medium text-[#292929]">{account.department || '—'}</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-[#8A8A85]">Assigned Team</p>
-                    <p className="font-medium text-[#292929]">{account.teamName || 'Cross-team'}</p>
-                  </div>
-                </>
-              )}
-            </div>
           </div>
 
-          {/* Credential & First-Login Lifecycle */}
-          <div className="rounded-[14px] border border-[#E4E1E0] bg-white p-4 space-y-2.5 text-[12px]">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#666662]">
-              Credential & Invitation Lifecycle
+          <div className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 sm:col-span-2">
+            <span className="block text-[11px] font-medium text-[#666662]">Email ID</span>
+            <p className="mt-1 font-semibold text-[#292929] break-all">
+              {account.email || '—'}
             </p>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#666662]">Invitation Status</span>
-                <span className="font-medium text-[#292929] text-right">
-                  {account.invitationState}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#666662]">First-Login Password Reset</span>
-                <span className="font-medium text-[#292929]">
-                  {account.mustChangePassword ? 'Required before portal entry' : 'Completed'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#666662]">Last Invitation Sent</span>
-                <span className="font-medium text-[#292929]">{account.lastInviteSentAt || '—'}</span>
-              </div>
-              {account.lastPasswordResetAt && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#666662]">Last Reset Requested</span>
-                  <span className="font-medium text-[#292929]">{account.lastPasswordResetAt}</span>
-                </div>
-              )}
-            </div>
+          </div>
 
-            <p className="mt-2 rounded-[10px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 py-2 text-[11px] text-[#52524E]">
-              Temporary passwords and reset tokens are generated and emailed exclusively by the
-              backend and are never stored, displayed, or logged in the frontend.
+          <div className="rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6]/70 p-3 sm:col-span-2">
+            <span className="block text-[11px] font-medium text-[#666662]">Joining Date</span>
+            <p className="mt-1 font-semibold text-[#292929]">
+              {account.joiningDate || 'Not recorded'}
             </p>
           </div>
         </div>
 
-        {/* Footer Actions */}
-        <div className="border-t border-[#E4E1E0] px-5 py-3.5 bg-white space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {canResend && (
-              <button
-                type="button"
-                onClick={() => onRequestAction({ type: 'resend-invite', account })}
-                className="h-[34px] rounded-[20px] border border-[#E4E1E0] bg-[#F8F8F6] px-3.5 text-[12px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer"
-              >
-                Resend Invitation
-              </button>
-            )}
-            {canReset && (
-              <button
-                type="button"
-                onClick={() => onRequestAction({ type: 'reset-password', account })}
-                className="h-[34px] rounded-[20px] border border-[#B8C9DA] bg-[#CBD9E6]/45 px-3.5 text-[12px] font-medium text-[#1F3448] hover:border-[#1F3448] cursor-pointer"
-              >
-                Trigger Password Reset
-              </button>
-            )}
-            {canToggleStatus && (
-              <button
-                type="button"
-                onClick={() => onRequestAction({ type: 'toggle-status', account })}
-                className={[
-                  'h-[34px] rounded-[20px] border px-3.5 text-[12px] font-medium cursor-pointer',
-                  account.accountStatus === 'Inactive'
-                    ? 'border-[#C3DEC9] bg-[#D7E8DC]/60 text-[#1F4A2E] hover:border-[#1F4A2E]'
-                    : 'border-[#E9C1C1] bg-[#FBE4E4]/65 text-[#8E2A2A] hover:border-[#8E2A2A]',
-                ].join(' ')}
-              >
-                {account.accountStatus === 'Inactive' ? 'Activate Account' : 'Deactivate Account'}
-              </button>
-            )}
-            {isProtected && (
-              <span className="text-[11px] text-[#666662]">
-                Administrative actions disabled for protected account.
-              </span>
-            )}
-          </div>
+        {/* Bottom Actions: WhatsApp & Email */}
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5 border-t border-[#E4E1E0] pt-4">
+          {whatsappUrl ? (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-[8px] border border-[#C3DEC9] bg-[#D7E8DC] px-4 text-[13px] font-medium text-[#1F4A2E] hover:bg-[#C6DEC9] transition-colors"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-[15px] h-[15px]" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+              <span>WhatsApp</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] px-4 text-[13px] font-medium text-[#8A8A85] cursor-not-allowed"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-[15px] h-[15px]" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+              <span>WhatsApp</span>
+            </button>
+          )}
+
+          {mailtoUrl ? (
+            <a
+              href={mailtoUrl}
+              className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-[8px] border border-[#292929] bg-[#292929] px-4 text-[13px] font-medium text-white hover:bg-[#3A3A3A] transition-colors"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-[15px] h-[15px]" aria-hidden="true">
+                <rect width="20" height="16" x="2" y="4" rx="2" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+              <span>Email</span>
+            </a>
+          ) : null}
         </div>
       </div>
     </div>
