@@ -148,44 +148,44 @@ export default function TopPerformersPodiumPanel({
                     className={`rounded-[12px] sm:rounded-[14px] border p-2 sm:p-4 text-center flex flex-col items-center ${meta.cardClass} ${entry.isCurrentUser ? 'ring-2 ring-[#292929]/30' : ''
                       }`}
                   >
-                      <span
-                        className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-bold ${meta.badgeClass}`}
-                      >
-                        {meta.rankText}
-                      </span>
+                    <span
+                      className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[10px] sm:text-[11px] font-bold ${meta.badgeClass}`}
+                    >
+                      {meta.rankText}
+                    </span>
 
-                      <div className={`mt-2 sm:mt-3 rounded-full p-0.5 ${meta.ringClass}`}>
-                        <EmployeeAvatar
-                          name={entry.fullName}
-                          initials={entry.initials}
-                          avatarUrl={entry.avatarUrl}
-                          size={entry.podiumRank === 1 ? 'md' : 'sm'}
-                        />
-                      </div>
-
-                      <p className="mt-2 text-[12px] sm:text-[14px] font-bold text-[#292929] truncate max-w-full">
-                        {entry.fullName}
-                        {entry.isCurrentUser && (
-                          <span className="ml-1 text-[10px] sm:text-[11px] font-medium text-[#666662]">(You)</span>
-                        )}
-                      </p>
-                      <p className="mt-0.5 text-[10px] sm:text-[11px] text-[#666662] truncate max-w-full">
-                        {entry.designation || entry.department || 'Team Member'}
-                      </p>
-
-                      <p className="mt-2 text-[14px] sm:text-[17px] font-extrabold text-[#292929] leading-tight">
-                        {entry.totalPoints}{' '}
-                        <span className="text-[10px] sm:text-[11px] font-medium text-[#666662]">pts</span>
-                      </p>
-
-                      <p className="mt-1 hidden sm:block text-[10px] text-[#666662]">
-                        Att {entry.attendancePoints} · Sub {entry.submissionPoints} · Task {entry.taskPoints}
-                      </p>
+                    <div className={`mt-2 sm:mt-3 rounded-full p-0.5 ${meta.ringClass}`}>
+                      <EmployeeAvatar
+                        name={entry.fullName}
+                        initials={entry.initials}
+                        avatarUrl={entry.avatarUrl}
+                        size={entry.podiumRank === 1 ? 'md' : 'sm'}
+                      />
                     </div>
+
+                    <p className="mt-2 text-[12px] sm:text-[14px] font-bold text-[#292929] truncate max-w-full">
+                      {entry.fullName}
+                      {entry.isCurrentUser && (
+                        <span className="ml-1 text-[10px] sm:text-[11px] font-medium text-[#666662]">(You)</span>
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-[10px] sm:text-[11px] text-[#666662] truncate max-w-full">
+                      {entry.designation || entry.department || 'Team Member'}
+                    </p>
+
+                    <p className="mt-2 text-[14px] sm:text-[17px] font-extrabold text-[#292929] leading-tight">
+                      {entry.totalPoints}{' '}
+                      <span className="text-[10px] sm:text-[11px] font-medium text-[#666662]">pts</span>
+                    </p>
+
+                    <p className="mt-1 hidden sm:block text-[10px] text-[#666662]">
+                      Att {entry.attendancePoints} · Sub {entry.submissionPoints} · Task {entry.taskPoints}
+                    </p>
+                  </div>
                 </div>
               );
             })}
-                      </div>
+          </div>
 
           {/* Ranks 4, 5, 6+ below podium */}
           {remainingEntries.length > 0 && (
