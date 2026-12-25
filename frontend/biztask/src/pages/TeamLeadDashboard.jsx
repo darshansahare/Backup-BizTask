@@ -499,7 +499,7 @@ export default function TeamLeadDashboard({
       </section>
 
       {attendanceNotice && <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#D7CCB1] bg-[#E7DDC5]/65 px-4 py-2.5 text-[12px] text-[#292929]"><span>{attendanceNotice}</span><button type="button" onClick={() => setAttendanceNotice('')} className="text-[11px] font-semibold underline cursor-pointer">Dismiss</button></div>}
-      <EmployeeCheckInModal isOpen={isCheckInOpen} employee={leadEmployee} dateLabel={formatShortDate(attendanceDate || serverToday || ATTENDANCE_REFERENCE_TODAY)} onClose={() => setIsCheckInOpen(false)} onSubmitCheckIn={handleCheckIn} />
+      <EmployeeCheckInModal isOpen={isCheckInOpen} authToken={authToken} employee={leadEmployee} dateLabel={formatShortDate(attendanceDate || serverToday || ATTENDANCE_REFERENCE_TODAY)} onClose={() => setIsCheckInOpen(false)} onSubmitCheckIn={handleCheckIn} />
 
       {normalizedQuery !== '' && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#E4E1E0] bg-white px-4 py-2.5">
