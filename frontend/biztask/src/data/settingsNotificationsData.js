@@ -24,12 +24,6 @@ export const SETTINGS_SECTIONS = [
     adminOnly: true,
   },
   { id: 'security', label: 'Security', description: 'Password policy & active session' },
-  {
-    id: 'permissions',
-    label: 'Permissions',
-    description: 'Portal role access overview',
-    adminOnly: true,
-  },
   { id: 'notifications', label: 'Notifications', description: 'Channel rules & history' },
 ];
 
