@@ -54,6 +54,7 @@ export default function TeamDetailsDrawer({
   onEditTeam,
   onRequestChangeLead,
   onRequestToggleStatus,
+  onRequestDeleteTeam,
   onRequestAddMember,
   onRequestRemoveMember,
   onOpenTaskDetails,
@@ -69,6 +70,7 @@ export default function TeamDetailsDrawer({
       onEditTeam={onEditTeam}
       onRequestChangeLead={onRequestChangeLead}
       onRequestToggleStatus={onRequestToggleStatus}
+      onRequestDeleteTeam={onRequestDeleteTeam}
       onRequestAddMember={onRequestAddMember}
       onRequestRemoveMember={onRequestRemoveMember}
       onOpenTaskDetails={onOpenTaskDetails}
@@ -84,6 +86,7 @@ function TeamDetailsDrawerContent({
   onEditTeam,
   onRequestChangeLead,
   onRequestToggleStatus,
+  onRequestDeleteTeam,
   onRequestAddMember,
   onRequestRemoveMember,
   onOpenTaskDetails,
@@ -210,6 +213,16 @@ function TeamDetailsDrawerContent({
               <IconEdit className="w-[14px] h-[14px]" />
               <span>Edit</span>
             </button>
+            {onRequestDeleteTeam && (
+              <button
+                type="button"
+                onClick={() => onRequestDeleteTeam(team)}
+                className="inline-flex h-[34px] items-center gap-1.5 rounded-[24px] border border-[#E9C1C1] bg-white px-3 text-[12px] font-medium text-[#8E2A2A] hover:bg-[#FBE4E4]/60 cursor-pointer"
+              >
+                <IconTrash className="w-[14px] h-[14px]" />
+                <span>Delete</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}

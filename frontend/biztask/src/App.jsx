@@ -2215,6 +2215,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       ) : !isProfileView && activeItem.id === 'teams' ? (
         <TeamManagementPage
           role={activeRole}
+          currentUser={currentUser}
           authToken={backendSession?.token || ''}
           teams={sharedTeams}
           employees={sharedEmployees}
