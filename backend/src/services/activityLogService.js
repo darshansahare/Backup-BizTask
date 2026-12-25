@@ -1,5 +1,6 @@
 import cassandra from 'cassandra-driver';
 import { connectCassandra } from '../config/cassandra.js';
+import { emitDomainEvent, SOCKET_EVENTS } from './socketService.js';
 
 const { types } = cassandra;
 const TABLES = [
@@ -138,6 +139,13 @@ export const recordActivity = (req, event) => {
           { query: `INSERT INTO activity_logs_by_id (log_date, occurred_at, ${columns.join(', ')}) VALUES (${Array.from({ length: columns.length + 2 }, () => '?').join(', ')})`, params: baseValues },
         ];
         await client.batch(queries, { prepare: true, logged: true });
+        emitDomainEvent({
+          eventType: SOCKET_EVENTS.ACTIVITY_LOG_CREATED,
+          entityId: String(occurredAt),
+          actorUserId: values.user_id,
+          rooms: ['org:management'],
+          summary: { module: values.module, action: values.action },
+        });
       } catch (error) {
         console.error('Activity log write failed:', error.message);
       }

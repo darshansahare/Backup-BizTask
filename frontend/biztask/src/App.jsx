@@ -12,7 +12,6 @@ import {
 } from './config/navigation';
 import {
   canNavigateRelatedModule,
-  createMockActivityEntry,
 } from './data/activityLogsData';
 import {
   INITIAL_NOTIFICATION_PREFERENCES,
@@ -20,6 +19,7 @@ import {
 } from './data/settingsNotificationsData';
 import { fetchClientGrowthMetrics } from './services/growthAnalyticsService';
 import { fetchInvoices } from './services/invoiceService';
+import { fetchActivityLogs } from './services/activityLogService';
 import { buildInitials } from './data/employeeManagementData';
 import {
   getCreatablePortalRoles,
@@ -570,6 +570,28 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     return () => { cancelled = true; };
   }, [backendSession?.token, activeRole, syncGeneration]);
   const [sharedActivityLogs, setSharedActivityLogs] = useState([]);
+  const [activityLogsLoading, setActivityLogsLoading] = useState(false);
+  const [activityLogsError, setActivityLogsError] = useState('');
+  useEffect(() => {
+    const token = backendSession?.token;
+    if (!token || ![PORTAL_ROLES.SUPER_ADMIN, PORTAL_ROLES.ADMIN].includes(activeRole)) {
+      setSharedActivityLogs([]);
+      return undefined;
+    }
+    let cancelled = false;
+    setActivityLogsLoading(true);
+    fetchActivityLogs(token)
+      .then((logs) => {
+        if (cancelled) return;
+        setSharedActivityLogs(logs);
+        setActivityLogsError('');
+      })
+      .catch((error) => {
+        if (!cancelled) setActivityLogsError(error.message || 'Unable to load Activity Logs.');
+      })
+      .finally(() => { if (!cancelled) setActivityLogsLoading(false); });
+    return () => { cancelled = true; };
+  }, [backendSession?.token, activeRole, syncGeneration]);
   const [sharedDailyReportReviews, setSharedDailyReportReviews] = useState({});
   const [sharedEmployeeDailyReports, setSharedEmployeeDailyReports] = useState({});
   useEffect(() => {
@@ -621,6 +643,11 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
           return [mapped, ...list];
         });
         setNotificationUnreadCount((c) => c + 1);
+        return;
+      }
+
+      if (type === 'activity:created') {
+        setSyncGeneration((g) => g + 1);
         return;
       }
 
@@ -940,16 +967,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     return null;
   };
 
-  const appendDemoActivity = (spec) => {
-    setSharedActivityLogs((prev) => [
-      createMockActivityEntry({
-        idSuffix: 9017 + prev.length,
-        user: currentUser,
-        ...spec,
-      }),
-      ...prev,
-    ]);
-  };
+  const appendDemoActivity = () => {};
 
   const handleEmitReviewNotifications = (events = []) => {
     if (!Array.isArray(events) || events.length === 0) return;
@@ -2374,6 +2392,22 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
         <ActivityLogsPage
           role={activeRole}
           logs={sharedActivityLogs}
+          loading={activityLogsLoading}
+          error={activityLogsError}
+          onRefresh={async () => {
+            if (!backendSession?.token) return;
+            setActivityLogsLoading(true);
+            try {
+              const latest = await fetchActivityLogs(backendSession.token);
+              setSharedActivityLogs(latest);
+              setActivityLogsError('');
+            } catch (error) {
+              setActivityLogsError(error.message || 'Unable to load Activity Logs.');
+              throw error;
+            } finally {
+              setActivityLogsLoading(false);
+            }
+          }}
           onNavigateModule={(routeId) => navigateTo(routeId)}
         />
       ) : isProfileView || activeItem.id === 'settings' ? (

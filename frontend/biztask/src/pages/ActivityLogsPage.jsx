@@ -14,13 +14,19 @@ import {
 import {
   ACTIVITY_MODULES,
   ACTIVITY_OUTCOMES,
-  ACTIVITY_REFERENCE_TODAY,
   ACTIVITY_ROLES,
   ACTIVITY_TYPES,
   computeActivitySummary,
 } from '../data/activityLogsData';
+import { getTodayDateStr } from '../utils/dateTime';
 
 const PAGE_SIZE = 8;
+
+function shiftDate(dateStr, offset) {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + offset));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+}
 
 function formatRefreshTimestamp() {
   return new Intl.DateTimeFormat('en-US', {
@@ -37,6 +43,9 @@ function formatRefreshTimestamp() {
 export default function ActivityLogsPage({
   role,
   logs,
+  loading = false,
+  error = '',
+  onRefresh,
   onNavigateModule,
 }) {
   const [viewMode, setViewMode] = useState('feed'); // 'feed' (default) | 'table'
@@ -56,10 +65,11 @@ export default function ActivityLogsPage({
   const [selectedActivity, setSelectedActivity] = useState(null);
   const [lastRefreshed, setLastRefreshed] = useState('Initial snapshot');
   const [refreshNotice, setRefreshNotice] = useState('');
+  const today = getTodayDateStr();
 
   const summary = useMemo(
-    () => computeActivitySummary(logs, ACTIVITY_REFERENCE_TODAY),
-    [logs],
+    () => computeActivitySummary(logs, today),
+    [logs, today],
   );
 
   const distinctUsers = useMemo(() => {
@@ -69,17 +79,21 @@ export default function ActivityLogsPage({
     });
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
   }, [logs]);
+  const availableModules = useMemo(
+    () => [...new Set([...ACTIVITY_MODULES, ...logs.map((entry) => entry.module).filter(Boolean)])].sort(),
+    [logs],
+  );
 
   const filteredLogs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
     return [...logs]
       .filter((entry) => {
-        if (dateRangeFilter === 'today' && entry.date !== ACTIVITY_REFERENCE_TODAY) {
+        if (dateRangeFilter === 'today' && entry.date !== today) {
           return false;
         }
-        if (dateRangeFilter === '7d' && entry.date < '2026-12-12') return false;
-        if (dateRangeFilter === '30d' && entry.date < '2026-11-18') return false;
+        if (dateRangeFilter === '7d' && entry.date < shiftDate(today, -6)) return false;
+        if (dateRangeFilter === '30d' && entry.date < shiftDate(today, -29)) return false;
 
         if (userFilter !== 'all' && entry.userId !== userFilter) return false;
         if (roleFilter !== 'all' && entry.userRole !== roleFilter) return false;
@@ -103,6 +117,7 @@ export default function ActivityLogsPage({
     typeFilter,
     outcomeFilter,
     searchQuery,
+    today,
   ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
@@ -141,12 +156,15 @@ export default function ActivityLogsPage({
     setPage(1);
   };
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     const ts = formatRefreshTimestamp();
-    setLastRefreshed(`Refreshed at ${ts}`);
-    setRefreshNotice(
-      `Activity snapshot synchronized at ${ts} (mock demo mode; production streams via REST API & Socket.IO).`,
-    );
+    try {
+      await onRefresh?.();
+      setLastRefreshed(`Refreshed at ${ts}`);
+      setRefreshNotice(`Activity records refreshed from the audit store at ${ts}.`);
+    } catch (refreshError) {
+      setRefreshNotice(refreshError.message || 'Unable to refresh activity records.');
+    }
   };
 
   return (
@@ -167,7 +185,7 @@ export default function ActivityLogsPage({
             </span>
           </div>
           <p className="mt-1 text-[12px] text-[#666662]">
-            Chronological demonstration audit events across portals · {lastRefreshed}
+            Read-only audit records across portals · {lastRefreshed}
           </p>
         </div>
 
@@ -177,9 +195,15 @@ export default function ActivityLogsPage({
           className="inline-flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-[24px] bg-[#292929] px-4 text-[12px] font-medium text-white hover:bg-[#3A3A3A] transition-colors cursor-pointer self-start sm:self-auto"
         >
           <IconActivityLogs className="w-[15px] h-[15px] text-[#F5D66F]" />
-          <span>Refresh</span>
+          <span>{loading ? 'Refreshing…' : 'Refresh'}</span>
         </button>
       </section>
+
+      {error && (
+        <div role="alert" className="rounded-[14px] border border-[#E7C7C7] bg-[#FFF3F3] px-4 py-3 text-[12px] text-[#8E2A2A]">
+          Activity Logs could not load: {error}
+        </div>
+      )}
 
       {refreshNotice && (
         <div
@@ -206,7 +230,7 @@ export default function ActivityLogsPage({
         <KpiCard
           title="Today's Activities"
           value={summary.todayCount}
-          subtitle="Mock events logged Dec 18"
+          subtitle={`Records dated ${today}`}
           tone="blue"
           icon={<IconActivityLogs className="w-[18px] h-[18px]" />}
           onClick={() => {
@@ -343,7 +367,7 @@ export default function ActivityLogsPage({
             className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
           >
             <option value="all">All Dates</option>
-            <option value="today">Today (Dec 18)</option>
+            <option value="today">Today ({today})</option>
             <option value="7d">Last 7 Days</option>
             <option value="30d">Last 30 Days</option>
           </select>
@@ -392,7 +416,7 @@ export default function ActivityLogsPage({
             className="h-[34px] rounded-[24px] border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] cursor-pointer"
           >
             <option value="all">All Modules</option>
-            {ACTIVITY_MODULES.map((m) => (
+            {availableModules.map((m) => (
               <option key={m} value={m}>
                 {m}
               </option>
@@ -446,7 +470,11 @@ export default function ActivityLogsPage({
       </section>
 
       {/* Immutable Feed / Table */}
-      <ActivityFeedView
+      {loading && logs.length === 0 ? (
+        <div role="status" className="rounded-[14px] border border-[#E4E1E0] bg-white px-4 py-10 text-center text-[12px] text-[#666662]">
+          Loading activity records…
+        </div>
+      ) : <ActivityFeedView
         logs={pagedLogs}
         viewMode={viewMode}
         totalCount={filteredLogs.length}
@@ -455,7 +483,7 @@ export default function ActivityLogsPage({
         pageSize={PAGE_SIZE}
         onPageChange={setPage}
         onSelectActivity={(entry) => setSelectedActivity(entry)}
-      />
+      />}
 
       {/* Read-Only Details Drawer */}
       <ActivityDetailsDrawer

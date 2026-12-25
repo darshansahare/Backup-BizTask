@@ -104,8 +104,8 @@ export const login = async (req, res) => {
       [user.id]
     );
 
-    recordActivity({ ...req, user: { id: user.id, username: user.fullName }, ip: req.ip }, {
-      module: 'Users', action: 'login', entityId: user.id, description: 'User signed in successfully.',
+    recordActivity({ ...req, user: { id: user.id, username: user.fullName, role: user.role }, ip: req.ip }, {
+      module: 'Authentication', action: 'login', entityId: user.id, description: 'User signed in successfully.',
     });
 
     return res.status(200).json({

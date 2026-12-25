@@ -58,6 +58,7 @@ export const SOCKET_EVENTS = {
   SETTINGS_UPDATED: 'settings:updated',
   LEAD_UPDATED: 'lead:updated',
   NOTIFICATION_CREATED: 'notification:created',
+  ACTIVITY_LOG_CREATED: 'activity:created',
   PERFORMANCE_UPDATED: 'performance:updated',
 };
 

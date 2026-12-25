@@ -4,8 +4,6 @@ import {
 } from '../../data/activityLogsData';
 import StatusBadge from '../dashboard/StatusBadge';
 import {
-  IconChevronLeft,
-  IconChevronRight,
   IconEye,
   IconLock,
   NavIcon,
@@ -53,6 +51,9 @@ export default function ActivityFeedView({
 
   const startNum = (page - 1) * pageSize + 1;
   const endNum = Math.min(totalCount, page * pageSize);
+  const visiblePageCount = Math.min(3, totalPages);
+  const firstVisiblePage = Math.max(1, Math.min(page, totalPages - visiblePageCount + 1));
+  const visiblePages = Array.from({ length: visiblePageCount }, (_, idx) => firstVisiblePage + idx);
 
   return (
     <div className="space-y-4">
@@ -216,28 +217,28 @@ export default function ActivityFeedView({
 
       {/* Pagination Footer */}
       {totalCount > pageSize && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#E4E1E0] bg-white px-4 py-2.5 text-[12px]">
-          <span className="text-[#52524E]">
+        <div className="flex flex-col items-center gap-2 rounded-[14px] border border-[#E4E1E0] bg-white px-4 py-2.5 text-[12px]">
+          <span className="text-center text-[#52524E]">
             Showing <strong className="text-[#292929]">{startNum}–{endNum}</strong> of{' '}
             <strong className="text-[#292929]">{totalCount}</strong> activity records
           </span>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center justify-center gap-1">
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
-              aria-label="Previous page"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] disabled:opacity-40 cursor-pointer"
+              className="h-8 rounded-full border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-40 cursor-pointer"
             >
-              <IconChevronLeft className="w-[14px] h-[14px]" />
+              Previous
             </button>
 
-            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((p) => (
+            {visiblePages.map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => onPageChange(p)}
+                aria-current={p === page ? 'page' : undefined}
                 className={[
                   'h-8 min-w-[32px] rounded-full px-2 text-[12px] font-semibold cursor-pointer',
                   p === page
@@ -253,10 +254,9 @@ export default function ActivityFeedView({
               type="button"
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
-              aria-label="Next page"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929] disabled:opacity-40 cursor-pointer"
+              className="h-8 rounded-full border border-[#E4E1E0] bg-[#F8F8F6] px-3 text-[12px] font-medium text-[#292929] disabled:opacity-40 cursor-pointer"
             >
-              <IconChevronRight className="w-[14px] h-[14px]" />
+              Next
             </button>
           </div>
         </div>
