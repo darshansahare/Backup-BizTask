@@ -181,17 +181,30 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
   const [searchQuery, setSearchQuery] = useState('');
   const [sharedClients, setSharedClients] = useState([]);
   const [usersByRole, setUsersByRole] = useState({});
+  const PORTAL_ROLE_TITLES = {
+    [PORTAL_ROLES.SUPER_ADMIN]: 'Super Admin',
+    [PORTAL_ROLES.ADMIN]: 'Admin',
+    [PORTAL_ROLES.TEAM_LEAD]: 'Team Lead',
+    [PORTAL_ROLES.EMPLOYEE]: 'Employee',
+    [PORTAL_ROLES.CLIENT]: 'Client',
+  };
   const baseUser = usersByRole[activeRole] || {
     id: '',
     name: '',
     email: '',
     role: activeRole,
+    roleTitle: PORTAL_ROLE_TITLES[activeRole] || 'User',
     initials: 'BZ',
   };
   const currentUser = {
     ...baseUser,
     ...(backendSession?.user || {}),
     ...(apiSettings?.profile || {}),
+    roleTitle: PORTAL_ROLE_TITLES[activeRole] || baseUser.roleTitle || 'User',
+    initials:
+      buildInitials(apiSettings?.profile?.name || backendSession?.user?.name || baseUser.name) ||
+      backendSession?.user?.initials ||
+      baseUser.initials,
     ...(activeRole === PORTAL_ROLES.CLIENT && backendSession?.token
       ? (() => {
         const ownClient = sharedClients.find((client) =>
@@ -1337,6 +1350,65 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
     try {
       const saved = await saveMySettings(backendSession.token, patch);
       setApiSettings(saved);
+      if (patch?.profile && saved?.profile) {
+        const nextName = saved.profile.name || backendSession.user?.name || '';
+        const nextInitials = buildInitials(nextName) || backendSession.user?.initials || 'BZ';
+        const nextAvatarUrl = saved.profile.avatarUrl ?? null;
+        const nextEmail = saved.profile.email || backendSession.user?.email || '';
+        const nextPhone = saved.profile.phone ?? backendSession.user?.phone ?? '';
+
+        setBackendSession((prev) => {
+          if (!prev) return prev;
+          const updated = {
+            ...prev,
+            user: {
+              ...prev.user,
+              name: nextName,
+              initials: nextInitials,
+              email: nextEmail,
+              phone: nextPhone,
+              avatarUrl: nextAvatarUrl,
+            },
+          };
+          try {
+            window.localStorage.setItem('biztask_session', JSON.stringify(updated));
+          } catch {
+            // ignore storage errors
+          }
+          return updated;
+        });
+
+        handleEmployeesSync((prev) =>
+          prev.map((emp) =>
+            emp.userId === backendSession.user?.id ||
+            (backendSession.user?.linkedEmployeeId && emp.id === backendSession.user.linkedEmployeeId)
+              ? {
+                  ...emp,
+                  fullName: nextName,
+                  initials: nextInitials,
+                  email: nextEmail,
+                  contactNumber: nextPhone,
+                  avatarUrl: nextAvatarUrl,
+                }
+              : emp,
+          ),
+        );
+
+        setSharedUserAccounts((prev) =>
+          prev.map((acc) =>
+            acc.id === backendSession.user?.id
+              ? {
+                  ...acc,
+                  fullName: nextName,
+                  initials: nextInitials,
+                  email: nextEmail,
+                  contactNumber: nextPhone,
+                  avatarUrl: nextAvatarUrl,
+                }
+              : acc,
+          ),
+        );
+      }
       return saved;
     } catch (error) { setSettingsApiError(error.message); throw error; }
   };
@@ -2205,6 +2277,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       ) : !isProfileView && activeItem.id === 'dashboard' ? (
         <SuperAdminDashboard
           user={currentUser}
+          authToken={backendSession?.token || ''}
           serverToday={serverToday}
           meetings={sharedMeetings}
           employees={sharedEmployees}

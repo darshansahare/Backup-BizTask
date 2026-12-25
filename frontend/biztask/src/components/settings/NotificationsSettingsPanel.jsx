@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { IconArrowRight, IconLock, NavIcon } from '../icons/NavIcons';
+import { IconLock, NavIcon } from '../icons/NavIcons';
 
 /**
  * Notification Preferences (with locked mandatory 7:00 PM report reminder & security alerts)
@@ -10,7 +10,6 @@ export default function NotificationsSettingsPanel({
   preferences,
   onTogglePreferenceChannel,
   onMarkAllRead,
-  onSelectNotification,
   onDeleteNotification,
   apiLoading = false,
   apiError = '',
@@ -201,7 +200,7 @@ export default function NotificationsSettingsPanel({
                 key={item.id}
                 className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
               >
-                <div className="flex items-start gap-3 min-w-0">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
                   <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[#E4E1E0] bg-[#F8F8F6] text-[#292929]">
                     <NavIcon
                       name={item.iconName || item.moduleRouteId || 'dashboard'}
@@ -210,7 +209,7 @@ export default function NotificationsSettingsPanel({
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                  <p className="text-[13px] font-semibold text-[#292929]">{item.title}</p>
+                      <p className="text-[13px] font-semibold text-[#292929]">{item.title}</p>
                       {item.unread && (
                         <span className="rounded-full bg-[#F5D66F] px-2 py-0.5 text-[10px] font-semibold text-[#292929]">
                           Unread
@@ -218,21 +217,23 @@ export default function NotificationsSettingsPanel({
                       )}
                     </div>
                     <p className="mt-0.5 text-[12px] text-[#52524E]">{item.detail}</p>
-                    <p className="mt-1 text-[10px] text-[#8A8A85]">
-                      {item.category} · {item.relatedRecordId} · {item.time}
-                    </p>
+                    {item.time && (
+                      <p className="mt-1 text-[10px] text-[#8A8A85]">{item.time}</p>
+                    )}
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onSelectNotification(item)}
-                  className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-[8px] border border-[#E4E1E0] bg-white px-3 text-[11px] font-medium text-[#292929] hover:border-[#292929] cursor-pointer self-start sm:self-center"
-                >
-                  <span>Open</span>
-                  <IconArrowRight className="w-[12px] h-[12px]" />
-                </button>
-                {onDeleteNotification && <button type="button" onClick={() => onDeleteNotification(item)} className="text-[11px] text-[#8E2A2A] hover:underline">Delete</button>}
+                {onDeleteNotification && (
+                  <div className="flex items-center justify-end shrink-0 self-end sm:self-center">
+                    <button
+                      type="button"
+                      onClick={() => onDeleteNotification(item)}
+                      className="text-[11px] text-[#8E2A2A] hover:underline cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

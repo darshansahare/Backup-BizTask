@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import pool from '../config/postgres.js';
+import { initializeSettingsTable } from '../controllers/settingsController.js';
 
 export const SCORE_WEIGHTS = {
   attendance: Number(process.env.POINTS_ATTENDANCE || 10),
@@ -70,12 +71,14 @@ export async function getPerformanceLeaderboard({ period = 'monthly', currentEmp
     intervalClause = `p.awarded_at >= NOW() - INTERVAL '7 days'`;
   }
 
+  await initializeSettingsTable();
+
   const result = await pool.query(
     `SELECT
        e.employee_code,
        e.full_name,
        e.initials,
-       e.avatar_url,
+       COALESCE(NULLIF(us.avatar_url, ''), NULLIF(e.avatar_url, '')) AS avatar_url,
        e.department,
        e.designation,
        COALESCE(SUM(CASE WHEN ${intervalClause} THEN p.points ELSE 0 END), 0)::int AS total_points,
@@ -83,10 +86,11 @@ export async function getPerformanceLeaderboard({ period = 'monthly', currentEmp
        COALESCE(SUM(CASE WHEN ${intervalClause} AND p.category IN ('work_submission', 'daily_report') THEN p.points ELSE 0 END), 0)::int AS submission_points,
        COALESCE(SUM(CASE WHEN ${intervalClause} AND p.category = 'task_completion' THEN p.points ELSE 0 END), 0)::int AS task_points
      FROM employees e
+     LEFT JOIN user_settings us ON us.user_id = e.user_id
      LEFT JOIN performance_points p ON p.employee_code = e.employee_code
      WHERE COALESCE(e.status, 'Active') = 'Active'
        AND e.role NOT IN ('Super Admin')
-     GROUP BY e.employee_code, e.full_name, e.initials, e.avatar_url, e.department, e.designation
+     GROUP BY e.employee_code, e.full_name, e.initials, COALESCE(NULLIF(us.avatar_url, ''), NULLIF(e.avatar_url, '')), e.department, e.designation
      ORDER BY total_points DESC, e.full_name ASC`,
   );
 

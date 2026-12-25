@@ -12,6 +12,7 @@ import {
   IconUser,
   NavIcon,
 } from '../icons/NavIcons';
+import EmployeeAvatar from '../employees/EmployeeAvatar';
 
 /**
  * Shared 68px top header across all BizTask portals.
@@ -294,18 +295,13 @@ export default function TopHeader({
               aria-haspopup="menu"
               className="flex h-[38px] w-[38px] sm:w-auto items-center justify-center sm:justify-start gap-2 rounded-[8px] border border-[#E4E1E0] bg-[#F8F8F6] sm:pl-[3px] sm:pr-3 hover:bg-[#E4E1E0]/60 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292929] cursor-pointer"
             >
-              {user.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={user.name}
-                  className="h-[30px] w-[30px] shrink-0 rounded-full object-cover border border-[#E4E1E0]"
-                />
-              ) : (
-                <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[#292929] text-[11px] font-semibold text-[#F5D66F]">
-                  {user.initials}
-                </span>
-              )}
-              <span className="hidden lg:block text-[12px] font-medium text-[#292929] max-w-[110px] truncate">
+              <EmployeeAvatar
+                name={user.name}
+                initials={user.initials}
+                avatarUrl={user.avatarUrl}
+                size="sm"
+              />
+              <span className="hidden sm:block text-[12px] font-medium text-[#292929] max-w-[110px] truncate">
                 {user.roleTitle}
               </span>
               <IconChevronDown className="hidden sm:block w-[14px] h-[14px] text-[#52524E]" />
