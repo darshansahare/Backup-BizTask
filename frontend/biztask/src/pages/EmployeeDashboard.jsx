@@ -5,10 +5,10 @@ import {
 } from '../utils/workRequestUtils';
 import EmployeeCheckInModal from '../components/attendance/EmployeeCheckInModal';
 import DashboardPanel from '../components/dashboard/DashboardPanel';
+import TopPerformersPodiumPanel from '../components/dashboard/TopPerformersPodiumPanel';
 import KpiCard from '../components/dashboard/KpiCard';
 import ProgressBar from '../components/dashboard/ProgressBar';
 import StatusBadge from '../components/dashboard/StatusBadge';
-import EmployeeAvatar from '../components/employees/EmployeeAvatar';
 import {
   IconArrowRight,
   IconAttendance,
@@ -279,11 +279,6 @@ export default function EmployeeDashboard({
       onNavigate('attendance');
     }
   };
-
-  const topScoreMax = useMemo(
-    () => Math.max(10, ...leaderboardData.map((item) => item.totalPoints || 0)),
-    [leaderboardData],
-  );
 
   return (
     <div className="flex flex-col gap-[16px] min-w-0">
@@ -686,99 +681,15 @@ export default function EmployeeDashboard({
         </div>
       </div>
 
-      {/* Top Performers Leaderboard & Chart */}
-      <DashboardPanel
-        title="Top Performers"
-        subtitle="Organization-wide performance points from attendance, work submissions, and task completions"
-        action={
-          <div className="inline-flex rounded-[12px] border border-[#E4E1E0] bg-[#F8F8F6] p-1">
-            {[
-              { id: 'daily', label: 'Daily' },
-              { id: 'weekly', label: 'Weekly' },
-              { id: 'monthly', label: 'Monthly' },
-            ].map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setLeaderboardPeriod(p.id)}
-                className={`px-2.5 py-1 rounded-[8px] text-[11px] font-medium cursor-pointer transition-colors ${
-                  leaderboardPeriod === p.id
-                    ? 'bg-white text-[#292929] shadow-xs'
-                    : 'text-[#666662] hover:text-[#292929]'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        }
-      >
-        {leaderboardLoading ? (
-          <p className="py-6 text-center text-[12px] text-[#666662]">
-            Calculating organization performance rankings...
-          </p>
-        ) : leaderboardData.length === 0 ? (
-          <p className="py-6 text-center text-[12px] text-[#666662]">
-            No performance points recorded for this period yet.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {leaderboardData.slice(0, 8).map((entry) => {
-              const widthPct = Math.round(((entry.totalPoints || 0) / topScoreMax) * 100);
-              return (
-                <div
-                  key={entry.employeeId}
-                  className={`rounded-[14px] border p-3 ${
-                    entry.isCurrentUser
-                      ? 'border-[#292929] bg-[#F5D66F]/20'
-                      : 'border-[#E4E1E0] bg-[#F8F8F6]/60'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#292929] text-[11px] font-bold text-[#F5D66F]">
-                        #{entry.rank}
-                      </span>
-                      <EmployeeAvatar
-                        name={entry.fullName}
-                        initials={entry.initials}
-                        avatarUrl={entry.avatarUrl}
-                        size="sm"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-[13px] font-semibold text-[#292929]">
-                          {entry.fullName}{' '}
-                          {entry.isCurrentUser && (
-                            <span className="ml-1 text-[11px] font-medium text-[#666662]">(You)</span>
-                          )}
-                        </p>
-                        <p className="truncate text-[11px] text-[#666662]">
-                          {entry.designation} · {entry.department}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <p className="text-[14px] font-bold text-[#292929]">
-                        {entry.totalPoints} pts
-                      </p>
-                      <p className="text-[10px] text-[#666662]">
-                        Att {entry.attendancePoints} · Sub {entry.submissionPoints} · Task {entry.taskPoints}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-2 h-2 w-full rounded-full bg-[#E4E1E0] overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#292929] transition-all duration-300"
-                      style={{ width: `${Math.max(4, widthPct)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </DashboardPanel>
+      {/* Top Performers Podium & Ranked List */}
+      <TopPerformersPodiumPanel
+        authToken={authToken}
+        externalData={leaderboardData}
+        externalLoading={leaderboardLoading}
+        externalError={leaderboardError}
+        externalPeriod={leaderboardPeriod}
+        onExternalPeriodChange={setLeaderboardPeriod}
+      />
 
       <EmployeeCheckInModal
         isOpen={isCheckInOpen}

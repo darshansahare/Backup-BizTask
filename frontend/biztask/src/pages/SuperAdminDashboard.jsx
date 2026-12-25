@@ -5,6 +5,7 @@ import KpiCard from '../components/dashboard/KpiCard';
 import ProgressBar from '../components/dashboard/ProgressBar';
 import StatusBadge from '../components/dashboard/StatusBadge';
 import TaskPerformanceChart from '../components/dashboard/TaskPerformanceChart';
+import TopPerformersPodiumPanel from '../components/dashboard/TopPerformersPodiumPanel';
 import {
   IconArrowRight,
   IconClients,
@@ -79,6 +80,7 @@ function getFormattedTodayDate() {
 
 export default function SuperAdminDashboard({
   user,
+  authToken = '',
   serverToday = null,
   meetings = [],
   employees = [],
@@ -661,6 +663,9 @@ export default function SuperAdminDashboard({
           </DashboardPanel>
         </div>
       </div>
+
+      {/* Top Performers Podium & Leaderboard */}
+      <TopPerformersPodiumPanel authToken={authToken} />
     </div>
   );
 }

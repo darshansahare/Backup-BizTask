@@ -2205,6 +2205,7 @@ export default function App({ authenticatedSession = null, onSessionLogout = nul
       ) : !isProfileView && activeItem.id === 'dashboard' ? (
         <SuperAdminDashboard
           user={currentUser}
+          authToken={backendSession?.token || ''}
           serverToday={serverToday}
           meetings={sharedMeetings}
           employees={sharedEmployees}
