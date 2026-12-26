@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import ToastNotification from '../components/ui/ToastNotification';
 import { deleteClientRecord, resendClientInvite, saveClientRecord } from '../services/clientService';
 import ClientDirectoryTable from '../components/clients/ClientDirectoryTable';
 import ClientEditDrawer from '../components/clients/ClientEditDrawer';
@@ -402,26 +403,7 @@ export default function ClientManagementPage({
           Client API error: {clientRecordsLoadError}
         </div>
       )}
-      {feedback && (
-        <div
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-          className={[
-            'flex flex-wrap items-center justify-between gap-3 rounded-[14px] border px-4 py-2.5',
-            feedback.type === 'error'
-              ? 'border-[#E6B8B8] bg-[#FBE4E4] text-[#8E2A2A]'
-              : 'border-[#D7CCB1] bg-[#E7DDC5]/65 text-[#292929]',
-          ].join(' ')}
-        >
-          <p className="text-[12px] font-medium">{feedback.message}</p>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="text-[11px] font-semibold underline underline-offset-2 cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      <ToastNotification feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {/* 2. KPI Summary Cards */}
       <section

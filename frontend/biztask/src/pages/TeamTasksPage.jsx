@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import ToastNotification from '../components/ui/ToastNotification';
 import KpiCard from '../components/dashboard/KpiCard';
 import {
   IconAttendance,
@@ -514,26 +515,7 @@ export default function TeamTasksPage({
         />
       </section>
 
-      {feedback && (
-        <div
-          role="status"
-          className={[
-            'flex flex-wrap items-center justify-between gap-2 rounded-[14px] border px-4 py-2.5 text-[12px]',
-            feedback.type === 'error'
-              ? 'border-[#E9C1C1] bg-[#FBE4E4]/65 text-[#8E2A2A]'
-              : 'border-[#C3DEC9] bg-[#D7E8DC]/60 text-[#1F4A2E]',
-          ].join(' ')}
-        >
-          <span>{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="text-[11px] font-semibold underline cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      <ToastNotification feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {/* 3. Search, Filters, Deadline Sort & List/Kanban Toggle */}
       <section className="rounded-[16px] border border-[#E4E1E0] bg-white p-4 space-y-3">

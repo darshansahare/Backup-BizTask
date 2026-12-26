@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import ToastNotification from '../components/ui/ToastNotification';
 import KpiCard from '../components/dashboard/KpiCard';
 import {
   IconAttendance,
@@ -738,22 +739,7 @@ export default function MeetingsPage({
           Meeting API error: {meetingsLoadError}
         </div>
       )}
-      {feedback && (
-        <div
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-          className={`flex items-center justify-between gap-3 rounded-[14px] border px-4 py-2.5 text-[12px] ${feedback.type === 'error' ? 'border-[#E6B8B8] bg-[#FBE4E4] text-[#8E2A2A]' : 'border-[#C3DEC9] bg-[#D7E8DC]/55 text-[#1F4A2E]'}`}
-        >
-          <span>{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Dismiss notification"
-            className="text-[#1F4A2E] hover:opacity-75 cursor-pointer"
-          >
-            <IconClose className="w-[15px] h-[15px]" />
-          </button>
-        </div>
-      )}
+      <ToastNotification feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {/* Compact KPI Summary Cards */}
       <section
